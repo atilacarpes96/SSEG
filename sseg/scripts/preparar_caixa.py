@@ -11,6 +11,8 @@ Roda no fim do sol_caixa.py (8h, 12h e 16h), em segundo plano, nos processos da 
   3. a IA local do PC de casa classifica, monta os fatos e dá a cor (palpite_local.automatico). PC de casa fora:
      fica para a próxima rodada; o analista vê "só pré-análise" e o Claude do chat julga com `palpite veredito`;
   4. o resumo-ia.md (resumo_ia.py), que a 1ª mensagem do chat leva.
+1ª análise (sem CIA anterior, com pre-analise.txt): pranchas ativas, camadas.txt (camadas.py, sem IA) e o resumo-ia.md
+com os pontos da pré-análise e as pendências abertas (primeira()).
 
 Endereço da IA local: variável SSEG_OLLAMA ou a 1ª linha de ~/sseg-acesso/ollama.txt (fora do Git).
 Uma rodada por vez (trava em processos/.preparar-caixa.lock).
@@ -18,6 +20,7 @@ Uma rodada por vez (trava em processos/.preparar-caixa.lock).
   python3 preparar_caixa.py [código ...]     sem código: os da caixa (processos/.caixa/caixa.json)
 """
 import fcntl
+import glob
 import json
 import os
 import sys
@@ -42,8 +45,10 @@ def _log(t):
 def preparar(cod, sessao):
     """Devolve uma linha com o que foi feito no processo."""
     p = os.path.join(PROCESSOS, cod)
-    if not os.path.isdir(p) or not pl.exigencias(p):
+    if not os.path.isdir(p):
         return ""
+    if not pl.exigencias(p):
+        return primeira(cod, p, sessao) if os.path.isfile(os.path.join(p, "pre-analise.txt")) else ""
     feito = []
     try:
         import despachos
@@ -70,6 +75,36 @@ def preparar(cod, sessao):
     s = pl.situacao(p)
     return "%s: %s → %s (%d✓ %d? %d✗ %d sem cor)" % (cod, ", ".join(feito) or "nada a baixar", s["estado"],
                                                      s["verde"], s["ambar"], s["vermelho"], s["sem"])
+
+
+def primeira(cod, p, sessao):
+    """1ª análise (30/11/2026, pedido do Átila: "deixa tudo pronto na hora de entrar com o chatbot"): baixa as pranchas
+    ativas, lê as camadas × campo 4 (camadas.txt, sem IA) e grava o resumo-ia.md com a abertura da 1ª análise
+    (pontos da pré-análise e pendências abertas). Camadas só são lidas de novo quando chega prancha nova."""
+    feito = []
+    if any(not x["tem"] for x in pl.plantas(p)):
+        try:
+            r = pl.baixar_plantas(p, sessao().pdf, lados=("depois",))
+            feito.append("%d planta(s)%s" % (len(r["baixadas"]), " (%d falha)" % len(r["falhas"]) if r["falhas"] else ""))
+        except Exception as e:  # noqa: BLE001
+            feito.append("plantas: %s" % str(e)[:80])
+    cam = os.path.join(p, "camadas.txt")
+    pdfs = glob.glob(os.path.join(glob.escape(os.path.join(p, pl.SUB)), "*.pdf"))
+    if pdfs and (not os.path.isfile(cam) or os.path.getmtime(cam) < max(os.path.getmtime(f) for f in pdfs)):
+        try:
+            import camadas
+            r = camadas.processo(p)
+            with open(cam, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(camadas.relatorio(r))
+            feito.append("camadas: %d achado(s)" % sum(not camadas.observacao(f) for f in r["fatos"]))
+        except Exception as e:  # noqa: BLE001 — sem PyMuPDF ou PDF quebrado: o resumo diz "ainda não lidas"
+            feito.append("camadas: %s" % str(e)[:80])
+    try:
+        import resumo_ia
+        resumo_ia.gravar(p)
+    except Exception as e:  # noqa: BLE001
+        feito.append("resumo: %s" % str(e)[:80])
+    return "%s: 1ª análise, %s" % (cod, ", ".join(feito) or "nada a baixar")
 
 
 def da_caixa():

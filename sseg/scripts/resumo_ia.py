@@ -103,11 +103,40 @@ def abertura(pasta):
     return L + [""]
 
 
+def abertura_primeira(pasta):
+    """30/11/2026 (pedido do Átila: "deixa tudo pronto na hora de entrar com o chatbot"): na 1ª análise, a 1ª fala do
+    chat mostra os pontos que a pré-análise marcou (XX divergência, !! atenção, ?? falta dado) e as pendências que já
+    estão abertas no quadro amarelo, para não perguntar de novo. [] na reanálise ou sem pre-analise.txt."""
+    if os.path.isfile(os.path.join(pasta, "cia-ultima.txt")):
+        return []
+    pre = _ler(os.path.join(pasta, "pre-analise.txt"))
+    if not pre:
+        return []
+    marca = {"XX": "divergência", "!!": "atenção", "??": "falta dado"}
+    pontos, vistos = [], set()
+    for l in pre.splitlines():
+        m = re.match(r"^(XX|!!|\?\?) (.+)", l)
+        if m and m.group(2)[:80] not in vistos:
+            vistos.add(m.group(2)[:80])
+            pontos.append("- %s: %s" % (marca[m.group(1)], m.group(2).strip()[:260]))
+    L = ["## Abertura da 1ª análise (1ª fala: mostrar isto resumido, nesta ordem; ponto que já tem pendência aberta "
+         "não vira pergunta nova)", "Pré-análise: %d ponto(s) marcado(s)" % len(pontos)] + pontos
+    try:
+        d = json.load(open(os.path.join(pasta, "analise.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        d = {}
+    abertas = [p for p in d.get("pendencias") or [] if not p.get("feita") and not p.get("resposta")]
+    if abertas:
+        L += ["", "Pendências já abertas no quadro amarelo (%d):" % len(abertas)]
+        L += ["- %s: %s" % (p["id"], " ".join(p["texto"].split())[:300]) for p in abertas]
+    return L + [""]
+
+
 def montar(pasta):
     cod = os.path.basename(os.path.normpath(pasta))
     L = ["# Resumo dos scripts e da IA local — %s" % cod, "",
          "Feito antes de o processo abrir. Fatos dos scripts e palpites da IA local, não conclusão.", ""]
-    L += abertura(pasta)
+    L += abertura(pasta) or abertura_primeira(pasta)
     doc = documentos(pasta)
     L.append("## Documentos dos envolvidos (pergunta AMARELA o que diverge)")
     L += ["- %s: %s" % (d, t) for d, t in doc] or ["- Nada divergente nos documentos conferidos." if _ler(os.path.join(pasta, "documentos-ia.md"))

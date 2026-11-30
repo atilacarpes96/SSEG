@@ -59,6 +59,10 @@ contra predominantes de risco médio: fecha no critério (a), sem contagem. Grau
   CMAR e Iluminação são X², "apenas para instalações cobertas". A parte coberta (atendimento C-2)
   vai pela **Tabela 5**, coluna C, e é ela que exige a **Iluminação de Emergência**. A C-2 também
   precisa ser declarada no campo 3.
+- Por que o M-2 pequeno não cai na Tabela 5: **nota geral "a" da Tabela 5** do Anexo B ("Para o
+  Grupo M, exceto Divisões M-3 e M-4, atender as exigências das Tabelas 6M"), pág. 67 do PDF.
+  O `normas/md/` cola essa nota junto da Tabela 4: citar pela Tabela 5. A coluna da 6M.2 depende
+  da capacidade da área de armazenamento (até ou acima de 24.960 kg), que o cadastro não traz.
 
 **1.6 · Ocupação única.** Nada para disputar: a definidora é ela.
 

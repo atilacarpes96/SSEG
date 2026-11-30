@@ -1206,6 +1206,19 @@ def main():
     tr = sseg_m.linha_transcrita({"situacao_existencia": "a construir"}, "C-2", "6C", "H<=6")
     caso("check: 6C/C-2/H<=6 traz as notas 8 e 9 com o texto",
          tr is not None and any(n.startswith("8") for n in tr["notas"]) and any("750" in n for n in tr["notas"]), str(tr and tr["notas"]))
+    caso("check: coluna 'A, D, E e G' cobre E-3 e G-2 (o 'e' de 'E e G' não come o grupo E)",
+         sseg_m._cobre("A, D, E e G", "E-3") and sseg_m._cobre("A, D, E e G", "G-2") and not sseg_m._cobre("F-11 e F-12", "F-1"))
+    # 30/11/2026: empate até 750 m² e 12 m vai na Tabela 5 (antes apontava 6F.5/6F.3/6J) e mostra as células com nota
+    _p = {"situacao_existencia": "existente nao regularizada", "area_total_construida": 432.28, "altura_descendente": 0,
+          "altura_ascendente": 0, "pavimentos": {"acima": 1, "subsolo": 0},
+          "ocupacoes": [{"divisao": "F-12", "carga_incendio": 600, "predominante": True, "definidora": True},
+                        {"divisao": "F-8", "carga_incendio": 450, "predominante": True}]}
+    _t = str(sseg_m.definidora(_p).linhas)
+    caso("definidora: empate em edificação de 432 m² térrea usa a Tabela 5 com a nota 7, nunca a 6F",
+         "Tabela 5" in _t and "nota 7" in _t and "6F" not in _t, _t[-300:])
+    _t = str(sseg_m.travas(dict(_p)).linhas)
+    caso("travas: térrea (1 pavimento, altura 0) não vira alerta de altura zerada",
+         "zerada" not in _t and "terrea" in _t, _t[-200:])
     if shutil.which("pdftotext") and shutil.which("pdftoppm"):
         import normas_pdf
         dec = normas_pdf.achar_pdf("decreto")

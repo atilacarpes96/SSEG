@@ -252,6 +252,22 @@ def rota_tabela(p, s=None):
         tabela = "5"
         s.ok("Tabela 4 roteia para -> TABELA 5 (area <= 750 m2 E altura <= 12,00 m).")
         coluna = None
+        # 30/11/2026 (A00038107AB001, revenda de GLP M-2 com 26 m²): a Tabela 5 não tem coluna para toda divisão
+        cols = ((_dados("tabelas_conferidas.json").get("anexo_b_decreto") or {}).get("tabela_5") or {}).get("colunas") or []
+        for o in p.get("ocupacoes", []):
+            d = o.get("divisao") or ""
+            if not (o.get("predominante") and cols and d) or any(_cobre(c, d) for c in cols):
+                continue
+            if re.match(r"^M-\d", d.strip().upper()):
+                # conferido no PDF oficial, pág. 67 (o md/ põe esta nota junto da Tabela 4: errado)
+                s.atencao("%s: Tabela 5, nota geral 'a' (grupo M nas Tabelas 6M): 'Para o Grupo M, exceto Divisoes M-3 "
+                          "e M-4, atender as exigencias das Tabelas 6M e RTCBMRS especificas, nao podendo tramitar como "
+                          "PSPCI'. Medidas do M pela Tabela 6%s (eixo nao e altura: ler a coluna na imagem) e "
+                          "individualizadas (RT 01/2024, 5.1.2.4); a parte de outra divisao segue a sua tabela."
+                          % (d, d.strip().upper().replace("-", ".")))
+            else:
+                s.atencao("%s nao tem coluna na Tabela 5 (colunas: %s). Conferir no Anexo B para onde ela roteia "
+                          "antes de contar medidas." % (d, "; ".join(cols)))
     else:
         divisao = next((o.get("divisao") for o in p.get("ocupacoes", []) if o.get("definidora")), None)
         coluna = coluna_altura(h)
@@ -316,7 +332,9 @@ def _cobre(rotulo, divisao):
     Residenciais', 'J-3') cobre a divisão? 'J-1 a J-4' vale pelo grupo (J)."""
     div = _norm(divisao).upper().replace(" ", "")
     grupo = div.split("-")[0]
-    partes = [x.strip().upper().replace(" ", "") for x in re.split(r",|\be\b", _norm(rotulo)) if x.strip()]
+    # " e " só entre espaços: em "A, D, E e G" o \be\b de antes engolia o grupo E (30/11/2026, A00051764AA001)
+    partes = [x.strip().upper().replace(" ", "") for v in _norm(rotulo).split(",")
+              for x in re.split(r"\s+e\s+", v.strip()) if x.strip()]
     faixa = re.match(r"^([A-M])-\d+A\1-\d+$", div)  # "J-1aJ-4": só cabe em coluna do grupo inteiro
     return any(x == div or (x == grupo) or (faixa and x == grupo) for x in partes)
 
@@ -456,10 +474,13 @@ def definidora(p, s=None):
 
     h, _q = altura_governante(p)
     coluna = coluna_altura(h)
+    area = _num(p.get("area_total_construida"))
+    # 30/11/2026: até 750 m² e 12 m o desempate é na Tabela 5 (A00051764AA001, 432 m², apontava 6F.5/6F.3/6J)
+    t5 = area is not None and h is not None and area <= 750.0 and h <= 12.0
     contagens, faltando = {}, []
     for div in lideres:
-        tab, _c = tabela_para_divisao(div)
-        ln = linha_conferida(div, coluna)
+        tab, _c = ("5", True) if t5 else tabela_para_divisao(div)
+        ln = None if t5 else linha_conferida(div, coluna)
         if ln:
             contagens[div] = ln["total_medidas"]
             s.ok("  %s -> Tabela %s, coluna %s = %d medidas (linha conferida na imagem em %s)"
@@ -467,7 +488,25 @@ def definidora(p, s=None):
         else:
             faltando.append((div, tab, coluna))
 
+    # 30/11/2026: sem linha conferida, as células da transcrição do PDF oficial com as notas coladas, lado a lado,
+    # para o analista aplicar as notas (doutrina: empate no grau de risco para e vai ao analista). Antes só dizia
+    # "NAO CONFERIDO" e o Claude do chat tinha de renderizar a tabela a cada processo.
+    resto = []
     for div, tab, col in faltando:
+        lt = linha_transcrita(p, div, tab, col)
+        if not lt:
+            resto.append((div, tab, col))
+            continue
+        ex = lt["exigidas"]
+        s.info("  %s -> Tabela %s (%s, transcrição do PDF oficial): %d célula(s) marcada(s), %d com nota: %s"
+               % (div, tab, lt["rotulo"], len(ex), sum(1 for v in ex.values() if re.search(r"\d", v)),
+                  "; ".join("%s %s" % (m, v) for m, v in ex.items())))
+        for n in lt["notas"]:
+            s.info("      nota " + n)
+    if len(resto) < len(faltando):
+        s.pergunta("Contagem pelo criterio (b) com as notas aplicadas ao caso: e do analista (nunca fechar a "
+                   "definidora sozinho). Levar as linhas acima; a diferenca entre elas e o que muda na CIA.")
+    for div, tab, col in resto:
         s.pergunta("  %s -> Tabela %s, coluna %s: NAO CONFERIDO. Contagem de medidas nunca sai "
                    "de extracao de PDF. So para fechar este desempate: renderizar a pagina da tabela "
                    "(pdftoppm, normas/pdf/), ler a linha celula a celula com as notas e registrar em "
@@ -596,7 +635,10 @@ def travas(p, s=None):
     if desc > 0 and subsolo == 0:
         s.ok("Altura descendente %.2f m com 0 subsolos e o preenchimento CORRETO (RT 02/2014, "
              "item 4.20: o ocupante desce para sair). Nao apontar inversao." % desc)
-    if acima > 0 and desc == 0:
+    if acima == 1 and desc == 0:  # 30/11/2026: o alerta saía em toda térrea (A00038107AB001, A00051764AA001)
+        s.ok("Um pavimento acima do solo e altura 0: edificacao terrea, preenchimento correto (RT 02/2014, "
+             "item 4.20: so o pavimento de descarga). Nao notificar.")
+    elif acima > 1 and desc == 0:
         s.atencao("Ha %d pavimento(s) acima do solo e altura descendente zerada — verificar "
                   "com o RT antes de notificar (RT 02/2014, item 4.20)." % acima)
     if subsolo > 0 and asc == 0:
