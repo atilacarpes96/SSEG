@@ -305,6 +305,57 @@ def decidir(nome, pc, srv, t_pc, t_srv):
     return ("pc", "o do PC é o mais novo") if t_pc > t_srv else ("servidor", "o do servidor é o mais novo")
 
 
+# 30/11/2026 (Átila: "informações não podem ser escritas por cima"): o analise.json mudado nos dois lados não fica
+# mais com "o mais novo". A conversa nova no PC zerou a análise e apagou no servidor os rascunhos gravados ali.
+JUNTAR_JSON = ("analise.json",)
+
+
+def _ident(x):
+    return x.get("quando") or x.get("id")
+
+
+def _juntar(novo, velho):
+    """Junta dois valores de JSON: chave de um lado só fica; valor simples diferente fica o do lado mais novo; lista de
+    itens com "id" vira a união (mesmo id com "quando" diferente são dois itens: o do lado velho ganha id novo)."""
+    if isinstance(novo, dict) and isinstance(velho, dict):
+        out = {k: (_juntar(v, velho[k]) if k in velho else v) for k, v in novo.items()}
+        out.update({k: v for k, v in velho.items() if k not in novo})
+        return out
+    if isinstance(novo, list) and isinstance(velho, list):
+        if novo + velho and all(isinstance(x, dict) and "id" in x for x in novo + velho):
+            out = [dict(x) for x in novo]
+            pos = {x["id"]: i for i, x in enumerate(out)}
+            for x in velho:
+                i = pos.get(x["id"])
+                if i is None:
+                    pos[x["id"]] = len(out)
+                    out.append(x)
+                elif _ident(out[i]) == _ident(x) or not (out[i].get("quando") and x.get("quando")):
+                    out[i] = _juntar(out[i], x)
+                else:  # outro item com o mesmo número
+                    pref = str(x["id"]).rstrip("0123456789")
+                    n = max([int(str(y["id"])[len(pref):]) for y in out
+                             if str(y["id"]).startswith(pref) and str(y["id"])[len(pref):].isdigit()] + [0])
+                    y = dict(x, id="%s%d" % (pref, n + 1))
+                    pos[y["id"]] = len(out)
+                    out.append(y)
+            return out
+        if all(not isinstance(x, (dict, list)) for x in novo + velho):
+            return novo + [x for x in velho if x not in novo]
+    return novo
+
+
+def juntar_json(pc, srv, pc_mais_novo):
+    """Bytes do JSON dos dois lados juntos, sem perder nada; o que está em "removidos" (apagado de propósito) não volta."""
+    a, b = json.loads(pc.decode("utf-8")), json.loads(srv.decode("utf-8"))
+    d = _juntar(a, b) if pc_mais_novo else _juntar(b, a)
+    fora = set(d.get("removidos") or [])
+    for k, v in list(d.items()):
+        if isinstance(v, list) and v and all(isinstance(x, dict) and "id" in x for x in v):
+            d[k] = [x for x in v if "%s|%s" % (k, _ident(x)) not in fora]
+    return json.dumps(d, ensure_ascii=False, indent=1).encode("utf-8")
+
+
 def juntar_jsonl(pc, srv):
     """Linhas dos dois lados, sem repetir, em ordem de "em" (hora em que foi gravada); a ordem de cada lado se mantém."""
     vistas, linhas = set(), []
@@ -341,6 +392,12 @@ def _resolver(pasta_ppci, servidor, plano, guardar=False):
         if k.endswith(".jsonl") and not motivo.endswith("acrescentou ao do servidor") and not motivo.endswith("acrescentou ao do PC"):
             # conversa continuada nos dois PCs (2.8.13): junta as linhas dos dois lados pela hora ("em"), sem perder nada
             junto, lado, motivo = juntar_jsonl(b_pc, b_srv), "pc", "juntei as mensagens dos dois lados"
+        if k.split("/")[-1] in JUNTAR_JSON and "tem tudo" not in motivo:
+            try:
+                junto = juntar_json(b_pc, b_srv, int(os.path.getmtime(no_pc(k))) >= int(t_srv))
+                lado, motivo = "pc", "juntei os dois lados (nada se perde)"
+            except (ValueError, UnicodeDecodeError):
+                pass
         if not lado:
             continue
         if junto is not None and guardar:

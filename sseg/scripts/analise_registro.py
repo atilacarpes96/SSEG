@@ -41,7 +41,16 @@ def ler(pasta):
     # "itens" ("medida|item") ou "passo:N"; {estado: ok | exigencia | ver, nota, exig (id na coluna CIA), quando}.
     # É a leitura do Claude: a marca do analista em "itens"/"passos" manda por cima.
     d.setdefault("vistos", {})
+    # 30/11/2026: o que o analista ou o Claude apagou de propósito ("pendencias|<quando>"). A sincronização junta o
+    # analise.json do PC e o do servidor (nada se perde por gravar por cima) e não ressuscita o que está aqui.
+    d.setdefault("removidos", [])
     return d
+
+
+def _lapide(d, colecao, x):
+    k = "%s|%s" % (colecao, x.get("quando") or x.get("id"))
+    if k not in d["removidos"]:
+        d["removidos"].append(k)
 
 
 def gravar(pasta, d):
@@ -160,6 +169,9 @@ def atualizar(pasta, colecao, id_, **campos):
 
 def remover(pasta, colecao, id_):
     d = ler(pasta)
+    for x in d[colecao]:
+        if x["id"] == id_:
+            _lapide(d, colecao, x)
     d[colecao] = [x for x in d[colecao] if x["id"] != id_]
     gravar(pasta, d)
 
@@ -179,6 +191,8 @@ def descartar(pasta, ids):
         else:
             fora.append(i)
     if fora:
+        for i in fora:
+            _lapide(d, "exigencias", por_id[i])
         d["exigencias"] = [e for e in d["exigencias"] if e["id"] not in fora]
         gravar(pasta, d)
     partes = ["descartado(s): %s" % (", ".join(fora) or "nenhum")]

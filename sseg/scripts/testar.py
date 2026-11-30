@@ -13,7 +13,7 @@ Cada teste confere um comportamento que já quebrou ou que sustenta uma trava:
 - o painel_pedidos.py casa um trecho quebrado em várias linhas;
 - o hook do banco barra a alteração de um modelo validado.
 """
-import base64, json, os, py_compile, subprocess, sys, tempfile, glob
+import base64, json, os, py_compile, subprocess, sys, tempfile, glob, time
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.normpath(os.path.join(AQUI, "..", ".."))
@@ -232,6 +232,21 @@ def main():
         caso("sincronizar: conversa continuada nos dois PCs junta as mensagens pela hora (2.8.13)",
              open(os.path.join(srv, cod, "conversa.jsonl")).read() == "\n".join([l0, ls, lp]) + "\n"
              and open(os.path.join(ppci, cod, "conversa.jsonl")).read() == "\n".join([l0, ls, lp]) + "\n", str(rj))
+        # 30/11/2026: analise.json mudado nos dois lados junta (rascunho do servidor + pendência do PC; p1 repetido vira
+        # p2; o apagado de propósito não volta). Antes ficava o mais novo e o rascunho do servidor sumia.
+        base_a = {"pendencias": [{"id": "p1", "texto": "velha", "quando": 1}], "exigencias": []}
+        gravar(os.path.join(ppci, cod, "analise.json"), json.dumps(base_a))
+        gravar(os.path.join(srv, cod, "analise.json"), json.dumps(base_a))
+        sc.aplicar(ppci, Falso())
+        gravar(os.path.join(srv, cod, "analise.json"), json.dumps(dict(base_a, exigencias=[{"id": "e1", "rascunho": "do servidor", "quando": 5}])))
+        gravar(os.path.join(ppci, cod, "analise.json"), json.dumps({"removidos": ["pendencias|1"], "exigencias": [],
+               "pendencias": [{"id": "p1", "texto": "nova do PC", "quando": 9}]}))
+        os.utime(os.path.join(srv, cod, "analise.json"), (time.time() - 300,) * 2)
+        sc.aplicar(ppci, Falso())
+        ja = [json.load(open(os.path.join(x, cod, "analise.json"), encoding="utf-8")) for x in (ppci, srv)]
+        caso("sincronizar: analise.json dos dois lados junta, sem gravar por cima (30/11/2026)",
+             ja[0] == ja[1] and [e["id"] for e in ja[0]["exigencias"]] == ["e1"]
+             and [p["texto"] for p in ja[0]["pendencias"]] == ["nova do PC"], str(ja))
         # arquivo aberto no PC (Windows não deixa trocar): os outros descem, ele fica para a próxima (relato de 20/10/2026)
         gravar(os.path.join(srv, cod, "memorial SOL 2.pdf"), "print novo")
         gravar(os.path.join(srv, cod, "memorial SOL 2.txt"), "texto novo")
