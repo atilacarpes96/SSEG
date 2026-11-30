@@ -1222,6 +1222,125 @@ def fato_cadastro(texto, mud):
         "; ".join(linhas), (" (e mais %d mudança(s) em outros campos)" % resto) if rel and resto else "")
 
 
+# 30/11/2026 (palpites da caixa feitos pelo Claude com a IA local desligada): sem a classificação da IA, metade das
+# exigências da reanálise ficava "não preparada" e sem fato, embora o tipo se veja pelo texto — "Inconformidades já
+# citadas acima", "Ausência de marcação no campo Medidas de Segurança", seção Ocupação/Tipo de Edificação, pavimento
+# de maior população. Só o óbvio; o resto continua esperando a IA local (ou o Claude no veredito).
+REMISSIVA = re.compile(r"j[aá] citad|citad[ao]s? acima|conforme acima|remete", re.I)
+FORA = re.compile(r"aus[eê]ncia de marca[cç][aã]o no campo|^exigid[ao] conforme tabela|^medida de seguran[cç]a exigida|"
+                  r"pavimento com maior popula[cç][aã]o|item 3 do processo|ocupa[cç](?:[aã]o|[oõ]es) declarad|"
+                  r"atualizar as informa[cç][oõ]es referentes ao projeto|classifica[cç][aã]o da ocupa[cç][aã]o", re.I)
+
+
+def tipo_sem_ia(secao, sub, texto):
+    """(tipo, motivo) do que se vê pelo texto da exigência, sem IA; ('', '') quando é preciso olhar a planta."""
+    t = (texto or "").strip()
+    if REMISSIVA.search(t) and len(t) < 120:
+        return "remissiva", "Remete às exigências acima."
+    if FORA.search(t) or re.match(r"(ocupa[cç][aã]o|tipo de edifica|corre[cç][oõ]es adicionais)", sem_acento(secao or "").lower()):
+        return "fora_da_planta", "Confere-se no cadastro do SOL (campos 3, 4 e 5), não na planta."
+    return "", ""
+
+
+MARCACAO = re.compile(r"aus[eê]ncia de marca[cç][aã]o no campo\W+medidas de seguran[cç]a\W+do item\W+([^\"“”]+)[\"“”]", re.I)
+
+
+def fato_campo4(pasta, texto):
+    """Fato da exigência "Ausência de marcação no campo Medidas de Segurança do item X": X está no campo 4 hoje?"""
+    m = MARCACAO.search(texto or "")
+    if not m:
+        return ""
+    alvo = sem_acento(m.group(1)).lower().strip()
+    api = _api(pasta) or {}
+    for x in (api.get("especSeguranca") or {}).get("medidas") or []:
+        nome = ((x.get("tipo") or {}).get("nome") or "").strip()
+        if sem_acento(nome).lower() == alvo:
+            return "Campo 4 hoje: \"%s\" está marcada (%s)." % (nome, ((x.get("norma") or {}).get("nome") or "sem norma"))
+    return "Campo 4 hoje: \"%s\" continua sem marcação." % m.group(1).strip()
+
+
+# 30/11/2026: sem o cadastro da análise anterior (A00035085AA001, CIA de junho, antes dos retratos da base), o fato é o
+# valor de hoje dos campos que a exigência cita — o analista compara com o que a CIA reclamou.
+CAMPOS_HOJE = ((r"tipo de edifica|existencia anterior|existente", ("Situação da edificação",)),
+               (r"maior populac", ("Pavimento de maior população", "Área do pavimento de maior população (m²)",
+                                   "Pavimentos acima/abaixo")),
+               (r"ocupac", ("Ocupações", "Definidora marcada pelo RT")),
+               (r"populac", ("População total",)),
+               (r"altura", ("Altura descendente (m)", "Altura ascendente (m)")),
+               (r"caracteristica|construtiva", ("Característica construtiva",)))
+
+
+def fato_cadastro_hoje(pasta, texto):
+    try:
+        import pre_analise
+        ficha = pre_analise._ficha_comparar(_api(pasta) or {})
+    except Exception:  # noqa: BLE001
+        return ""
+    t, chaves = sem_acento(texto).lower(), []
+    for rx, ks in CAMPOS_HOJE:
+        if re.search(rx, t):
+            chaves += [k for k in ks if k not in chaves]
+    vals = ["%s: %s" % (k, ficha.get(k)) for k in chaves[:4] if ficha.get(k) not in (None, "")]
+    return ("Cadastro do SOL hoje (sem o da análise anterior para comparar): " + "; ".join(vals)) if vals else ""
+
+
+# 30/11/2026: nos 5 processos da caixa julgados pelo Claude sem a IA local, o 1º passo foi sempre o mesmo — contar as
+# palavras da exigência nas pranchas que a CIA analisou e nas reenviadas ("fotoluminescente" 0 → 3, "PERCORRER"
+# 15 → 32, "DEPÓSITO DE TECIDOS" sumiu). Fato neutro: mostra onde olhar, não diz se cumpriu.
+SEM_ASSUNTO = {"observar", "seguindo", "prevendo", "respectiva", "respectivo", "imediatamente", "lembrando", "relacao",
+               "configuracao", "localizadas", "localizada", "inferior", "superior", "empregando", "representada",
+               "representado", "considerada", "considerando", "adequando", "alinea", "acesso", "pessoas"}
+_TEXTO_RAW = {}
+
+
+def _texto_raw(pdf):
+    """Palavras (sem acento, minúsculas) do pdftotext -raw. 30/11/2026: o -bbox perdeu 23 de 32 "PERCORRER" na
+    prancha do AutoCAD do A00035085AA001 ("Unknown character collection"); o -raw leu todos."""
+    k = (pdf, os.path.getmtime(pdf))
+    if k not in _TEXTO_RAW:
+        out = _rodar([_exe("pdftotext"), "-raw", pdf, "-"]).stdout.decode("utf-8", "replace")
+        _TEXTO_RAW[k] = [re.sub(r"^[^a-z0-9]+", "", w) for w in sem_acento(out).lower().split()]
+    return _TEXTO_RAW[k]
+
+
+def fato_palavras(pasta, texto, todas):
+    antigas = [p for p in todas if p["lado"] == "antes" and p["tem"]]
+    novas = [p for p in todas if p["lado"] == "depois" and p["tem"] and not p["nao_reenviada"]]
+    if not antigas or not novas:
+        return ""
+    try:
+        import despachos
+        m = CITACAO.search(texto or "")
+        termos = sorted((t for t in despachos._chaves(texto[:m.start()] if m else texto) if t not in SEM_ASSUNTO),
+                        key=len, reverse=True)[:12]
+    except Exception:  # noqa: BLE001
+        return ""
+    if not termos:
+        return ""
+
+    def conta(ps):
+        n, tot = dict.fromkeys(termos, 0), 0
+        for p in ps:
+            ws = _texto_raw(os.path.join(pasta, SUB, p["arquivo"]))
+            tot += len(ws)
+            for s in ws:
+                for t in termos:
+                    if s.startswith(t[:max(5, len(t) - 2)]):
+                        n[t] += 1
+        return n, tot
+    try:
+        (a, ta), (d, td) = conta(antigas), conta(novas)
+    except (RuntimeError, OSError, subprocess.SubprocessError):
+        return ""
+    if min(ta, td) < 300:  # texto convertido em desenho (A00050703AA001: 81 palavras): a contagem não diz nada
+        return ""
+    mud = sorted((t for t in termos if a[t] != d[t]), key=lambda t: -abs(d[t] - a[t]))
+    if not mud:
+        return "Palavras da exigência nas pranchas trocadas (sem IA): nenhuma mudou de contagem (%s)." % ", ".join(termos[:6])
+    return "Palavras da exigência nas pranchas trocadas, antes → agora (sem IA): %s." % "; ".join(
+        "%s %d → %d" % (t, a[t], d[t]) for t in mud[:6])
+
+
 # 29/11/2026: exigência de RETIRAR um texto da planta ("retirar a nota de detecção", "a exemplo do tipo de piso",
 # "residencial unifamiliar") se confere contando o texto nas pranchas, sem IA. Nas pendências do Átila: 4 de 5 casos.
 RETIRAR = re.compile(r"\b(retir|remov|exclu|suprim|apag)", re.I)
@@ -1347,10 +1466,17 @@ def preparar(pasta, curadoria):
 
     def montar(d):
         antigos = {i["n"]: i for i in d.get("itens") or []}
-        itens = []
+        mesmas_plantas = sorted(p["id"] for p in d.get("plantas") or [] if p["lado"] == "depois") == \
+            sorted(p["id"] for p in todas if p["lado"] == "depois")
+        itens, campo4 = [], ""
         for n, (secao, sub, texto) in enumerate(ex, 1):
             c = cur.get(n) or {k: antigos[n][k] for k in ("tipo", "esperado", "termo", "termo_antes", "prancha", "motivo")
                                if n in antigos and antigos[n].get("exigencia") == texto and antigos[n].get(k)}
+            f4 = ""
+            if not c.get("tipo"):
+                tipo, motivo = tipo_sem_ia(secao, sub, texto)
+                if tipo:
+                    c = dict(c, tipo=tipo, motivo=motivo)
             it = {"n": n, "secao": secao, "sub": sub, "exigencia": texto, "tipo": c.get("tipo") or "",
                   "esperado": (c.get("esperado") or "").strip(), "termo": (c.get("termo") or "").strip(),
                   "termo_antes": (c.get("termo_antes") or "").strip(), "prancha": (c.get("prancha") or "").strip(),
@@ -1382,30 +1508,41 @@ def preparar(pasta, curadoria):
                 it["motivo"] = ("Remete às exigências acima." if it["tipo"] == "remissiva" else
                                 "Confere-se no memorial ou no cadastro do SOL, não na planta.")
             if it["tipo"] == "fora_da_planta":
-                cad = fato_cadastro(texto, mud_cad)
-                if cad:
-                    it["fatos"].append(cad)
-            for fn in (fato_retirar, fato_volume):
+                f4 = fato_campo4(pasta, texto)
+                # "Exigido conforme tabela 6I.1" logo abaixo é a justificativa da marcação de cima, no SOL em linha própria
+                if not f4 and campo4 and re.match(r"(exigid|medida de seguran)", sem_acento(texto).lower()):
+                    f4 = campo4
+                campo4 = f4
+                cad = "" if f4 else fato_cadastro(texto, mud_cad) if mud_cad is not None else fato_cadastro_hoje(pasta, texto)
+                if f4 or cad:
+                    it["fatos"].append(f4 or cad)
+            for fn in (fato_retirar, fato_volume) + ((fato_palavras,) if it["tipo"] not in ("remissiva", "fora_da_planta") else ()):
                 try:
                     f = fn(pasta, texto, todas)
                 except (RuntimeError, OSError, subprocess.SubprocessError):
                     f = ""
                 if f:
                     it["fatos"].append(f)
-            if despachos and evs:
-                f = despachos.fato_historico(texto, evs)
-                if f:
-                    it["fatos"].append(f)
+            hist = despachos.fato_historico(texto, evs) if despachos and evs else ""
+            if hist:
+                it["fatos"].append(hist)
             inv = fato_inviabilidade(secao, sub, medidas_inviab)
-            it["fatos"] = avisos + ([inv] if inv else []) + it["fatos"]  # primeiro: muda como ler o resto
+            # o aviso geral ("houve laudo depois da CIA") só onde nada mais específico fala dele: repetido nas 10
+            # exigências do A00048726AA001, inclusive nas remissivas e na marcação do campo 4, só fazia barulho
+            geral = [] if inv or hist or it["tipo"] == "remissiva" or f4 else avisos
+            it["fatos"] = geral + ([inv] if inv else []) + it["fatos"]  # primeiro: muda como ler o resto
             it["assinatura"] = _assinatura(it)
             velho = antigos.get(n)
             if velho and velho.get("exigencia") == texto:
                 if velho.get("conferencia"):
                     it["conferencia"] = velho["conferencia"]
+                guarda = ("estado", "rodadas", "controle", "leitura", "rotulo", "feito_em", "segunda") + (("recortes",) if it.get("cotas") else ())
                 if it["estado"] == "fila" and velho.get("assinatura") == it["assinatura"] and velho.get("estado") == "pronto":
-                    guarda = ("estado", "rodadas", "controle", "leitura", "rotulo", "feito_em", "segunda") + (("recortes",) if it.get("cotas") else ())
                     it.update({k: velho[k] for k in guarda if k in velho})
+                elif (velho.get("rotulo") or {}).get("por") and velho.get("estado") == "pronto" and mesmas_plantas:
+                    # 30/11/2026: veredito do Claude/analista (palpite veredito) sobrevive a preparar de novo com as mesmas
+                    # pranchas — antes, a rodada da IA local depois apagava o julgamento feito sem ela
+                    it.update({k: velho[k] for k in guarda if k in velho and k != "recortes"})
             itens.append(it)
         d.clear()
         d.update({"versao": 1, "processo": os.path.basename(os.path.normpath(pasta)), "cia": ids[-1] if ids else 0,

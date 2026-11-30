@@ -1356,6 +1356,20 @@ def main():
              "parcial" in pl_m.fato_inviabilidade("Saídas de Emergência", "", _med)
              and not pl_m.fato_inviabilidade("Sinalização de Emergência", "", _med)
              and not pl_m.fato_inviabilidade("Extintores de Incêndio", "", _med), str(_med))
+    # 30/11/2026: sem a IA local, o tipo óbvio sai do texto da CIA e a marcação do campo 4 vira fato
+    _marc = "Ausência de marcação no campo “Medidas de Segurança” do item “Plano de Emergência”, exigida conforme a legislação."
+    caso("palpite sem IA: remissiva, marcação do campo 4 e a justificativa de baixo saem do texto; a de planta espera a IA",
+         pl_m.tipo_sem_ia("Elementos Gráficos", "PLANTA BAIXA", "Inconformidades já citadas acima;")[0] == "remissiva"
+         and pl_m.tipo_sem_ia("Correções Adicionais", "", _marc)[0] == "fora_da_planta"
+         and pl_m.tipo_sem_ia("Correções Adicionais", "", "Exigido conforme tabela 6I.1")[0] == "fora_da_planta"
+         and pl_m.tipo_sem_ia("Saída de Emergência", "", "Adequar o sentido de abertura da porta de acesso")[0] == "")
+    with tempfile.TemporaryDirectory() as _tmp:
+        json.dump({"especSeguranca": {"medidas": [{"tipo": {"nome": "Plano de Emergência"}, "norma": {"nome": "RT 14"}}]}},
+                  open(os.path.join(_tmp, "api-1.json"), "w", encoding="utf-8"))
+        _f4 = pl_m.fato_campo4(_tmp, _marc)
+        caso("palpite sem IA: marcação do campo 4 conferida no cadastro de hoje",
+             "está marcada (RT 14)" in _f4 and "continua sem marcação" in pl_m.fato_campo4(_tmp, _marc.replace("Plano", "Brigada"))
+             and not pl_m.fato_campo4(_tmp, "Adequar a porta"), _f4)
     pl_m._spans["/x/teste.pdf"] = {1: [(100, 100, "Nº 39", "extintores"), (500, 500, "Nº39", "saida"), (900, 100, "39", "base")]}
     _fic, _sai = pl_m.filtro_camada("/x/teste.pdf", 1, [(102, 98), (898, 101)], "39", "sinalizacao")
     _ext, _ = pl_m.filtro_camada("/x/teste.pdf", 1, [(102, 98)], "39", "extintores")

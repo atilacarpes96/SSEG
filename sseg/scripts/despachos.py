@@ -236,7 +236,8 @@ PALAVRAS_FRACAS = {"devera", "deve", "conforme", "item", "itens", "tabela", "nor
                    "considerando", "mediante", "situacao", "quanto", "verifico", "exigido", "exigida", "exigidas",
                    "efetivamente", "consulta", "notificacao", "referente", "elementos", "graficos", "representacao",
                    "conformidade", "informar", "indicar", "necessidade", "deverao", "possuir", "atender", "atendida",
-                   "foram", "determina", "rtcbmrs", "cbpmesp", "elemento", "protegem", "realizada", "solicitado", "emergencia"}
+                   "foram", "determina", "rtcbmrs", "cbpmesp", "elemento", "protegem", "realizada", "solicitado", "emergencia",
+                   "dessa", "desse", "desta", "deste", "nesse", "nessa", "neste", "nesta", "aquela", "aquele"}
 
 
 def _chaves(t):
@@ -267,9 +268,14 @@ def fato_historico(exigencia, evs):
     ult = (" Depois houve outra decisão de %s: %s em %s." % (e["tipo"], depois[-1]["resultado"] or "?", depois[-1]["data"])
            if depois else "")
     trecho = _resumo(e, 300)
-    if "ata" in e["tipo"]:  # ata da CT trata vários itens: a frase que fala deste
-        frases = re.split(r"(?<=[.;])\s+", " ".join(e["texto"].split()))
-        trecho = max(frases, key=lambda f: (lambda n: n + (3 if n and re.search(r"acordad|ficou|ser[ãa]o|dever", f) else 0))(len(_chaves(f) & set(comum))))[:300]
+    # ata da CT e laudo tratam vários itens: a frase que fala deste. 30/11/2026: no laudo, o resumo era o "Foi
+    # autorizada a adotar as medidas compensatórias..." do fim, igual em toda exigência (A00048726AA001).
+    frases = re.split(r"(?<=[.;])\s+|\s+(?=(?:INVIABILIDADE|COMPENSAT[ÓO]RIA) \d)", " ".join(e["texto"].split()))
+    nota = lambda f: (lambda n: n + (3 if n and "ata" in e["tipo"] and re.search(r"acordad|ficou|ser[ãa]o|dever", f) else 0))(
+        len(_chaves(f) & set(comum)))
+    melhor = max(frases, key=nota) if frases else ""
+    if melhor and nota(melhor):
+        trecho = melhor[:300]
     return ("%s de %s (%s) trata do mesmo assunto (%s): %s%s" % (
         e["tipo"].capitalize(), e["data"], e["resultado"] or "sem resultado", ", ".join(comum), trecho, ult))
 

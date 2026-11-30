@@ -201,6 +201,7 @@ def _ficha_comparar(api):
         "Área do pavimento de maior população (m²)": c.get("areaMaiorPopulacao"),
         "Pavimentos acima/abaixo": "%s/%s" % (c.get("pavimAcimaSolo"), c.get("pavimAbaixoSolo")),
         "Característica construtiva": c.get("caracteristicaConstrutiva"),
+        "Situação da edificação": c.get("edificacao"),  # 30/11/2026: exigência "Tipo de Edificação" (existente/a construir)
         "Ocupações": "; ".join(sorted("%s %s%s" % ((o.get("ocupacao") or "").lower(), (o.get("cnae") or {}).get("divisao"),
                                                    " (carga %s)" % o["cargaIncendio"] if o.get("cargaIncendio") is not None else "")
                                       for o in c.get("ocupacoes") or [])),
@@ -305,11 +306,27 @@ def mudancas(anterior, api):
     return mud
 
 
+RETRATOS = os.path.join(os.environ.get("SSEG_BASE_SOL") or os.path.expanduser("~/sseg-base-sol"), "retratos")
+
+
+def retrato_da_ultima_cia(pasta):
+    """[licenciamento.json] do retrato da base do SOL na CIA mais nova da pasta (cia-<id>.txt), ou []. 30/11/2026: o
+    A00048726AA001 não tinha anterior-api e o quadro azul ficou sem o que mudou no cadastro, com o retrato no servidor."""
+    ids = sorted(int(m.group(1)) for f in glob.glob(os.path.join(pasta, "cia-*.txt"))
+                 for m in [re.search(r"cia-(\d+)\.txt$", f)] if m)
+    lic = [m.group(1) for f in glob.glob(os.path.join(pasta, "api-*.json"))
+           for m in [re.search(r"api-(\d+)\.json$", os.path.basename(f))] if m and not os.path.basename(f).startswith("anterior")]
+    arq = os.path.join(RETRATOS, lic[0], str(ids[-1]), "licenciamento.json") if ids and lic else ""
+    return [arq] if arq and os.path.exists(arq) else []
+
+
 def anterior_de(pasta, n):
     """JSON do licenciamento da análise anterior: licenciamento <N-1>.json (congelado por análise, 2.6.4) ou o
-    anterior-api-<ID>.json que o sol_caixa.py guarda quando o processo volta à caixa."""
+    anterior-api-<ID>.json que o sol_caixa.py guarda quando o processo volta à caixa; sem eles, no servidor, o retrato
+    da base do SOL tirado na última CIA (~/sseg-base-sol/retratos/<ID>/<CIA>/licenciamento.json, sol_base.retratar)."""
     for arq in ([os.path.join(pasta, "licenciamento %d.json" % (n - 1))] if n and n > 1 else []) + \
-            sorted(glob.glob(os.path.join(pasta, "anterior-api-*.json")), key=os.path.getmtime, reverse=True):
+            sorted(glob.glob(os.path.join(pasta, "anterior-api-*.json")), key=os.path.getmtime, reverse=True) + \
+            retrato_da_ultima_cia(pasta):
         try:
             with open(arq, encoding="utf-8") as fh:
                 d = json.load(fh)
