@@ -1339,6 +1339,11 @@ def preparar(pasta, curadoria):
     ids = _ids_cia(pasta)
     avisos, medidas_inviab = entre_analises(pasta)
     mud_cad = mudancas_cadastro(pasta)
+    try:  # 30/11/2026: despacho de recurso/laudo e ata de CT que tratam do mesmo assunto da exigência (despachos.py)
+        import despachos
+        evs = despachos.eventos(pasta)
+    except Exception:  # noqa: BLE001 — sem os despachos o quadro azul segue com o resto
+        despachos, evs = None, []
 
     def montar(d):
         antigos = {i["n"]: i for i in d.get("itens") or []}
@@ -1385,6 +1390,10 @@ def preparar(pasta, curadoria):
                     f = fn(pasta, texto, todas)
                 except (RuntimeError, OSError, subprocess.SubprocessError):
                     f = ""
+                if f:
+                    it["fatos"].append(f)
+            if despachos and evs:
+                f = despachos.fato_historico(texto, evs)
                 if f:
                     it["fatos"].append(f)
             inv = fato_inviabilidade(secao, sub, medidas_inviab)

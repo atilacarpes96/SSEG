@@ -12,6 +12,7 @@ histórico, despachos de inviabilidade, recursos... e de preferência já ver o 
 Uso no servidor: python3 sseg/scripts/despachos.py [código ...]   (sem código: todas as pastas com recurso/inviabilidade)
 """
 import glob
+import html
 import json
 import os
 import re
@@ -168,6 +169,16 @@ def eventos(pasta):
             d = "%s-%s-%s" % (d[6:10], d[3:5], d[0:2])
         out.append({"tipo": "consulta técnica (FACT)", "data": d, "resultado": (f.get("status") or "").replace("_", " ").lower(),
                     "texto": _fact_texto(arq)})
+    for arq in glob.glob(os.path.join(pasta, "CT *.docx")):  # ata da CT redigida pelo analista (minuta do despacho)
+        try:
+            import zipfile
+            x = zipfile.ZipFile(arq).read("word/document.xml").decode("utf-8", "replace")
+        except (OSError, KeyError, ValueError, zipfile.BadZipFile):
+            continue
+        t = html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"</w:p>", "\n", x)))
+        m = re.search(r"(\d\d)/(\d\d)/(\d{4})", t)
+        out.append({"tipo": "consulta técnica (ata)", "data": "%s-%s-%s" % (m.group(3), m.group(2), m.group(1)) if m else "",
+                    "resultado": "realizada", "texto": limpar(t)})
     for ident, f in facts.items():
         if not glob.glob(os.path.join(pasta, "fact-*%s.txt" % ident)):
             d = f.get("dthStatus") or ""
@@ -224,7 +235,8 @@ PALAVRAS_FRACAS = {"devera", "deve", "conforme", "item", "itens", "tabela", "nor
                    "previsto", "previstas", "previstos", "adotar", "demais", "todas", "todos", "possui", "garantir",
                    "considerando", "mediante", "situacao", "quanto", "verifico", "exigido", "exigida", "exigidas",
                    "efetivamente", "consulta", "notificacao", "referente", "elementos", "graficos", "representacao",
-                   "conformidade", "informar", "indicar", "necessidade", "deverao", "possuir", "atender", "atendida"}
+                   "conformidade", "informar", "indicar", "necessidade", "deverao", "possuir", "atender", "atendida",
+                   "foram", "determina", "rtcbmrs", "cbpmesp", "elemento", "protegem", "realizada", "solicitado", "emergencia"}
 
 
 def _chaves(t):
@@ -238,8 +250,9 @@ def relacionados(exigencia, evs, minimo=3):
     out = []
     for e in evs:
         comum = ce & _chaves(e["texto"])
-        if e["texto"] and len(comum) >= minimo:
-            out.append((len(comum), e, sorted(comum)[:6]))
+        peso = sum(1.5 if len(w) >= 9 else 1 for w in comum)  # palavra longa é assunto ("construcoes temporarias")
+        if e["texto"] and peso >= minimo:
+            out.append((peso, e, sorted(comum)[:6]))
     return [(e, c) for _n, e, c in sorted(out, key=lambda x: -x[0])]
 
 
@@ -253,8 +266,12 @@ def fato_historico(exigencia, evs):
     depois = [x for x in evs if x["tipo"] == e["tipo"] and x["data"] > e["data"]]
     ult = (" Depois houve outra decisão de %s: %s em %s." % (e["tipo"], depois[-1]["resultado"] or "?", depois[-1]["data"])
            if depois else "")
+    trecho = _resumo(e, 300)
+    if "ata" in e["tipo"]:  # ata da CT trata vários itens: a frase que fala deste
+        frases = re.split(r"(?<=[.;])\s+", " ".join(e["texto"].split()))
+        trecho = max(frases, key=lambda f: (lambda n: n + (3 if n and re.search(r"acordad|ficou|ser[ãa]o|dever", f) else 0))(len(_chaves(f) & set(comum))))[:300]
     return ("%s de %s (%s) trata do mesmo assunto (%s): %s%s" % (
-        e["tipo"].capitalize(), e["data"], e["resultado"] or "sem resultado", ", ".join(comum), _resumo(e, 300), ult))
+        e["tipo"].capitalize(), e["data"], e["resultado"] or "sem resultado", ", ".join(comum), trecho, ult))
 
 
 def main(codigos):
