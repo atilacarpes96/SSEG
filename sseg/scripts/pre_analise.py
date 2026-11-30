@@ -190,16 +190,23 @@ def _ficha_comparar(api):
     c = api.get("caracteristica") or {}
     med = {((m.get("tipo") or {}).get("nome") or "?"): ((m.get("norma") or {}).get("nome") or "—")
            for m in (api.get("especSeguranca") or {}).get("medidas") or []}
+    def risco(r):  # 29/11/2026: "dados em branco" do campo 5 era exigência que o diff não via (A00049826AA001)
+        dados = ["%s %s" % (k, r[k]) for k in ("classe", "volume", "capacidade", "outros") if r.get(k) not in (None, "")]
+        return ((r.get("risco") or {}).get("descricao") or "?") + (" (%s)" % ", ".join(dados) if dados else " (sem dados)")
     return {
-        "Área construída (m²)": c.get("areaConstruida"), "Altura descendente (m)": c.get("alturaDescendente"),
+        "Área construída (m²)": c.get("areaConstruida"), "Área a proteger (m²)": c.get("areaProtegida"),
+        "Altura descendente (m)": c.get("alturaDescendente"),
         "Altura ascendente (m)": c.get("alturaAscendente"), "População total": c.get("populacaoTotal"),
         "Pavimento de maior população": c.get("populacaoPavimMaior"),
+        "Área do pavimento de maior população (m²)": c.get("areaMaiorPopulacao"),
         "Pavimentos acima/abaixo": "%s/%s" % (c.get("pavimAcimaSolo"), c.get("pavimAbaixoSolo")),
-        "Ocupações": "; ".join(sorted("%s %s" % ((o.get("ocupacao") or "").lower(), (o.get("cnae") or {}).get("divisao"))
+        "Característica construtiva": c.get("caracteristicaConstrutiva"),
+        "Ocupações": "; ".join(sorted("%s %s%s" % ((o.get("ocupacao") or "").lower(), (o.get("cnae") or {}).get("divisao"),
+                                                   " (carga %s)" % o["cargaIncendio"] if o.get("cargaIncendio") is not None else "")
                                       for o in c.get("ocupacoes") or [])),
         "Definidora marcada pelo RT": ", ".join(sorted((o.get("cnae") or {}).get("divisao") or "?" for o in c.get("ocupacoes") or []
                                                        if o.get("determinaSeguranca"))),
-        "Riscos específicos": "; ".join(sorted(((r.get("risco") or {}).get("descricao") or "?") for r in api.get("especsRiscos") or [])),
+        "Riscos específicos": "; ".join(sorted(risco(r) for r in api.get("especsRiscos") or [])),
         "_medidas": med,
     }
 

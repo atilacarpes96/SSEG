@@ -1422,6 +1422,23 @@ def main():
          and pl_m.dica_cotas({"exigencia": "a escada deverá ter largura mínima de 1,10 m"}, ["P1 80x210", "P2 0,90x2,10"], "Prancha X") == ""
          and "1,20" in pl_m.dica_cotas({"exigencia": "a escada deverá ter largura mínima de 1,10 m"}, ["L = 1,20"], "Prancha X")
          and pl_m.dica_cotas({"exigencia": "largura mínima de 1,10 m"}, ["sem cota"], "Prancha X") == "")
+    _mud = ["População total: 313 → 315", "Riscos específicos: Subestação elétrica (sem dados) → Subestação elétrica (sem dados); Gerador (sem dados)"]
+    caso("palpite (29/11/2026): fatos sem IA — texto a retirar fora da citação da norma, sigla da planta, volume em m³, "
+         "o que mudou no cadastro só na exigência que fala dele",
+         pl_m.termos_retirar('Deverá retirar a indicação de "residencial unifamiliar" do corte. Segundo o item 6.3 "coluna A"')
+         == ["residencial unifamiliar"]
+         and pl_m.termos_retirar("Deverá retirar da planta a sinalização de proibição (proibido fumar).") == ["proibido fumar"]
+         and pl_m.termos_retirar("Sugiro retirar da planta baixa as informações, a exemplo do tipo de piso indicado em cada ambiente")
+         == ["tipo de piso"]
+         and pl_m.termos_retirar('Deverá cotar a "largura" da porta.') == []
+         and pl_m.variantes("reserva técnica de incêndio")[1] == "RTI" and "reserva tecnica" in pl_m.variantes("RTI")
+         and pl_m.variantes("porta") == ["porta"]
+         and pl_m._m3("450.000", "l") == 450 and pl_m._m3("12,5", "m3") == 12.5
+         and "Gerador" in pl_m.fato_cadastro("Deverá declarar no campo 5 os riscos específicos (gerador).", _mud)
+         and pl_m.fato_cadastro("Deverá cotar a largura da escada.", _mud) == ""
+         and "nada mudou" in pl_m.fato_cadastro("Deverá corrigir a população no cadastro.", [])
+         and pl_m.fato_cadastro("Deverá corrigir a população no cadastro.", None) == "",
+         str(pl_m.termos_retirar("Deverá retirar da planta a sinalização de proibição (proibido fumar).")))
     caso("palpite: recorte que muda a resposta, 'não sei' e 'cumpriu' na planta anterior saem como inconclusivo, sem veredito",
          all(x["titulo"].startswith("Inconclusivo:") and not x["veredito"] and x["motivo"] for x in (
              pl_m.conclusao("texto", r_("cumpriu", "nao_cumpriu", "cumpriu"), c_("nao_cumpriu")),

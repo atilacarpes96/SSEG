@@ -760,6 +760,60 @@ def nota_do_rt(linhas):
             "o projeto (no histórico, 4 de 16 foram cobradas de novo): leia se o desenho mudou." % txt[:600])
 
 
+# 29/11/2026 (prints do Átila, A00049826AA001): a planta escreve a sigla e a exigência o nome ("RTI 450.000 L" para
+# a reserva técnica). Quando o termo não aparece em lugar nenhum, procura-se a outra forma.
+SIGLAS = (("reserva tecnica", ("RTI", "RTI.", "R.T.I.")), ("extintor", ("EXT",)), ("distancia maxima a percorrer", ("DMP",)),
+          ("central de glp", ("GLP",)))  # sigla de 2 letras (IE, AL, RR) casa com ruído: fica fora
+
+
+def variantes(termo):
+    """[termo] + as outras formas (sigla <-> nome) pelas quais a planta pode escrever o mesmo elemento."""
+    t = sem_acento(termo).strip()
+    out = [termo]
+    for nome, sig in SIGLAS:
+        if nome in t:
+            out += list(sig)
+        elif t.upper().strip(".") in {s.strip(".") for s in sig}:
+            out.append(nome)
+    return list(dict.fromkeys(out))
+
+
+_VOL = r"(\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?)\s*(m3|m³|m\^3|litros|lts|l)\b"
+
+
+def _m3(num, uni):
+    n = float(num.replace(".", "")) if re.fullmatch(r"\d{1,3}(?:\.\d{3})+", num) else float(num.replace(",", "."))
+    return n if uni.startswith("m") else n / 1000.0
+
+
+def fato_volume(pasta, texto, todas):
+    """Exigência de volume da reserva técnica: os volumes escritos perto de RTI/reserva/reservatório nas pranchas
+    novas, em m³, ao lado do que a exigência pede. Conta sem IA; neutro."""
+    t = sem_acento(texto)
+    if not re.search(r"reserva tecnica|\brti\b|reservatorio", t):
+        return ""
+    pede = [_m3(n, u) for n, u in re.findall(_VOL, t) if u.startswith("m")]
+    if not pede:
+        return ""
+    vistos = []
+    for p in todas:
+        if p["lado"] != "depois" or not p["tem"]:
+            continue
+        ws, _ = palavras(os.path.join(pasta, SUB, p["arquivo"]))
+        for g in ws:
+            for x, y in [pt for termo in ("rti", "reserva tecnica", "reservatorio") for pt in ocorrencias(ws[g], termo)]:
+                linha = sem_acento(" ".join(frases(_dentro(ws[g], (x - 60, y - 25, x + 400, y + 25)))))
+                for n, u in re.findall(_VOL, linha):
+                    v = _m3(n, u)
+                    if 1 <= v <= 5000 and (n, u, p["descricao"]) not in [(a, b, c) for a, b, c, _v in vistos]:
+                        vistos.append((n, u, p["descricao"], v))
+    br = lambda v: ("%.1f" % v).rstrip("0").rstrip(".").replace(".", ",")
+    if not vistos:
+        return "Volume da reserva técnica: a exigência pede %s m³; nenhum volume escrito perto de RTI/reserva/reservatório "             "nas pranchas novas (pode estar no memorial ou no corte)." % br(max(pede))
+    return "Volume da reserva técnica (conta do texto, sem IA): a exigência pede %s m³; escrito nas pranchas novas: %s." % (
+        br(max(pede)), "; ".join("%s %s = %s m³ (%s)" % (n, u, br(v), d[:30]) for n, u, d, v in vistos[:5]))
+
+
 def _recortes(pasta, cfg, todas):
     """Recortes de uma exigência: [(recorte)], fatos, motivo de não haver. Procura o termo nas pranchas novas e o
     termo_antes nas que a última CIA analisou (o ponto é levado para a planta nova pelo deslocamento do desenho)."""
@@ -771,20 +825,37 @@ def _recortes(pasta, cfg, todas):
     faltam = [p for p in novas if not p["tem"]]
     fatos, pontos = [], []  # pontos: (prancha nova, página, cx, cy)
     fora_camada = []        # medidas das camadas de onde saiu o número (era de outro elemento)
+
+    def pelo_termo(termo):
+        achou, fora = [], []
+        for p in novas:
+            if not p["tem"]:
+                continue
+            pdf = os.path.join(pasta, SUB, p["arquivo"])
+            ws, tam = palavras(pdf)
+            for pag in sorted(ws):
+                achados = ocorrencias(ws[pag], termo)
+                num, tipo = tipo_do_numero(cfg.get("exigencia"), termo)
+                if achados and num:
+                    achados, sairam = filtro_camada(pdf, pag, achados, num, tipo)
+                    fora += sairam
+                achou += [(p, pag, x, y) for x, y in achados]
+        return achou, fora
+    if cfg.get("termo"):
+        pontos, fora_camada = pelo_termo(cfg["termo"])
+        if not pontos and not fora_camada:
+            for v in variantes(cfg["termo"])[1:]:
+                pontos, fora_camada = pelo_termo(v)
+                if pontos:
+                    fatos.append("\"%s\" não está escrito nas pranchas novas; o recorte é de \"%s\", a forma usada na "
+                                 "planta." % (cfg["termo"], v))
+                    break
     for p in novas:
         if not p["tem"]:
             continue
-        pdf = os.path.join(pasta, SUB, p["arquivo"])
-        ws, tam = palavras(pdf)
+        ws, tam = palavras(os.path.join(pasta, SUB, p["arquivo"]))
         a = par_anterior(todas, p)
         for pag in sorted(ws):
-            if cfg.get("termo"):
-                achados = ocorrencias(ws[pag], cfg["termo"])
-                num, tipo = tipo_do_numero(cfg.get("exigencia"), cfg["termo"])
-                if achados and num:
-                    achados, sairam = filtro_camada(pdf, pag, achados, num, tipo)
-                    fora_camada += sairam
-                pontos += [(p, pag, x, y) for x, y in achados]
             if cfg.get("termo_antes") and a and a["tem"] and not p["nao_reenviada"]:
                 a2, pag_a = anterior_da_pagina(pasta, todas, p, pag, ws[pag])
                 if a2:
@@ -1113,6 +1184,138 @@ def fato_inviabilidade(secao, sub, medidas):
     return ""
 
 
+# 29/11/2026 (conferências do Átila nas pendências: 8 de 184 itens de reanálise se decidem pelo cadastro do SOL; no
+# A00049826AA001, 3 das 4 exigências "fora da planta" ficaram sem palpite e o cadastro novo já respondia): para a
+# exigência que se confere no cadastro, o fato é o que mudou nele desde a análise anterior (pre_analise.mudancas).
+# Fato neutro, nunca vira palpite: o analista pode aceitar o cadastro como está (subestação em branco aprovada).
+PALAVRAS_CADASTRO = ("campo", "cadastr", "ocupac", "populac", "area", "altura", "pavimento", "medida", "risco",
+                     "subestac", "gerador", "glp", "caracteristica", "carga", "divisao", "definidora")
+
+
+def mudancas_cadastro(pasta):
+    """Linhas do que mudou no cadastro do SOL entre a análise anterior e a atual; None sem as duas versões."""
+    try:
+        import pre_analise
+    except ImportError:
+        return None
+    api = _api(pasta)
+    n = (_ler_json(os.path.join(pasta, "marcos-resumo.json"), {}) or {}).get("analise")
+    anterior = pre_analise.anterior_de(pasta, n if isinstance(n, int) else 0)
+    if not api or not anterior or anterior is api:
+        return None
+    return pre_analise.mudancas(anterior, api)
+
+
+def fato_cadastro(texto, mud):
+    """Fato da exigência que fala do cadastro: o que mudou nele que a exigência cita (ou que nada mudou); senão ''."""
+    t = sem_acento(texto)
+    if mud is None or not any(p in t for p in PALAVRAS_CADASTRO):
+        return ""
+    if not mud:
+        return ("Cadastro do SOL: nada mudou desde a análise anterior (ocupações, campos 4 e 5, áreas, alturas, população). "
+                "Se esta exigência pede mudança no cadastro, o RT não mexeu nele.")
+    alvo = {w for w in re.findall(r"[a-z0-9]{4,}", t)}
+    rel = [m for m in mud if alvo & set(re.findall(r"[a-z0-9]{4,}", sem_acento(m)))]
+    resto = len(mud) - len(rel)
+    linhas = (rel or mud)[:6]
+    return "Cadastro do SOL desde a análise anterior: %s%s" % (
+        "; ".join(linhas), (" (e mais %d mudança(s) em outros campos)" % resto) if rel and resto else "")
+
+
+# 29/11/2026: exigência de RETIRAR um texto da planta ("retirar a nota de detecção", "a exemplo do tipo de piso",
+# "residencial unifamiliar") se confere contando o texto nas pranchas, sem IA. Nas pendências do Átila: 4 de 5 casos.
+RETIRAR = re.compile(r"\b(retir|remov|exclu|suprim|apag)", re.I)
+
+
+# a citação da norma vem depois destas palavras e tem aspas que não são da planta
+CITACAO = re.compile(r"\b(segundo o|segundo a|conforme o|conforme a|conforme item|de acordo com o|fundamento|nos termos d)", re.I)
+
+
+def termos_retirar(texto):
+    """Textos que a exigência manda tirar da planta: entre aspas, entre parênteses ou depois de "a exemplo de",
+    só na parte antes da citação da norma."""
+    if not RETIRAR.search(sem_acento(texto)):
+        return []
+    m = CITACAO.search(texto)
+    pedido = texto[:m.start()] if m else texto
+    out = [m.strip() for m in re.findall(r"[\"“”'‘’]([^\"“”'‘’]{3,40})[\"“”'‘’]", pedido)]
+    out += [m.strip() for m in re.findall(r"\(([^()]{3,30})\)", pedido) if not re.search(r"\d", m)]
+    out += [m.strip() for m in re.findall(r"a exemplo d[oae]s? ([^,;.()]{3,40}?)(?:\s+(?:indicad|em |que |na |no )|[,;.()]|$)",
+                                          pedido, re.I)]
+    return list(dict.fromkeys(t for t in out if 1 <= len(sem_acento(t).split()) <= 5))
+
+
+# palavras de quadro de legenda/simbologia: perto de 4 ou mais delas, o texto está na legenda e não no desenho
+# (A00049599AA001: "Proibido Fumar" e "Aclaramento" ficaram só na legenda, e o Átila aprovou a retirada do desenho)
+QUADRO = ("extintor", "hidrante", "mangueira", "registro", "iluminacao", "autonomo", "placa", "sinalizacao", "alarme",
+          "acionador", "detector", "tubulacao", "recalque", "bomba", "reservatorio", "balizamento", "sprinkler", "chuveiro")
+
+
+def na_legenda(ws, x, y):
+    perto = {w[0].strip(".,;:()-") for w in _dentro(ws, (x - 320, y - 130, x + 320, y + 130))}
+    return sum(any(p.startswith(q) for p in perto) for q in QUADRO) >= 4
+
+
+def fato_retirar(pasta, texto, todas):
+    """Fato: quantas vezes o texto a retirar aparece em cada página das pranchas novas (no desenho e na legenda), ao
+    lado da página que a última CIA analisou e que mais se parece com ela (prancha dividida ou renomeada também casa)."""
+    termos = termos_retirar(texto)
+    novas = [p for p in todas if p["lado"] == "depois" and p["tem"]]
+    if not termos or not novas:
+        return ""
+    cache = {}
+
+    def ws_de(p):
+        if p["arquivo"] not in cache:
+            cache[p["arquivo"]] = palavras(os.path.join(pasta, SUB, p["arquivo"]))[0]
+        return cache[p["arquivo"]]
+
+    def conta(p, termo, pag=None):
+        """(no desenho, na legenda)"""
+        ws, d, l = ws_de(p), 0, 0
+        for g in ws:
+            if pag is None or g == pag:
+                for x, y in ocorrencias(ws[g], termo):
+                    if na_legenda(ws[g], x, y):
+                        l += 1
+                    else:
+                        d += 1
+        return d, l
+    fmt = lambda c: "%d no desenho%s" % (c[0], (" + %d na legenda" % c[1]) if c[1] else "")
+    antigas = [p for p in todas if p["lado"] == "antes" and p["tem"]]
+    rot = lambda p: (p["descricao"] if len(p["descricao"] or "") > 3 else
+                     (p["tipo"].replace("_", " ").lower() + " " + (p["descricao"] or "")).strip())[:40]
+    partes, so_legenda = [], True
+    for termo in termos[:3]:
+        usa = termo
+        if not any(sum(conta(p, termo)) for p in novas + antigas) and len(termo.split()) > 1:  # "tipo de piso" é "Piso: ..."
+            usa = termo.split()[-1]
+        linhas, vistas = [], set()
+        for p in novas:
+            for g in sorted(ws_de(p)):
+                agora = conta(p, usa, g)
+                a, pa = anterior_da_pagina(pasta, todas, p, g, ws_de(p)[g]) if antigas and not p["nao_reenviada"] else (None, None)
+                antes = conta(a, usa, pa) if a else (0, 0)
+                if a:
+                    vistas.add((a["arquivo"], pa))
+                if not sum(agora) and not sum(antes):
+                    continue
+                so_legenda = so_legenda and not agora[0] and not antes[0]
+                onde = rot(p) + (" p.%d" % g if len(ws_de(p)) > 1 else "")
+                linhas.append("%s: %s%s" % (onde, fmt(agora), (" (era %s em %s)" % (fmt(antes), rot(a))) if a else
+                                            " (não reenviada)" if p["nao_reenviada"] else " (sem página anterior parecida)"))
+        for a in antigas:  # página que a CIA analisou, com o texto, sem página nova parecida
+            for g in sorted(ws_de(a)):
+                n = conta(a, usa, g)
+                if sum(n) and (a["arquivo"], g) not in vistas:
+                    so_legenda = so_legenda and not n[0]
+                    linhas.append("%s (da CIA, sem página nova parecida): era %s" % (rot(a), fmt(n)))
+        partes.append("\"%s\" — %s" % (usa, "; ".join(linhas[:6]) if linhas else "não aparece em nenhuma prancha nova nem nas que a CIA analisou"))
+    aviso = (" O texto só aparece em quadro de legenda, antes e agora: se a exigência é tirar o símbolo do desenho, a "
+             "contagem do texto não mostra; conferir no recorte." if so_legenda and any("legenda" in x for x in partes) else "")
+    return "Pedido para retirar texto da planta (contagem do texto, sem IA): " + " · ".join(partes) + "." + aviso
+
+
 def preparar(pasta, curadoria):
     """curadoria: [{n, tipo, esperado, termo, termo_antes, prancha, motivo}] (uma por exigência da última CIA; as que
     faltarem ficam "não preparada"). Monta recortes e fatos, mantém o palpite e a conferência do que não mudou e
@@ -1135,6 +1338,7 @@ def preparar(pasta, curadoria):
     todas = plantas(pasta)
     ids = _ids_cia(pasta)
     avisos, medidas_inviab = entre_analises(pasta)
+    mud_cad = mudancas_cadastro(pasta)
 
     def montar(d):
         antigos = {i["n"]: i for i in d.get("itens") or []}
@@ -1172,6 +1376,17 @@ def preparar(pasta, curadoria):
             elif not it["motivo"]:
                 it["motivo"] = ("Remete às exigências acima." if it["tipo"] == "remissiva" else
                                 "Confere-se no memorial ou no cadastro do SOL, não na planta.")
+            if it["tipo"] == "fora_da_planta":
+                cad = fato_cadastro(texto, mud_cad)
+                if cad:
+                    it["fatos"].append(cad)
+            for fn in (fato_retirar, fato_volume):
+                try:
+                    f = fn(pasta, texto, todas)
+                except (RuntimeError, OSError, subprocess.SubprocessError):
+                    f = ""
+                if f:
+                    it["fatos"].append(f)
             inv = fato_inviabilidade(secao, sub, medidas_inviab)
             it["fatos"] = avisos + ([inv] if inv else []) + it["fatos"]  # primeiro: muda como ler o resto
             it["assinatura"] = _assinatura(it)
