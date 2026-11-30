@@ -4,6 +4,15 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.16.0
+
+- **A reanálise chega pronta.** Quando o processo entra na tua caixa, o servidor já baixa os despachos (recurso, inviabilidade, CT), as plantas da CIA anterior e as novas, e manda a IA local do PC de casa dar a cor de cada exigência. Com o PC de casa desligado, tenta de novo na leitura seguinte da caixa (8h, 12h e 16h).
+- **Etiqueta na lista de processos.** 🔵 "Palpites 5✓ 3? 0✗": o quadro azul está pronto, comece por ele. ⏳ "Palpites na fila": tem os fatos, falta cor em algum item. 🟡 "Só pré-análise": a IA local não rodou, e o Claude dá a cor no chat.
+- **Botões da reanálise na ordem do trabalho:** 1 "Conferir palpites" mostra o quadro azul sem chamar o Claude (sem gastar uso) → 2 "Mandar ao chat" leva só o que sobrou. O "Camadas das pranchas" virou link logo abaixo. Ao abrir uma reanálise com palpites prontos e o chat vazio, o quadro azul já aparece.
+- **Primeira fala do chat resumida:** o que houve desde a última CIA (recurso, laudo, CT), o placar do quadro azul e os itens a conferir; depois o quadro azul. O amarelo fica para o que não é exigência da CIA ou para o que depende da tua leitura da planta.
+- **Sem IA local, o Claude dá a cor no quadro azul**, em vez de transformar cada exigência em pergunta amarela. O cartão diz "Julgado por Claude".
+- **Nada se perde na sincronização:** quando a análise muda no PC e no servidor, os dois lados se juntam (rascunhos, pendências), e o que foi apagado de propósito não volta.
+
 ## 2.15.2
 
 - **Medida com mais de 2.000 caracteres.** No "Lançar no SOL", quando as exigências de uma medida passam do limite da caixa, as que têm prancha marcada ("erro na prancha") vão para a caixa da prancha, a maior primeiro, até a medida caber. A medida ganha a linha "Demais inconformidades desta medida lançadas em <prancha>", e a prancha mostra no lançamento quais itens recebeu. Caixa que continua acima de 2.000 vem desmarcada e com o botão "Pedir ao Claude para enxugar".

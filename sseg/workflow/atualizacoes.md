@@ -12,6 +12,17 @@ próprio Claude, dentro do projeto SSEG (Cowork ou Claude Code), e o Claude faz 
 Formato, que o `scripts/painel.py` lê: título `## DD/MM/AAAA — assunto`, o texto do que mudou
 e o subtítulo `### Prompt para atualizar` seguido de um bloco de código com o prompt.
 
+## 30/11/2026 — Reanálise pronta ao abrir: quadro azul primeiro (SSEG.exe 2.16.0)
+
+- **O que mudou:** o servidor prepara a reanálise quando o processo entra na caixa (despachos, plantas, palpites da IA local, resumo da 1ª fala). A lista mostra se já há palpites (🔵), se estão na fila (⏳) ou só a pré-análise (🟡). Na janela da reanálise: 1 "Conferir palpites" (quadro azul, sem Claude) → 2 "Mandar ao chat". Sem IA local, o Claude julga no quadro azul (`sseg.py palpite ... veredito`). Na sincronização, o `analise.json` dos dois lados é juntado e nada é escrito por cima.
+- **Onde:** `sseg/app/` (chega com o SSEG.exe 2.16.0), `sseg/scripts/preparar_caixa.py`, `palpite_local.py`, `resumo_ia.py`, `sincronizar.py`, `analise_registro.py`, `despachos.py`, `sol_caixa.py` (pelo `git pull`). Sem skill nem campo Instruções.
+
+### Prompt para atualizar
+
+```text
+Atualize o meu lado do SSEG para a versão de 30/11/2026 (reanálise pronta ao abrir). Confira se o clone está em dia com o GitHub (no Claude Code, rode git pull; no Cowork, me peça para rodar no PowerShell) e se o SSEG.exe está na 2.16.0 ou mais novo. Não há skill nem campo Instruções a atualizar. Me diga em uma linha se ficou em dia.
+```
+
 ## 19/11/2026 — Palpites com imagem, pré-análise com as notas do SOL e ajustes da IA local (SSEG.exe 2.14.2 a 2.14.5)
 
 - **Palpites com imagem (2.14.5):** cada cartão do quadro azul aceita até 4 imagens na resposta do analista (botão "+ imagem", colar com Ctrl+V na nota ou arrastar para o cartão). Elas vão para o Claude junto com a resposta e ficam na pasta do processo como `conferencia-n<N>-<k>.png`, que a sincronização leva ao servidor (nunca ao Git) para o ajuste da IA local.

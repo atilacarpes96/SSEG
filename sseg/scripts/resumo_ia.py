@@ -69,10 +69,45 @@ def palpites(pasta):
     return out
 
 
+def abertura(pasta):
+    """30/11/2026 (pedido do Átila): o que a 1ª fala do chat mostra, resumido, na reanálise. Ordem: o que aconteceu
+    desde a última CIA (recurso, laudo, CT) → placar do quadro azul → os itens que o analista confere. [] fora da
+    reanálise."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    try:
+        import palpite_local as pl
+        sit = pl.situacao(pasta)
+    except Exception:  # noqa: BLE001
+        return []
+    if not sit.get("reanalise"):
+        return []
+    L = ["## Abertura da reanálise (1ª fala: mostrar isto resumido, nesta ordem, e depois o bloco sseg-palpites)"]
+    try:
+        import despachos
+        L += [("  " if l.startswith("  ") else "") + l.strip()[:220] for l in despachos.linha_do_tempo(pasta)]
+    except Exception:  # noqa: BLE001
+        pass
+    if sit["total"]:
+        L.append("Quadro azul: %d cumpriu · %d conferir · %d não cumpriu%s" % (
+            sit["verde"], sit["ambar"], sit["vermelho"], (" · %d sem cor (julgar com `palpite veredito`)" % sit["sem"]) if sit["sem"] else ""))
+        try:
+            d = pl.ler(pasta)
+        except Exception:  # noqa: BLE001
+            d = {}
+        for it in d.get("itens") or []:
+            r = it.get("rotulo") or {}
+            if it.get("estado") == "pronto" and r.get("classe") in ("ambar", "vermelho"):
+                L.append("- nº %d (%s): %s" % (it["n"], "conferir" if r["classe"] == "ambar" else "não cumpriu", r.get("titulo", "")))
+    else:
+        L.append("Quadro azul: ainda sem palpites (a IA local não rodou). Julgar cada exigência com `palpite veredito`, não com pergunta amarela.")
+    return L + [""]
+
+
 def montar(pasta):
     cod = os.path.basename(os.path.normpath(pasta))
     L = ["# Resumo dos scripts e da IA local — %s" % cod, "",
          "Feito antes de o processo abrir. Fatos dos scripts e palpites da IA local, não conclusão.", ""]
+    L += abertura(pasta)
     doc = documentos(pasta)
     L.append("## Documentos dos envolvidos (pergunta AMARELA o que diverge)")
     L += ["- %s: %s" % (d, t) for d, t in doc] or ["- Nada divergente nos documentos conferidos." if _ler(os.path.join(pasta, "documentos-ia.md"))

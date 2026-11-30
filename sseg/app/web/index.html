@@ -2070,6 +2070,17 @@ function editarCard(c) {
     [el("label", { class: "campo-card" }, "Nome ", nome), el("label", { class: "campo-card" }, "Regra ", sel), lDias, lAuto, lPpp, lMeta,
      el("div", { class: "campo-card" }, "Cor ", cores)], botoes);
 }
+// 2.16.0 (pedido do Átila, 30/11/2026): o que já está pronto antes de abrir, para saber por onde começar
+function tagPreparo(p) {
+  const r = p.preparo || {};
+  if (!r.reanalise) return null;
+  const c = r.palpites;
+  if (c && !c.sem) return el("span", { class: "tag sit k-azul", title: "Palpites prontos no quadro azul: comece por eles (1 Conferir palpites). " +
+    c.verde + " cumpriu · " + c.ambar + " conferir · " + c.vermelho + " não cumpriu" }, "🔵 Palpites " + c.verde + "✓ " + c.ambar + "? " + c.vermelho + "✗");
+  if (c) return el("span", { class: "tag sit k-azul", title: "O quadro azul já tem os fatos; " + c.sem + " exigência(s) ainda sem cor (IA local na fila, ou o Claude julga no chat)" }, "⏳ Palpites na fila");
+  if (r.pre) return el("span", { class: "tag sit k-amarelo", title: "Só a pré-análise (quadro amarelo). A IA local ainda não rodou: o Claude julga as exigências no chat." }, "🟡 Só pré-análise");
+  return null;
+}
 function tagEstado(p) {
   const h = isoLocal(new Date());
   if (p.estado === "fila") return el("span", { class: "tag sit k-cinza" }, "Na fila");
@@ -2138,7 +2149,7 @@ function pintarProcessos() {
     el("td", { class: "razao", title: p.razao || "" }, el("span", {}, p.razao || "—")),
     el("td", { class: "ocup-c", title: p.ocupacao || "" }, siglaOcupacao(p.ocupacao) || el("span", { class: "discreto" }, "—")),
     el("td", { class: "num" }, p.area ? Number(p.area).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " m²" : ""),
-    el("td", {}, tagEstado(p), p.estado === "caixa" && p.dias_sol != null ? el("span", { class: "tag sit " + (p.dias_sol > 30 ? "k-vermelho" : "k-cinza"), title: "Dias em análise contados pelo próprio SOL (o mesmo número da caixa do SOL). Não é o prazo da seção." }, p.dias_sol + " dias no SOL") : null, p.ct && p.ct >= h ? el("span", { class: "tag sit k-roxo" }, "CT " + dataBR(p.ct)) : null,
+    el("td", {}, tagEstado(p), tagPreparo(p), p.estado === "caixa" && p.dias_sol != null ? el("span", { class: "tag sit " + (p.dias_sol > 30 ? "k-vermelho" : "k-cinza"), title: "Dias em análise contados pelo próprio SOL (o mesmo número da caixa do SOL). Não é o prazo da seção." }, p.dias_sol + " dias no SOL") : null, p.ct && p.ct >= h ? el("span", { class: "tag sit k-roxo" }, "CT " + dataBR(p.ct)) : null,
       ...meus(p.cts, "minuta").map(i => el("span", { class: "tag sit k-roxo", title: [i.fact, i.modalidade, i.hora].filter(Boolean).join(" · ") }, "CT" + (i.data ? " " + dataBR(i.data) : ""))),
       ...meus(p.cts, "chefia").map(() => el("span", { class: "tag sit k-cinza" }, "CT com a chefia")),
       ...meus(p.recursos, "minuta").map(i => el("span", { class: "tag sit k-azul", title: i.objeto || "" }, i.tipo || "Recurso")),
@@ -2790,7 +2801,7 @@ function cartaoProcesso(p) {
       p.tipo ? el("span", { class: "tag" }, nomeAnalise(p.tipo)) : null,
       el("div", { class: "qc-razao", title: p.razao || "" }, p.razao || ""),
       aguarda ? el("span", { class: "qc-n", title: aguarda }, "⏳ " + aguarda) : null,
-      tagEstado(p),
+      tagEstado(p), tagPreparo(p),
       el("button", { class: "bt link qc-ir", title: "Abrir o processo", on: { click: () => irProcesso(p) } }, "↗")),
     el("div", { class: "qc-mais" },
       p.ocupacao || p.area ? el("div", { class: "qc-orig" }, [p.ocupacao, p.area ? Number(p.area).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " m²" : ""].filter(Boolean).join(" · ")) : null,
@@ -3392,7 +3403,7 @@ function palpitesBloco(d, ctx) {
   const processo = ctx && /^A\d{8}/.test(ctx.chave);
   const topo = el("div", {}), corpo = el("div", {}), pe = el("div", {});
   const caixa = el("div", { class: "perguntas azul" },
-    selo("ia"), el("b", {}, "Palpites da IA local "), el("span", { class: "discreto" }, "(palpite, não decisão: quem responde é você)"), topo, corpo, pe);
+    selo("ia"), el("b", {}, "Quadro azul: exigências da última CIA "), el("span", { class: "discreto" }, "(palpite, não decisão: quem responde é você)"), topo, corpo, pe);
   const st = { resp: {}, nota: {}, pal: {}, chave: "", itens: [], img: {}, imgMudou: {} };
   const palpiteDe = (it, e) => {
     if (it.estado === "pronto" && it.rotulo) {
@@ -3400,8 +3411,9 @@ function palpitesBloco(d, ctx) {
       if (it.controle) linhas.push(["Planta anterior (o certo aqui é \"não cumpriu\")", it.controle]);
       if (it.leitura) linhas.push(["Conta do programa com a cota que a IA leu (recorte apertado)", it.leitura]);
       return el("div", { class: "pal " + it.rotulo.classe }, el("b", {}, it.rotulo.titulo), " ", it.rotulo.explicacao,
-        it.confianca ? el("small", {}, it.confianca) : null,
-        el("details", {}, el("summary", { class: "discreto" }, "o que a IA disse que leu"),
+        it.rotulo.por ? el("small", {}, "Julgado por " + it.rotulo.por + " (não pela IA local), a partir dos fatos abaixo.")
+          : it.confianca ? el("small", {}, it.confianca) : null,
+        it.rotulo.por && !linhas.length ? null : el("details", {}, el("summary", { class: "discreto" }, "o que a IA disse que leu"),
           el("table", {}, el("tbody", {}, ...linhas.map(([rot, r]) => el("tr", {}, el("td", {}, rot), el("td", {}, PALP_NOME[r.veredito] || ""), el("td", {}, r.evidencia || "")))))));
     }
     if (it.estado === "rodando") return el("div", { class: "pal" }, el("b", {}, "A IA local está olhando esta exigência…"));
@@ -3641,14 +3653,32 @@ async function camadasAbrir(codigo, fluxo, botao, ia) {
 
 // Na reanálise, a 1ª mensagem com a pré-análise leva junto a linha "[IA local]" — só quando este PC tem a IA ligada
 // (Ollama) ou a pasta já tem palpites. Sem isso devolve "" e nada muda para o analista.
+// 2.16.0 (pedido do Átila, 30/11/2026): a reanálise começa pelo que já está levantado. Ordem da 1ª fala: o que aconteceu
+// desde a última CIA (resumo) → quadro azul → amarelo só para o que não é exigência da CIA. Sem a IA local, quem dá a
+// cor é o Claude, no quadro azul (palpite veredito), nunca virando cada exigência em pergunta amarela.
+const ORDEM_REANALISE = "[Reanálise] 1ª fala, nesta ordem: (1) a seção \"Abertura da reanálise\" do resumo dos scripts, em até 6 linhas " +
+  "(o que houve desde a última CIA e o placar do quadro azul); (2) o bloco sseg-palpites; (3) amarelo (pendência, \"Conferir na planta\") " +
+  "só para o que NÃO é exigência da última CIA ou para o âmbar que pede a leitura da planta pelo analista. Exigência da CIA já julgada no " +
+  "quadro azul não vira pergunta amarela.";
+const JULGAR_REANALISE = "Julgue no quadro azul cada exigência sem cor, com os fatos da pasta: python sseg/scripts/sseg.py palpite --pasta " +
+  "\"<pasta do processo>\" veredito <n> verde|ambar|vermelho \"<conclusão em uma linha>\" \"<fato: antes × depois, prancha>\" " +
+  "(verde só com o fato à vista; na dúvida, âmbar). Depois responda com o bloco sseg-palpites.";
+// O quadro azul desenhado pelo programa, sem passar pelo Claude (botão 1 da reanálise e ao abrir com palpites prontos)
+function mostrarPalpites(codigo) {
+  const ctx = ctxDe(codigo, PR.fluxo, "");
+  chatAdd(ctx, el("div", { class: "msg claude" }, el("p", { class: "sub", style: "margin:0 0 4px" }, "Quadro azul (mostrado pelo programa, sem o Claude):"),
+    BLOCOS["sseg-palpites"]({}, ctx)));
+  PR.palpitesVistos = codigo;
+}
 async function linhaIALocal(codigo) {
   if (!(((PR.dados || {}).marcos || {}).analise >= 2)) return "";
   let e;
   try { e = await window.pywebview.api.palpites(codigo, false); } catch (err) { return ""; }
   if (!e || !e.reanalise) return "";
-  if (((e.palpites || {}).itens || []).length && !e.velho)
-    return "\n\n[IA local] apresentar: já há palpites da IA local para esta reanálise na pasta (palpites.json). Comece a resposta pelo bloco sseg-palpites.";
-  if (!e.ia.pronta || !e.poppler) return "";
+  const itens = (e.palpites || {}).itens || [];
+  if (itens.length && !e.velho)
+    return "\n\n" + ORDEM_REANALISE + (itens.some(i => i.estado !== "pronto") ? " " + JULGAR_REANALISE : "");
+  if (!e.ia.pronta || !e.poppler) return "\n\n" + ORDEM_REANALISE + " Esta reanálise está SEM palpites da IA local. " + JULGAR_REANALISE;
   if (e.faltam_plantas.length) {
     avisar("Buscando as plantas no SOL para a IA local…");
     let r;
@@ -3659,13 +3689,18 @@ async function linhaIALocal(codigo) {
   }
   // 2.13.8 (pedido do Átila): quem classifica as exigências é a IA local, não o Claude; o programa já dispara a rodada
   try { await window.pywebview.api.palpites(codigo, true); } catch (err) { /* sem rodada: o quadro diz o motivo */ }
-  return "\n\n[IA local] em andamento: a IA local deste PC está classificando as exigências da última CIA e conferindo as plantas, em segundo plano. Comece a resposta pelo bloco sseg-palpites.";
+  return "\n\n[IA local] em andamento: a IA local deste PC está classificando as exigências da última CIA e conferindo as plantas, em segundo plano. " + ORDEM_REANALISE;
 }
 
 async function abrirProcesso(codigo) {
   const d = await api("processo_abrir", [codigo]);
   renderProcesso(d);
-  mostrarCtx("#pr-slot", ctxDe(codigo, PR.fluxo, "O Claude espera o seu pedido. Exemplos: \"roda o check\", \"lê o laudo\", \"qual a data de protocolo?\""));
+  const ctxP = ctxDe(codigo, PR.fluxo, "O Claude espera o seu pedido. Exemplos: \"roda o check\", \"lê o laudo\", \"qual a data de protocolo?\"");
+  mostrarCtx("#pr-slot", ctxP);
+  if ((d.marcos || {}).analise >= 2 && PR.palpitesVistos !== codigo)  // 2.16.0: reanálise com palpites prontos abre por eles
+    window.pywebview.api.palpites(codigo, false).then(e => {
+      if (e && ((e.palpites || {}).itens || []).length && !e.velho && ctxP.caixa.querySelector(".vazio")) mostrarPalpites(codigo);
+    }).catch(() => {});
   ir("processo");
   navMarcar({ t: "processo", c: codigo });
 }
@@ -3820,6 +3855,14 @@ function pintarChecklist() {
       pa.velha ? el("p", { class: "sub", style: "color:var(--verm)" }, "O JSON do SOL mudou depois da pré-análise: clique em Refazer pré-análise.") : null,
       pa.marcas.length ? el("div", { class: "pre-marcas" }, ...pa.marcas.map(l => el("div", { style: "color:" + cor(l) }, l)))
         : el("p", { class: "sub" }, "Nenhum ponto marcado."),
+      reanalise ? el("div", { class: "pre-etapas" },
+        // 2.16.0: reanálise começa pelos palpites (sem token); o chat recebe só o que sobrou
+        el("button", { class: "bt etapa rev", title: "Primeiro passo. Mostra o quadro azul: cada exigência da última CIA com a cor (cumpriu, conferir, não cumpriu) e o fato que a sustenta. Sem Claude. Confira e marque o seu ✓/✗.",
+          on: { click: () => mostrarPalpites(PR.codigo) } }, el("i", {}, "1"), selo("ia"), "Conferir palpites",
+          PR.palpitesVistos === PR.codigo ? el("span", { class: "feito-tag" }, "✓ aberto") : null),
+        el("span", { class: "seta" }, "→"),
+        el("button", { class: "bt etapa env", title: "Manda ao chat, numa mensagem só, a pré-análise, o resumo (o que houve desde a última CIA e o placar do quadro azul) e a ordem da reanálise. Sem palpites da IA local, o Claude dá a cor no quadro azul.",
+          on: { click: abrirPre } }, el("i", {}, "2"), selo("claude"), "Mandar ao chat")) :
       el("div", { class: "pre-etapas" },
         // 2.10.0: camadas das pranchas × campo 4, lidas do PDF pelo script (sem IA), em qualquer análise
         el("button", { class: "bt etapa rev", title: "Primeiro passo. Baixa do SOL as pranchas que faltam, lê do PDF o nome de cada camada, a cor e o texto que está nela e cruza com o campo 4 (RTISOL 6.3.6.1.2.4 e Notas 01 e 02). Sem IA. O resultado vai junto no passo 2.",
@@ -3828,9 +3871,11 @@ function pintarChecklist() {
         el("span", { class: "seta" }, "→"),
         el("button", { class: "bt etapa env", title: "Abre a saída inteira do script e manda ao chat, numa mensagem só, com as camadas lidas no passo 1" + (reanalise ? " e o pedido dos palpites da IA local" : ""),
           on: { click: abrirPre } }, el("i", {}, "2"), selo("claude"), "Revisar e mandar pro chat")),
-      el("p", { class: "pre-dica" }, "Comece pelo 1: ele baixa as pranchas e o que achar vai junto no 2." +
-        (reanalise ? " Na reanálise, o 2 também pede os palpites da IA local (quadro azul), se este PC tiver a IA." : "")),
+      el("p", { class: "pre-dica" }, reanalise ? "Reanálise: comece pelo 1 (o quadro azul já preparado, sem gastar Claude); o 2 leva ao chat só o que sobrou." :
+        "Comece pelo 1: ele baixa as pranchas e o que achar vai junto no 2."),
       el("div", { class: "pre-links" }, refazerPre,
+        reanalise ? el("button", { class: "bt link", title: "Camadas das pranchas × campo 4, lidas do PDF pelo script (sem IA). O resultado vai junto no 2.",
+          on: { click: ev => camadasAbrir(PR.codigo, PR.fluxo, ev.currentTarget) } }, selo("script"), "Camadas das pranchas" + (camLidas ? " ✓" : "")) : null,
         // 2.9.0: pedir os palpites da IA local fora da 1ª mensagem (só reanálise; sem IA neste PC e sem palpite pronto, avisa)
         reanalise ? el("button", { class: "bt link", title: "Pede de novo ao Claude os palpites da IA local sobre as exigências da última CIA (quadro azul). Só em PC com a IA local ligada, ou quando os palpites já vieram prontos.",
           on: { click: async ev => { const b = ev.currentTarget; b.disabled = true; const ia = await linhaIALocal(PR.codigo); b.disabled = false;

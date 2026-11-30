@@ -2095,6 +2095,53 @@ def automatico(pasta, aviso=print):
     return r
 
 
+CLASSES = {"verde": "cumpriu", "ambar": "", "vermelho": "nao_cumpriu"}
+
+
+def veredito(pasta, n, classe, titulo, explicacao="", por="Claude"):
+    """30/11/2026: quem julga a exigência quando a IA local não rodou (ou para corrigir ela) é o Claude do chat, e o
+    julgamento vai para o quadro azul, não para pergunta amarela. Mantém os fatos; marca quem julgou."""
+    if classe not in CLASSES:
+        raise RuntimeError("classe %r inválida (use verde, ambar ou vermelho)." % classe)
+    if not (titulo or "").strip():
+        raise RuntimeError("falta o título (uma linha: o que se concluiu).")
+    ex = exigencias(pasta)
+    if not ex:
+        raise RuntimeError("Sem cia-ultima.txt na pasta: não é reanálise.")
+    if not isinstance(n, int) or not 1 <= n <= len(ex):
+        raise RuntimeError("n=%r não é uma exigência da última CIA (1 a %d)." % (n, len(ex)))
+    if not ler(pasta).get("itens"):  # sem classificação: monta o quadro só com o texto de cada exigência
+        preparar(pasta, [])
+    agora = time.strftime("%Y-%m-%dT%H:%M:%S")
+
+    def gravar(d):
+        it = _item(d, n)
+        if it is None:
+            raise RuntimeError("exigência %d não está no palpites.json." % n)
+        it.update({"estado": "pronto", "feito_em": agora, "rodadas": it.get("rodadas") or [], "controle": it.get("controle"),
+                   "rotulo": {"classe": classe, "veredito": CLASSES[classe], "titulo": titulo.strip(),
+                              "explicacao": (explicacao or "").strip(), "motivo": "veredito", "por": por}})
+        it["assinatura"] = _assinatura(it)
+    _atualizar(pasta, gravar)
+    return ler(pasta)
+
+
+def situacao(pasta):
+    """Etiqueta da lista de processos e linha da 1ª mensagem: {estado: palpites | fila | pre | nada, verde, ambar,
+    vermelho, sem, total}. 'palpites' = todos os itens com cor; 'fila' = há quadro azul, mas falta cor em algum."""
+    d = ler(pasta) if exigencias(pasta) else {}
+    itens = d.get("itens") or []
+    c = {"verde": 0, "ambar": 0, "vermelho": 0, "sem": 0}
+    for it in itens:
+        k = (it.get("rotulo") or {}).get("classe") if it.get("estado") == "pronto" else None
+        c[k if k in c else "sem"] += 1
+    if itens and not valido(pasta, d):
+        est = "palpites" if not c["sem"] else "fila"
+    else:
+        est = "pre" if os.path.isfile(os.path.join(pasta, "pre-analise.txt")) else "nada"
+    return dict(c, estado=est, total=len(itens), reanalise=bool(exigencias(pasta)))
+
+
 # ------------------------------------------------------------------ linha de comando
 
 def args_parser(sp):
@@ -2111,6 +2158,12 @@ def args_parser(sp):
     sub.add_parser("estado", help="JSON com o estado (uso do programa)")
     sub.add_parser("classificar", help="a IA local classifica as exigências (JSON na saída, nada gravado)")
     sub.add_parser("auto", help="classifica pela IA local se faltar, prepara e roda (o que o SSEG.exe chama)")
+    p = sub.add_parser("veredito", help="o Claude julga uma exigência no quadro azul (quando a IA local não rodou ou errou)")
+    p.add_argument("n", type=int, help="número da exigência na última CIA")
+    p.add_argument("classe", choices=sorted(CLASSES), help="verde = cumpriu · ambar = conferir · vermelho = não cumpriu")
+    p.add_argument("titulo", help="uma linha: o que se concluiu")
+    p.add_argument("explicacao", nargs="?", default="", help="o fato que sustenta (antes × depois, prancha)")
+    sub.add_parser("situacao", help="JSON: quantos itens verdes, âmbar, vermelhos e sem cor (etiqueta da lista)")
 
 
 def principal(args):
@@ -2144,6 +2197,14 @@ def principal(args):
     elif args.acao == "classificar":
         ok, motivo = ia_local()
         print(json.dumps(classificar(pasta, lambda t: print(t, file=sys.stderr)), ensure_ascii=False, indent=1) if ok else motivo)
+    elif args.acao == "veredito":
+        try:
+            veredito(pasta, args.n, args.classe, args.titulo, args.explicacao)
+        except RuntimeError as e:
+            sys.exit("Não gravei: %s" % e)
+        print("Gravado no quadro azul: exigência %d em %s. Responda com o bloco sseg-palpites para o analista ver." % (args.n, args.classe))
+    elif args.acao == "situacao":
+        print(json.dumps(situacao(pasta), ensure_ascii=False))
     elif args.acao == "auto":
         n, motivo = automatico(pasta)
         print(motivo or "%d item(ns) rodado(s)." % n)

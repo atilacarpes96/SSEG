@@ -653,6 +653,17 @@ def levantar(forcar=False):
             print("  !", r["aviso"])
         for g in r.get("gatilho") or []:
             print("  !! %s — %s%s" % (r["codigo"], g, " (cartão novo no Quadro da seção)" if r.get("cartao") else " (já avisado)"))
+    # 30/11/2026: reanálise chega pronta (despachos, plantas, palpites da IA local, resumo da 1ª fala), em segundo
+    # plano: a IA local leva minutos por processo e a leitura da caixa não espera
+    try:
+        import subprocess
+        log = os.path.expanduser("~/rotinas/logs/preparar-caixa.log")
+        os.makedirs(os.path.dirname(log), exist_ok=True)
+        subprocess.Popen([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "preparar_caixa.py")],
+                         stdout=open(log, "a"), stderr=subprocess.STDOUT, start_new_session=True)
+        print("preparação das reanálises: em segundo plano (%s)" % log)
+    except OSError as e:
+        print("  ! preparação das reanálises não subiu: %s" % e)
     return 0
 
 

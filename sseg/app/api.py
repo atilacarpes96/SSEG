@@ -76,6 +76,21 @@ def _tem_servidor():
     return bool(re.search(r"^\s*Host\s+(.*\s)?sseg-servidor(\s|$)", texto, re.M | re.I))
 
 
+def _preparo(p, arqs):
+    """2.16.0: o que já está pronto antes de abrir (etiqueta da lista): {"palpites": verde/ambar/vermelho/sem, "pre"}.
+    Só lê o palpites.json; a validade (CIA nova) quem confere é o quadro azul ao abrir."""
+    nomes = {os.path.basename(a) for a in arqs}
+    out = {"pre": "pre-analise.txt" in nomes, "reanalise": "cia-ultima.txt" in nomes}
+    itens = _ler(os.path.join(p, "palpites.json")).get("itens") or [] if "palpites.json" in nomes else []
+    if itens:
+        c = {"verde": 0, "ambar": 0, "vermelho": 0, "sem": 0}
+        for it in itens:
+            k = (it.get("rotulo") or {}).get("classe") if it.get("estado") == "pronto" else None
+            c[k if k in c else "sem"] += 1
+        out["palpites"] = c
+    return out
+
+
 def _ler(caminho):
     try:
         with open(caminho, encoding="utf-8") as fh:
@@ -661,7 +676,8 @@ class Api:
                             codigo=n, quando=quando, arquivos=len(arqs), analise=os.path.exists(reg),
                             cts=_ler(os.path.join(p, "ct.json")).get("itens") or [],
                             recursos=_ler(os.path.join(p, "recurso.json")).get("itens") or [],
-                            cia=any(re.match(r"CIA \d+", os.path.basename(a)) for a in arqs)))
+                            cia=any(re.match(r"CIA \d+", os.path.basename(a)) for a in arqs),
+                            preparo=_preparo(p, arqs)))
         out.sort(key=lambda x: -x["quando"])
         try:
             self._checar_conclusao(out)

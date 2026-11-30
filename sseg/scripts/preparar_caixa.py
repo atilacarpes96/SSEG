@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+preparar_caixa.py — deixa a reanálise pronta no servidor antes de o analista abrir o processo (30/11/2026, pedido do
+Átila: "quando eu abrisse o projeto no sseg.exe o amarelo já estaria feito e o azul já poderia ter os palpites").
+
+Roda no fim do sol_caixa.py (8h, 12h e 16h), em segundo plano, nos processos da caixa que são reanálise
+(têm cia-ultima.txt). Para cada um, só o que falta:
+  1. despachos de recurso e de inviabilidade (despachos.py) — o fato do histórico em cada exigência;
+  2. as plantas que a última CIA analisou e as novas (palpite_local.baixar_plantas), pela sessão do SOL do servidor;
+  3. a IA local do PC de casa classifica, monta os fatos e dá a cor (palpite_local.automatico). PC de casa fora:
+     fica para a próxima rodada; o analista vê "só pré-análise" e o Claude do chat julga com `palpite veredito`;
+  4. o resumo-ia.md (resumo_ia.py), que a 1ª mensagem do chat leva.
+
+Endereço da IA local: variável SSEG_OLLAMA ou a 1ª linha de ~/sseg-acesso/ollama.txt (fora do Git).
+Uma rodada por vez (trava em processos/.preparar-caixa.lock).
+
+  python3 preparar_caixa.py [código ...]     sem código: os da caixa (processos/.caixa/caixa.json)
+"""
+import fcntl
+import json
+import os
+import sys
+import time
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+PROCESSOS = os.path.normpath(os.path.join(AQUI, "..", "processos"))
+if not os.environ.get("SSEG_OLLAMA"):
+    try:
+        with open(os.path.expanduser("~/sseg-acesso/ollama.txt"), encoding="utf-8") as fh:
+            os.environ["SSEG_OLLAMA"] = fh.readline().strip()
+    except OSError:
+        pass
+sys.path.insert(0, AQUI)
+import palpite_local as pl  # noqa: E402  (lê SSEG_OLLAMA ao importar)
+
+
+def _log(t):
+    print("%s %s" % (time.strftime("%H:%M:%S"), t), flush=True)
+
+
+def preparar(cod, sessao):
+    """Devolve uma linha com o que foi feito no processo."""
+    p = os.path.join(PROCESSOS, cod)
+    if not os.path.isdir(p) or not pl.exigencias(p):
+        return ""
+    feito = []
+    try:
+        import despachos
+        if despachos.pendentes(p):
+            n, falhas = despachos.baixar(p, sessao().pdf)
+            feito.append("%d despacho(s)%s" % (n, " (%d falha)" % len(falhas) if falhas else ""))
+    except Exception as e:  # noqa: BLE001 — sem despacho o resto segue
+        feito.append("despachos: %s" % str(e)[:80])
+    if any(not x["tem"] for x in pl.plantas(p)):
+        try:
+            r = pl.baixar_plantas(p, sessao().pdf)
+            feito.append("%d planta(s)%s" % (len(r["baixadas"]), " (%d falha)" % len(r["falhas"]) if r["falhas"] else ""))
+        except Exception as e:  # noqa: BLE001
+            feito.append("plantas: %s" % str(e)[:80])
+    sit = pl.situacao(p)
+    if sit["estado"] != "palpites":
+        n, motivo = pl.automatico(p, aviso=lambda t: None)
+        feito.append(motivo or "%d palpite(s)" % n)
+    try:
+        import resumo_ia
+        resumo_ia.gravar(p)
+    except Exception:  # noqa: BLE001
+        pass
+    s = pl.situacao(p)
+    return "%s: %s → %s (%d✓ %d? %d✗ %d sem cor)" % (cod, ", ".join(feito) or "nada a baixar", s["estado"],
+                                                     s["verde"], s["ambar"], s["vermelho"], s["sem"])
+
+
+def da_caixa():
+    for arq in (os.path.join(PROCESSOS, ".caixa", "caixa.json"),):
+        try:
+            with open(arq, encoding="utf-8") as fh:
+                return [i["codigo"] for i in json.load(fh).get("itens") or [] if i.get("codigo")]
+        except (OSError, ValueError, KeyError):
+            continue
+    return []
+
+
+def main(codigos):
+    trava = open(os.path.join(PROCESSOS, ".preparar-caixa.lock"), "w")
+    try:
+        fcntl.flock(trava, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        _log("já há uma preparação rodando; esta sai.")
+        return 0
+    codigos = codigos or da_caixa()
+    ses = []
+
+    def sessao():  # só abre a sessão do SOL se algo precisar baixar
+        if not ses:
+            import sol_base
+            ses.append(sol_base.Sessao())
+        return ses[0]
+    ok, motivo = pl.ia_local()
+    _log("preparar reanálises: %d processo(s) · IA local: %s" % (len(codigos), "ligada" if ok else motivo))
+    for c in codigos:
+        try:
+            linha = preparar(c, sessao)
+        except Exception as e:  # noqa: BLE001 — um processo que falha não para os outros
+            linha = "%s: erro %s" % (c, str(e)[:120])
+        if linha:
+            _log("  " + linha)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.exit(main(sys.argv[1:]))
