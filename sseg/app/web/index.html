@@ -3483,7 +3483,7 @@ function palpitesBloco(d, ctx) {
       bts.forEach(x => x.classList.toggle("p", x === ev.currentTarget && st.resp[it.n] === v));
     } } }, t));
     const item = el("div", { class: "pal-item" },
-      el("div", {}, el("b", {}, "Exigência nº " + it.n + " "), el("span", { class: "tag" }, it.tipo_nome || ""), el("span", { class: "discreto" }, [it.secao, it.sub].filter(Boolean).join(" / "))),
+      el("div", {}, el("b", {}, "Exigência nº " + it.n + " "), it.tipo ? el("span", { class: "tag" }, it.tipo_nome || "") : null, el("span", { class: "discreto" }, [it.secao, it.sub].filter(Boolean).join(" / "))),
       comNormas("div", { class: "pal-ex" }, it.exigencia || ""),
       (it.fatos || []).length ? el("div", {}, el("span", { class: "discreto" }, it.cotas ? "Conferido sem IA:" : "Conferido sem IA (texto exato do PDF):"), el("ul", { class: "pal-fatos" }, ...it.fatos.map(f => el("li", {}, f)))) : null,
       pal, recs,
@@ -3517,7 +3517,9 @@ function palpitesBloco(d, ctx) {
   };
   const pintar = e => {
     const itens = (e.palpites && e.palpites.itens) || [];
-    const comCartao = itens.filter(i => ["texto", "desenho", "ausencia"].includes(i.tipo));
+    // 2.17.1 (print do Átila, 01/12/2026): exigência com cor dada sem recorte (veredito do Claude, campo 4, cadastro,
+    // laudo) também ganha cartão. Antes caía em "Sem palpite (não foi preparada)" e o placar dizia 4✓ 2? sem mostrar nada.
+    const comCartao = itens.filter(i => ["texto", "desenho", "ausencia"].includes(i.tipo) || (i.estado === "pronto" && i.rotulo && i.rotulo.classe));
     const semCartao = itens.filter(i => !comCartao.includes(i));
     const pend = comCartao.filter(i => i.estado === "fila" || i.estado === "rodando").length;
     const avisos = [];

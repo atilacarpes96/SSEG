@@ -4,6 +4,10 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.17.1
+
+- **Quadro azul mostra as cores dadas pelo Claude.** Exigência que o Claude julgou sem recorte de planta (remissiva, campo 4, cadastro, laudo) caía na linha cinza "Sem palpite (não foi preparada)", e o resumo dizia "4 cumpriu, 2 conferir" sem mostrar nada. Agora cada uma ganha o seu cartão, com a cor, o porquê e os botões da tua conferência.
+
 ## 2.17.0
 
 - **Um botão só para começar: ▶ Começar reanálise** (ou **▶ Começar análise**, na 1ª). Ele faz a ordem inteira sozinho: refaz a pré-análise se o SOL mudou, lê as camadas das pranchas, mostra o quadro azul se já houver palpites e manda ao chat numa mensagem só. Acabou o "1 Conferir palpites → 2 Mandar ao chat".
