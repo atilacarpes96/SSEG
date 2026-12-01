@@ -12,6 +12,17 @@ próprio Claude, dentro do projeto SSEG (Cowork ou Claude Code), e o Claude faz 
 Formato, que o `scripts/painel.py` lê: título `## DD/MM/AAAA — assunto`, o texto do que mudou
 e o subtítulo `### Prompt para atualizar` seguido de um bloco de código com o prompt.
 
+## 01/12/2026 — Um botão só: ▶ Começar reanálise (SSEG.exe 2.17.0 a 2.17.5)
+
+- **O que mudou:** os passos numerados viraram um botão só, **▶ Começar reanálise** (ou **Começar análise**). Ele refaz a pré-análise se o SOL mudou, lê as camadas, mostra o quadro azul e manda ao chat numa linha compacta. O Claude responde só com o quadro amarelo e a linha "Próximo passo". Rodada nova: as notificações e as perguntas amarelas da CIA anterior saem da tela (ficam guardadas no `analise.json`); as perguntas sem resposta voltam ao Claude. O quadro azul passou a mostrar as cores dadas pelo Claude sem recorte de planta. Respostas do chat mais curtas; a notificação ao RT continua completa. A 1ª análise também chega pronta (pranchas, camadas e pontos de atenção). A IA local passou a usar o Bonsai 2.5 (8 min contra 65 do gemma nos mesmos processos).
+- **Onde:** `sseg/app/` (chega com o SSEG.exe 2.17.5), `sseg/scripts/analise_registro.py`, `palpite_local.py`, `preparar_caixa.py`, `resumo_ia.py`, `sseg.py` (pelo `git pull`). Sem skill nem campo Instruções.
+
+### Prompt para atualizar
+
+```text
+Atualize o meu lado do SSEG para a versão de 01/12/2026 (botão único Começar reanálise). Confira se o clone está em dia com o GitHub (no Claude Code, rode git pull; no Cowork, me peça para rodar no PowerShell) e se o SSEG.exe está na 2.17.5 ou mais novo. Não há skill nem campo Instruções a atualizar. Me diga em uma linha se ficou em dia.
+```
+
 ## 30/11/2026 — Reanálise pronta ao abrir: quadro azul primeiro (SSEG.exe 2.16.0)
 
 - **O que mudou:** o servidor prepara a reanálise quando o processo entra na caixa (despachos, plantas, palpites da IA local, resumo da 1ª fala). A lista mostra se já há palpites (🔵), se estão na fila (⏳) ou só a pré-análise (🟡). Na janela da reanálise: 1 "Conferir palpites" (quadro azul, sem Claude) → 2 "Mandar ao chat". Sem IA local, o Claude julga no quadro azul (`sseg.py palpite ... veredito`). Na sincronização, o `analise.json` dos dois lados é juntado e nada é escrito por cima.
