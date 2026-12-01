@@ -3871,10 +3871,19 @@ function pintarChecklist() {
       b.disabled = true;
       try {
         // 2.17.3 (pedido do Átila): rodada nova = coluna CIA limpa. As notificações da CIA anterior ficam no analise.json.
+        // As pendências que ficaram sem resposta vão de novo ao Claude, que repergunta no amarelo só as que ainda valem.
+        let abertasAntes = "";
         if (reanalise) {
           try { const nr = await api("processo_nova_rodada", [cod]);
-            if (nr && nr.n) { avisar("✓ " + nr.n + " notificação(ões) da CIA de " + nr.cia + " saíram da coluna (ficam guardadas na pasta do processo)."); recarregarRegistro(); }
-          } catch (err) { /* sem a data da CIA: não mexe na coluna */ }
+            if (nr && (nr.exigencias || nr.pendencias)) {
+              avisar("✓ Rodada nova: " + [nr.exigencias ? nr.exigencias + " notificação(ões)" : "", nr.pendencias ? nr.pendencias + " pergunta(s) amarela(s)" : ""].filter(Boolean).join(" e ") +
+                " da CIA de " + nr.cia + " saíram da tela (ficam guardadas na pasta do processo).");
+              recarregarRegistro();
+            }
+            if (nr && (nr.abertas || []).length) abertasAntes = "\n\nPENDÊNCIAS DA RODADA ANTERIOR QUE FICARAM SEM RESPOSTA (já saíram do quadro amarelo): " +
+              "ponha no bloco sseg-perguntas só as que ainda importam nesta rodada, com as palavras de agora; as que a CIA ou a planta nova já resolveram, descarte.\n" +
+              nr.abertas.map(t => "- " + t).join("\n");
+          } catch (err) { /* sem a data da CIA: não mexe na tela */ }
         }
         let p = pa;
         if (pa.velha) {
@@ -3901,7 +3910,7 @@ function pintarChecklist() {
         const ri = p.resumo_ia ? "\n\nRESUMO DOS SCRIPTS E DA IA LOCAL (resumo-ia.md, feito antes de abrir o processo):\n" + p.resumo_ia : "";
         const ordem = !reanalise ? ORDEM_PRIMEIRA : palp ? ORDEM_COM_PALPITES : ORDEM_SEM_PALPITES;
         chatEnviar(ctxDe(cod, fluxo, ""), "Começar " + (reanalise ? "a reanálise" : "a análise") + ". Leia a pré-análise documental já feita " +
-          "(pre-analise.txt na pasta do processo) e siga a partir dela, sem refazer o check.\n\n" + p.texto + laudoBloco + ri + cam + ia +
+          "(pre-analise.txt na pasta do processo) e siga a partir dela, sem refazer o check.\n\n" + p.texto + laudoBloco + ri + cam + ia + abertasAntes +
           "\n\n" + ordem + " " + PROXIMO_PASSO);
         api("processo_marcar", [cod, "marcas", "pre_analise", p.data]).then(recarregarRegistro);
       } finally { b.disabled = false; }

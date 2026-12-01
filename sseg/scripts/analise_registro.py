@@ -177,22 +177,28 @@ def remover(pasta, colecao, id_):
 
 
 def arquivar_rodada(pasta, ate, rotulo=""):
-    """01/12/2026 (pedido do Átila): ao começar uma reanálise, as notificações da rodada anterior saem da coluna CIA.
-    Sai toda exigência gravada ANTES de `ate` (epoch: o fim do dia da última CIA emitida); a escrita depois disso é
-    desta rodada e fica. Nada se apaga: vão para "arquivo_cia" (uma entrada por rodada) e a lápide em "removidos"
-    impede a sincronização de trazê-las de volta. Devolve quantas saíram."""
+    """01/12/2026 (pedido do Átila): ao começar uma reanálise, as notificações e as pendências (quadro amarelo) da rodada
+    anterior saem da tela. Sai o que foi gravado ANTES de `ate` (epoch: o fim do dia da última CIA emitida); o escrito
+    depois é desta rodada e fica. Nada se apaga: vai para "arquivo_cia" (uma entrada por rodada) e a lápide em
+    "removidos" impede a sincronização de trazer de volta. Devolve {"exigencias": n, "pendencias": n, "abertas": [texto]}:
+    as pendências que ficaram sem resposta vão de novo ao Claude no "Começar", que repergunta as que ainda valem."""
     d = ler(pasta)
-    velhas = [e for e in d["exigencias"] if float(e.get("quando") or 0) < ate]
-    if not velhas:
-        return 0
+    antes = lambda x: float(x.get("quando") or 0) < ate
+    ex = [e for e in d["exigencias"] if antes(e)]
+    pe = [p for p in d["pendencias"] if antes(p)]
+    out = {"exigencias": len(ex), "pendencias": len(pe),
+           "abertas": [p["texto"] for p in pe if not p.get("feita") and not (p.get("resposta") or "").strip()]}
+    if not (ex or pe):
+        return out
     d.setdefault("arquivo_cia", []).append({"id": "r%d" % int(time.time() * 1000), "quando": time.time(), "rotulo": rotulo,
-                                            "exigencias": velhas})
-    for e in velhas:
-        _lapide(d, "exigencias", e)
-    ids = {e["id"] for e in velhas}
-    d["exigencias"] = [e for e in d["exigencias"] if e["id"] not in ids]
+                                            "exigencias": ex, "pendencias": pe})
+    for col, lst in (("exigencias", ex), ("pendencias", pe)):
+        ids = {x["id"] for x in lst}
+        for x in lst:
+            _lapide(d, col, x)
+        d[col] = [x for x in d[col] if x["id"] not in ids]
     gravar(pasta, d)
-    return len(velhas)
+    return out
 
 
 def descartar(pasta, ids):

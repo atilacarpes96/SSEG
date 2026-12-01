@@ -1853,19 +1853,24 @@ def main():
          {f["item"] for f in _r["fatos"]} == {"ilegivel"}, str(_r["fatos"]))
     caso("camadas: ocupação entre parênteses sem hífen conta; folha A1 solta não",
          cm_m.sinais("ESCRITÓRIO (D1) · 4 pessoas")["ocupacao"] == 1 and cm_m.sinais("FOLHA A1")["ocupacao"] == 0)
-    # 01/12/2026: "Começar reanálise" arquiva as notificações da rodada anterior (antes do fim do dia da última CIA)
+    # 01/12/2026: "Começar reanálise" arquiva notificações e pendências da rodada anterior (antes do fim do dia da CIA)
     import tempfile as _tf
     import analise_registro as _ar
     with _tf.TemporaryDirectory() as _pz:
         _d = _ar.ler(_pz)
         _d["exigencias"] = [{"id": "e1", "final": "velha", "quando": 1000.0}, {"id": "e2", "final": "nova", "quando": 5000.0}]
+        _d["pendencias"] = [{"id": "p1", "texto": "aberta velha", "resposta": "", "feita": False, "quando": 1100.0},
+                            {"id": "p2", "texto": "respondida velha", "resposta": "sim", "feita": True, "quando": 1200.0},
+                            {"id": "p3", "texto": "desta rodada", "resposta": "", "feita": False, "quando": 6000.0}]
         _ar.gravar(_pz, _d)
-        _n = _ar.arquivar_rodada(_pz, 2000.0, "CIA de teste")
+        _r = _ar.arquivar_rodada(_pz, 2000.0, "CIA de teste")
         _d = _ar.ler(_pz)
-        _n2 = _ar.arquivar_rodada(_pz, 2000.0, "CIA de teste")
-        caso("nova rodada: só a notificação de antes da CIA sai da coluna, vai ao arquivo com lápide, e não sai duas vezes",
-             _n == 1 and _n2 == 0 and [e["id"] for e in _d["exigencias"]] == ["e2"]
-             and _d["arquivo_cia"][0]["exigencias"][0]["final"] == "velha" and "exigencias|1000.0" in _d["removidos"], str(_d))
+        _r2 = _ar.arquivar_rodada(_pz, 2000.0, "CIA de teste")
+        caso("nova rodada: notificação e pendência de antes da CIA saem (arquivo + lápide), a aberta volta ao Claude, nada sai 2 vezes",
+             _r == {"exigencias": 1, "pendencias": 2, "abertas": ["aberta velha"]} and _r2["exigencias"] == _r2["pendencias"] == 0
+             and [e["id"] for e in _d["exigencias"]] == ["e2"] and [p["id"] for p in _d["pendencias"]] == ["p3"]
+             and _d["arquivo_cia"][0]["exigencias"][0]["final"] == "velha" and len(_d["arquivo_cia"][0]["pendencias"]) == 2
+             and "exigencias|1000.0" in _d["removidos"] and "pendencias|1100.0" in _d["removidos"], str(_r) + str(_d))
     print(f"testar.py: {oks} ok, {len(falhas)} falha(s)")
     for f in falhas:
         print("FALHA", f)
