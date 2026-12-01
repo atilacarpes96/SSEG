@@ -53,7 +53,9 @@ from collections import Counter
 
 ARQ = "palpites.json"
 SUB = "plantas"
-MODELO = os.environ.get("SSEG_IA_LOCAL_MODELO", "gemma4:31b-it-qat")
+# 01/12/2026 (Átila): Bonsai 2.5 na produção. Nos 5 processos da caixa, 8 min contra 65 do gemma, mesmos 2 acertos e
+# metade dos erros firmes (2 x 4); a cor continua com o Claude no quadro azul. Voltar: SSEG_IA_LOCAL_MODELO=gemma4:31b-it-qat
+MODELO = os.environ.get("SSEG_IA_LOCAL_MODELO", "frob/ternary-bonsai-2.5:27b")
 OLLAMA = os.environ.get("SSEG_OLLAMA", "http://localhost:11434")
 POPPLER = ""          # pasta do Poppler; o SSEG.exe preenche (o pdftotext do Git, sem -bbox, vem antes no PATH)
 LADO = 180            # meia largura do recorte, em pontos do PDF (o mesmo das provas)
