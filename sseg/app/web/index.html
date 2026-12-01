@@ -1359,7 +1359,7 @@ const AJUDA = {
     passos: ["Memorial SSEG abre a ficha do processo na aba Processos, lida da base do servidor, sem entrar no SOL. O print do memorial do SOL fica na pasta, um por análise (\"memorial SOL 1.pdf\", \"memorial SOL 2.pdf\"…), para comparar o que o RT mudou.",
       "As setas ← → no topo voltam e avançam entre as páginas, como no navegador; ⟳ lê a página de novo.",
       "Na Conversa, o Claude só trabalha quando você pede. O Checklist mostra o que falta conferir.",
-      "Na pré-análise, siga os números: 1 \"Camadas das pranchas\" (script: baixa as pranchas e confere as camadas) → 2 \"Revisar e mandar pro chat\", que leva numa mensagem só a pré-análise, as camadas e, na reanálise, o pedido dos palpites da IA local.",
+      "Na pré-análise, um botão só: ▶ Começar (reanálise ou análise). Ele refaz a pré-análise se o SOL mudou, lê as camadas, mostra o quadro azul se já houver palpites e manda ao chat numa mensagem só; o Claude entrega as perguntas amarelas e termina dizendo o próximo passo.",
       "A CIA em construção junta as exigências salvas. Antes de lançar, faça a \"revisão final\": um revisor lê a CIA de fora.",
       "\"lançar no SOL\" (grava as exigências no campo Outros e aprova o resto; mostra tudo e pede confirmação; não emite CIA nem CA) → emitir no SOL → \"Concluir processo\", marcando CIA ou CA (guarda o memorial, baixa a CIA e salva).",
       "Na exigência, marque a prancha onde está o erro: ao lançar, a prancha leva \"- Inconformidades já citadas acima.\"",
@@ -2075,7 +2075,7 @@ function tagPreparo(p) {
   const r = p.preparo || {};
   if (!r.reanalise) return null;
   const c = r.palpites;
-  if (c && !c.sem) return el("span", { class: "tag sit k-azul", title: "Palpites prontos no quadro azul: comece por eles (1 Conferir palpites). " +
+  if (c && !c.sem) return el("span", { class: "tag sit k-azul", title: "Palpites prontos no quadro azul: abra o processo e clique em ▶ Começar reanálise. " +
     c.verde + " cumpriu · " + c.ambar + " conferir · " + c.vermelho + " não cumpriu" }, "🔵 Palpites " + c.verde + "✓ " + c.ambar + "? " + c.vermelho + "✗");
   if (c) return el("span", { class: "tag sit k-azul", title: "O quadro azul já tem os fatos; " + c.sem + " exigência(s) ainda sem cor (IA local na fila, ou o Claude julga no chat)" }, "⏳ Palpites na fila");
   if (r.pre) return el("span", { class: "tag sit k-amarelo", title: "Só a pré-análise (quadro amarelo). A IA local ainda não rodou: o Claude julga as exigências no chat." }, "🟡 Só pré-análise");
@@ -3663,6 +3663,16 @@ const ORDEM_REANALISE = "[Reanálise] 1ª fala, nesta ordem: (1) a seção \"Abe
 const JULGAR_REANALISE = "Julgue no quadro azul cada exigência sem cor, com os fatos da pasta: python sseg/scripts/sseg.py palpite --pasta " +
   "\"<pasta do processo>\" veredito <n> verde|ambar|vermelho \"<conclusão em uma linha>\" \"<fato: antes × depois, prancha>\" " +
   "(verde só com o fato à vista; na dúvida, âmbar). Depois responda com o bloco sseg-palpites.";
+// 2.17.0: ordem da 1ª fala no botão único "Começar". Com palpites, o programa já mostrou o quadro azul.
+const ORDEM_COM_PALPITES = "[Começar] O quadro azul já está na tela (mostrado pelo programa): não repita o bloco sseg-palpites. " +
+  "1ª fala: (1) a abertura da reanálise do resumo, em até 6 linhas, com o placar do quadro azul; (2) o bloco sseg-perguntas com o amarelo " +
+  "(só o que NÃO é exigência da última CIA, ou o âmbar que pede a leitura da planta); exigência já julgada no quadro azul não vira pergunta.";
+const ORDEM_SEM_PALPITES = "[Começar] Ainda não há palpites prontos no quadro azul. 1ª fala: (1) a abertura da reanálise do resumo, em até " +
+  "6 linhas; (2) o bloco sseg-perguntas com o que o analista precisa responder agora. Julgar as exigências da última CIA no quadro azul " +
+  "(palpite veredito) vem depois das respostas: deixe isso como próximo passo, a não ser que a linha [IA local] diga outra coisa.";
+const ORDEM_PRIMEIRA = "[Começar] 1ª análise. 1ª fala: (1) a abertura da 1ª análise do resumo, em até 6 linhas; (2) o bloco sseg-perguntas " +
+  "só com o que ainda não está nas pendências abertas (essas o analista já vê no quadro amarelo).";
+const PROXIMO_PASSO = "Termine com uma linha \"Próximo passo: …\" dizendo o que o analista faz agora na tela.";
 // O quadro azul desenhado pelo programa, sem passar pelo Claude (botão 1 da reanálise e ao abrir com palpites prontos)
 function mostrarPalpites(codigo) {
   const ctx = ctxDe(codigo, PR.fluxo, "");
@@ -3847,6 +3857,42 @@ function pintarChecklist() {
           (reanalise ? " e, se este PC tiver a IA local, o pedido dos palpites." : ".")),
           el("div", { class: "lista", style: "max-height:440px" }, pa.texto)),
         [["Mandar ao Claude", mandar, true], ["Fechar", fechar]]); };
+    // 2.17.0: o botão único. Ordem: pré-análise em dia → camadas (script) → quadro azul (programa, se houver palpite)
+    // → uma mensagem ao chat, com a ordem da 1ª fala e o "Próximo passo". Nada aqui chama o Claude antes do fim.
+    const comecar = async ev => {
+      const b = ev.currentTarget, cod = PR.codigo, fluxo = PR.fluxo;
+      b.disabled = true;
+      try {
+        let p = pa;
+        if (pa.velha) {
+          avisar("O SOL mudou depois da pré-análise: refazendo (script)…");
+          await api("processo_pre_analise", [cod]);
+          const d2 = await api("processo_abrir", [cod]);
+          p = (d2 && d2.pre_analise) || pa;
+        }
+        if (!(PR.camadas && PR.camadas.codigo === cod)) {
+          avisar("Lendo as camadas das pranchas (a 1ª vez baixa as pranchas do SOL)…");
+          const c = await api("camadas", [cod, false]);
+          if (c && c.ok) PR.camadas = { codigo: cod, texto: c.texto, achados: c.fatos.filter(f => !f.obs && !f.ia).length };
+        }
+        let palp = false;
+        if (reanalise) {
+          try { const e = await window.pywebview.api.palpites(cod, false);
+            palp = !!(e && !e.velho && ((e.palpites || {}).itens || []).some(i => i.estado === "pronto")); } catch (err) { /* sem palpite */ }
+          if (palp) mostrarPalpites(cod);
+        }
+        // a ordem antiga (2.16.0) sai daqui: a do "Começar" manda; fica só o aviso da IA local, se houver
+        const ia = (reanalise ? await linhaIALocal(cod) : "").replace(" " + JULGAR_REANALISE, "").replace(ORDEM_REANALISE, "")
+          .replace(/\s*Esta reanálise está SEM palpites da IA local\.\s*/, "").replace(/^\s+$/, "");
+        const cam = PR.camadas && PR.camadas.codigo === cod ? "\n\n" + CAMADAS_PEDIDO + PR.camadas.texto : "";
+        const ri = p.resumo_ia ? "\n\nRESUMO DOS SCRIPTS E DA IA LOCAL (resumo-ia.md, feito antes de abrir o processo):\n" + p.resumo_ia : "";
+        const ordem = !reanalise ? ORDEM_PRIMEIRA : palp ? ORDEM_COM_PALPITES : ORDEM_SEM_PALPITES;
+        chatEnviar(ctxDe(cod, fluxo, ""), "Começar " + (reanalise ? "a reanálise" : "a análise") + ". Leia a pré-análise documental já feita " +
+          "(pre-analise.txt na pasta do processo) e siga a partir dela, sem refazer o check.\n\n" + p.texto + laudoBloco + ri + cam + ia +
+          "\n\n" + ordem + " " + PROXIMO_PASSO);
+        api("processo_marcar", [cod, "marcas", "pre_analise", p.data]).then(recarregarRegistro);
+      } finally { b.disabled = false; }
+    };
     PR.preAbrir = abrirPre;
     PR.preEnviada = (r.marcas || {}).pre_analise === pa.data;
     const camLidas = PR.camadas && PR.camadas.codigo === PR.codigo;
@@ -3855,27 +3901,22 @@ function pintarChecklist() {
       pa.velha ? el("p", { class: "sub", style: "color:var(--verm)" }, "O JSON do SOL mudou depois da pré-análise: clique em Refazer pré-análise.") : null,
       pa.marcas.length ? el("div", { class: "pre-marcas" }, ...pa.marcas.map(l => el("div", { style: "color:" + cor(l) }, l)))
         : el("p", { class: "sub" }, "Nenhum ponto marcado."),
-      reanalise ? el("div", { class: "pre-etapas" },
-        // 2.16.0: reanálise começa pelos palpites (sem token); o chat recebe só o que sobrou
-        el("button", { class: "bt etapa rev", title: "Primeiro passo. Mostra o quadro azul: cada exigência da última CIA com a cor (cumpriu, conferir, não cumpriu) e o fato que a sustenta. Sem Claude. Confira e marque o seu ✓/✗.",
-          on: { click: () => mostrarPalpites(PR.codigo) } }, el("i", {}, "1"), selo("ia"), "Conferir palpites",
-          PR.palpitesVistos === PR.codigo ? el("span", { class: "feito-tag" }, "✓ aberto") : null),
-        el("span", { class: "seta" }, "→"),
-        el("button", { class: "bt etapa env", title: "Manda ao chat, numa mensagem só, a pré-análise, o resumo (o que houve desde a última CIA e o placar do quadro azul) e a ordem da reanálise. Sem palpites da IA local, o Claude dá a cor no quadro azul.",
-          on: { click: abrirPre } }, el("i", {}, "2"), selo("claude"), "Mandar ao chat")) :
+      // 2.17.0 (pedido do Átila, 01/12/2026: "um botão só, reanalisar"): um botão faz a ordem inteira — pré-análise em
+      // dia, camadas, quadro azul se houver palpite, e uma mensagem só ao chat, que entrega o amarelo e diz o próximo passo.
       el("div", { class: "pre-etapas" },
-        // 2.10.0: camadas das pranchas × campo 4, lidas do PDF pelo script (sem IA), em qualquer análise
-        el("button", { class: "bt etapa rev", title: "Primeiro passo. Baixa do SOL as pranchas que faltam, lê do PDF o nome de cada camada, a cor e o texto que está nela e cruza com o campo 4 (RTISOL 6.3.6.1.2.4 e Notas 01 e 02). Sem IA. O resultado vai junto no passo 2.",
-          on: { click: ev => camadasAbrir(PR.codigo, PR.fluxo, ev.currentTarget) } }, el("i", {}, "1"), selo("script"), "Camadas das pranchas",
-          camLidas ? el("span", { class: "feito-tag" }, "✓ " + PR.camadas.achados + " achado(s)") : null),
-        el("span", { class: "seta" }, "→"),
-        el("button", { class: "bt etapa env", title: "Abre a saída inteira do script e manda ao chat, numa mensagem só, com as camadas lidas no passo 1" + (reanalise ? " e o pedido dos palpites da IA local" : ""),
-          on: { click: abrirPre } }, el("i", {}, "2"), selo("claude"), "Revisar e mandar pro chat")),
-      el("p", { class: "pre-dica" }, reanalise ? "Reanálise: comece pelo 1 (o quadro azul já preparado, sem gastar Claude); o 2 leva ao chat só o que sobrou." :
-        "Comece pelo 1: ele baixa as pranchas e o que achar vai junto no 2."),
+        el("button", { class: "bt chamativo comecar", title: reanalise
+            ? "Faz tudo na ordem: refaz a pré-análise se o SOL mudou, lê as camadas das pranchas, mostra o quadro azul se já houver palpites e manda ao chat o que sobrou. O chat entrega as perguntas amarelas e diz o próximo passo."
+            : "Faz tudo na ordem: refaz a pré-análise se o SOL mudou, lê as camadas das pranchas e manda ao chat numa mensagem só. O chat entrega as perguntas amarelas e diz o próximo passo.",
+          on: { click: comecar } }, "▶ ", reanalise ? "Começar reanálise" : "Começar análise",
+          PR.preEnviada ? el("span", { class: "feito-tag" }, "✓ começada") : null)),
+      el("p", { class: "pre-dica" }, reanalise ? "Um clique: com palpites prontos, o quadro azul aparece primeiro; sem eles, o Claude começa pelas perguntas amarelas." :
+        "Um clique: o Claude recebe a pré-análise, o resumo e as camadas, e começa pelas perguntas amarelas."),
       el("div", { class: "pre-links" }, refazerPre,
-        reanalise ? el("button", { class: "bt link", title: "Camadas das pranchas × campo 4, lidas do PDF pelo script (sem IA). O resultado vai junto no 2.",
-          on: { click: ev => camadasAbrir(PR.codigo, PR.fluxo, ev.currentTarget) } }, selo("script"), "Camadas das pranchas" + (camLidas ? " ✓" : "")) : null,
+        el("button", { class: "bt link", title: "Só ver: camadas das pranchas × campo 4, lidas do PDF pelo script (sem IA). O \"Começar\" já as manda ao chat.",
+          on: { click: ev => camadasAbrir(PR.codigo, PR.fluxo, ev.currentTarget) } }, selo("script"), "Camadas das pranchas" + (camLidas ? " ✓" : "")),
+        reanalise ? el("button", { class: "bt link", title: "Só ver o quadro azul, sem chamar o Claude.",
+          on: { click: () => mostrarPalpites(PR.codigo) } }, selo("ia"), "Ver palpites") : null,
+        el("button", { class: "bt link", title: "Ver a saída inteira do script antes de mandar", on: { click: abrirPre } }, "Ver pré-análise"),
         // 2.9.0: pedir os palpites da IA local fora da 1ª mensagem (só reanálise; sem IA neste PC e sem palpite pronto, avisa)
         reanalise ? el("button", { class: "bt link", title: "Pede de novo ao Claude os palpites da IA local sobre as exigências da última CIA (quadro azul). Só em PC com a IA local ligada, ou quando os palpites já vieram prontos.",
           on: { click: async ev => { const b = ev.currentTarget; b.disabled = true; const ia = await linhaIALocal(PR.codigo); b.disabled = false;

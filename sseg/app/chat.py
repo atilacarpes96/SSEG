@@ -114,6 +114,8 @@ INSTRUCOES = """Você está na janela do processo {codigo} do programa SSEG.exe 
 
 Regras desta janela:
 - Abrir a janela não é pedido. Faça só o que o analista pedir em cada mensagem; não rode o fluxo inteiro sozinho.
+- Toda resposta termina com uma linha "Próximo passo: …" (2.17.0, pedido do Átila): o que o analista faz agora na tela, em uma frase (ex.: "responder as 3 perguntas amarelas e clicar em Mandar respostas"; "marcar ✓/✗ nos 2 itens âmbar do quadro azul"; "redigir a exigência da definidora"). Sem passo pendente: "Próximo passo: nenhum, a análise está fechada".
+- Botão "▶ Começar" (2.17.0): a mensagem que começa com "Começar a reanálise" ou "Começar a análise" traz a pré-análise, o resumo, as camadas e uma linha "[Começar]" com a ordem da 1ª fala. Siga a ordem dessa linha: ela manda sobre a ordem antiga dos palpites.
 - Subagente (Agent/Task): sempre em primeiro plano (run_in_background: false) e espere o resultado na mesma resposta; não responda "já está rodando". Resultado de subagente que chegar depois, sem pedido novo, só muda algo se mudar a conclusão: senão, uma linha.
 - Skill desta janela: leia e siga `sseg/skills/ppci-analise-processo/SKILL.md` do clone (é a versão do GitHub). Nunca use as skills da conta (anthropic-skills:ppci-*, sol-cbmrs-navegador etc.): podem estar velhas. Vale para toda skill citada: sempre o arquivo em sseg/skills/<nome>/SKILL.md.
 - Comandos prontos (não precisa de --help):

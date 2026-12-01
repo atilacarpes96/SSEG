@@ -4,6 +4,14 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.17.0
+
+- **Um botão só para começar: ▶ Começar reanálise** (ou **▶ Começar análise**, na 1ª). Ele faz a ordem inteira sozinho: refaz a pré-análise se o SOL mudou, lê as camadas das pranchas, mostra o quadro azul se já houver palpites e manda ao chat numa mensagem só. Acabou o "1 Conferir palpites → 2 Mandar ao chat".
+- **O chat entrega na ordem certa.** Com palpites prontos, o quadro azul aparece primeiro e o Claude vai direto às perguntas amarelas do que sobrou. Sem palpites, o Claude começa pelas perguntas amarelas e deixa o julgamento das exigências para depois das tuas respostas.
+- **Toda resposta do Claude termina com "Próximo passo: …"**, dizendo o que fazer agora na tela (responder o amarelo, marcar o azul, redigir uma exigência).
+- A 1ª análise também chega pronta: o servidor baixa as pranchas, lê as camadas e já deixa as perguntas de atenção no quadro amarelo.
+- "Camadas das pranchas", "Ver palpites" e "Ver pré-análise" continuam como links abaixo do botão, só para olhar.
+
 ## 2.16.0
 
 - **A reanálise chega pronta.** Quando o processo entra na tua caixa, o servidor já baixa os despachos (recurso, inviabilidade, CT), as plantas da CIA anterior e as novas, e manda a IA local do PC de casa dar a cor de cada exigência. Com o PC de casa desligado, tenta de novo na leitura seguinte da caixa (8h, 12h e 16h).
