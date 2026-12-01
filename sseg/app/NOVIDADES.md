@@ -4,6 +4,10 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.17.5
+
+- **Claude mais curto no chat.** As respostas vêm enxutas, para serem lidas inteiras: só o que muda a decisão, o fundamento em uma linha, sem introdução nem repetição. Se quiser mais, é só pedir. O texto da notificação para o RT continua completo e bem explicado.
+
 ## 2.17.4
 
 - **Rodada nova, tela limpa.** Ao clicar em ▶ Começar reanálise, as notificações e as perguntas amarelas da rodada anterior (gravadas até o dia da última CIA) saem da tela. Não se apagam: ficam guardadas no registro do processo (analise.json). O que você escreveu depois da CIA, já nesta rodada, fica. Um aviso diz quantas saíram.
