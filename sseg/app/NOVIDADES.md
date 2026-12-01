@@ -4,6 +4,11 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.17.2
+
+- **Começar reanálise sem o paredão de texto.** O que o programa manda ao Claude (pré-análise, resumo, camadas) aparece como uma linha só, "▶ Começar a reanálise (enviado pelo programa · ver)". O texto inteiro só abre se clicar.
+- **Na tela fica só o que é para interagir:** o quadro azul (palpites) e, logo abaixo, o quadro amarelo do Claude com o que conferir na planta. O Claude não escreve mais a abertura em texto corrido; termina só com a linha "Próximo passo".
+
 ## 2.17.1
 
 - **Quadro azul mostra as cores dadas pelo Claude.** Exigência que o Claude julgou sem recorte de planta (remissiva, campo 4, cadastro, laudo) caía na linha cinza "Sem palpite (não foi preparada)", e o resumo dizia "4 cumpriu, 2 conferir" sem mostrar nada. Agora cada uma ganha o seu cartão, com a cor, o porquê e os botões da tua conferência.

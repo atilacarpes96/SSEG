@@ -365,6 +365,9 @@ a.norma-link.sem-pdf { text-decoration-color: var(--suave); cursor: help; }
 a.norma-link.aviso-versao { text-decoration-color: #c78a00; text-decoration-style: wavy; }
 /* chat */
 .msg { margin: 8px 0; max-width: 100%; }
+.msg.eu.curta { padding: 4px 10px; white-space: normal; }
+.msg.eu.curta summary { cursor: pointer; font-size: 12.5px; font-weight: 600; }
+.msg.eu.curta .envio-todo { white-space: pre-wrap; max-height: 40vh; overflow: auto; margin-top: 6px; font-size: 12px; }
 .msg.eu { background: var(--rosa); border: 1px solid var(--rosa-borda); border-radius: 10px 10px 2px 10px; padding: 7px 11px; margin-left: 14%; white-space: pre-wrap; }
 .msg.claude { background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px 10px 10px 2px; padding: 8px 12px; }
 .msg.claude p { margin: 0 0 6px; } .msg.claude p:last-child { margin: 0; }
@@ -3666,14 +3669,16 @@ const JULGAR_REANALISE = "Julgue no quadro azul cada exigência sem cor, com os 
   "\"<pasta do processo>\" veredito <n> verde|ambar|vermelho \"<conclusão em uma linha>\" \"<fato: antes × depois, prancha>\" " +
   "(verde só com o fato à vista; na dúvida, âmbar). Depois responda com o bloco sseg-palpites.";
 // 2.17.0: ordem da 1ª fala no botão único "Começar". Com palpites, o programa já mostrou o quadro azul.
-const ORDEM_COM_PALPITES = "[Começar] O quadro azul já está na tela (mostrado pelo programa): não repita o bloco sseg-palpites. " +
-  "1ª fala: (1) a abertura da reanálise do resumo, em até 6 linhas, com o placar do quadro azul; (2) o bloco sseg-perguntas com o amarelo " +
-  "(só o que NÃO é exigência da última CIA, ou o âmbar que pede a leitura da planta); exigência já julgada no quadro azul não vira pergunta.";
-const ORDEM_SEM_PALPITES = "[Começar] Ainda não há palpites prontos no quadro azul. 1ª fala: (1) a abertura da reanálise do resumo, em até " +
-  "6 linhas; (2) o bloco sseg-perguntas com o que o analista precisa responder agora. Julgar as exigências da última CIA no quadro azul " +
-  "(palpite veredito) vem depois das respostas: deixe isso como próximo passo, a não ser que a linha [IA local] diga outra coisa.";
-const ORDEM_PRIMEIRA = "[Começar] 1ª análise. 1ª fala: (1) a abertura da 1ª análise do resumo, em até 6 linhas; (2) o bloco sseg-perguntas " +
-  "só com o que ainda não está nas pendências abertas (essas o analista já vê no quadro amarelo).";
+// 2.17.2: na tela, depois do "Começar", só o quadro azul (programa) e o amarelo (Claude). Sem abertura em texto corrido.
+const SO_AMARELO = "Não escreva abertura nem resumo em texto corrido: no máximo UMA linha curta antes do bloco. ";
+const ORDEM_COM_PALPITES = "[Começar] O quadro azul já está na tela (mostrado pelo programa): não repita o bloco sseg-palpites. " + SO_AMARELO +
+  "1ª fala: o bloco sseg-perguntas com o amarelo (só o que NÃO é exigência da última CIA, ou o âmbar que pede a leitura da planta); " +
+  "exigência já julgada no quadro azul não vira pergunta. Sem nada para perguntar, diga isso em uma linha.";
+const ORDEM_SEM_PALPITES = "[Começar] Ainda não há palpites prontos no quadro azul. " + SO_AMARELO + "1ª fala: o bloco sseg-perguntas com o que " +
+  "o analista precisa conferir agora na planta. Julgar as exigências da última CIA no quadro azul (palpite veredito) vem depois das " +
+  "respostas: deixe isso como próximo passo, a não ser que a linha [IA local] diga outra coisa.";
+const ORDEM_PRIMEIRA = "[Começar] 1ª análise. " + SO_AMARELO + "1ª fala: o bloco sseg-perguntas só com o que ainda não está nas " +
+  "pendências abertas (essas o analista já vê no quadro amarelo).";
 const PROXIMO_PASSO = "Termine com uma linha \"Próximo passo: …\" dizendo o que o analista faz agora na tela.";
 // O quadro azul desenhado pelo programa, sem passar pelo Claude (botão 1 da reanálise e ao abrir com palpites prontos)
 function mostrarPalpites(codigo) {
@@ -4522,8 +4527,16 @@ function trabalhando(ctx, on) {
 }
 // Mensagem do analista; imgs = prints anexados ({url, mini}) e PDFs ({nome, pdf: true}). Clicar no print abre inteiro.
 const chipPdf = nome => el("div", { class: "pdf", title: nome }, "📄 " + nome);
+// 2.17.2 (pedido do Átila, 01/12/2026): a mensagem que o programa monta (pré-análise, resumo, camadas) é grande e empurrava
+// o quadro azul para cima. Na tela fica uma linha só ("▶ Começar a reanálise"), e o texto inteiro só abre se clicar.
+const ENVIO_LONGO = 1200;
 function msgEu(texto, imgs) {
   const minis = (imgs || []).filter(i => i && (i.pdf || i.mini || i.url));
+  if (typeof texto === "string" && texto.length > ENVIO_LONGO && !minis.length) {
+    const cab = texto.split("\n")[0].replace(/\. Leia a pré-análise.*$/, "").slice(0, 110);
+    return el("div", { class: "msg eu curta" }, el("details", {}, el("summary", { title: "O programa mandou ao Claude a pré-análise, o resumo e as camadas. Clique para ver." },
+      (/^Começar/.test(cab) ? "▶ " : "") + cab + " ", el("span", { class: "discreto" }, "(enviado pelo programa · ver)")), el("div", { class: "envio-todo" }, texto)));
+  }
   return el("div", { class: "msg eu" },
     minis.length ? el("div", { class: "prints" }, ...minis.map(i => i.pdf ? chipPdf(i.nome) : el("img", { src: i.mini || i.url, alt: "print",
       on: { click: () => modal("Print", "", el("img", { src: i.url || i.mini, style: "max-width:100%;max-height:70vh;display:block;margin:auto" }), [["Fechar", fechar, true]]) } }))) : null,
