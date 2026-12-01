@@ -4,6 +4,10 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.17.3
+
+- **Rodada nova, coluna CIA limpa.** Ao clicar em ▶ Começar reanálise, as notificações escritas até o dia da última CIA saem da coluna "CIA em construção". Elas já estão na CIA emitida e não se apagam: ficam guardadas no registro do processo (analise.json). As que você escreveu depois da CIA, já nesta rodada, continuam na coluna. Um aviso diz quantas saíram.
+
 ## 2.17.2
 
 - **Começar reanálise sem o paredão de texto.** O que o programa manda ao Claude (pré-análise, resumo, camadas) aparece como uma linha só, "▶ Começar a reanálise (enviado pelo programa · ver)". O texto inteiro só abre se clicar.

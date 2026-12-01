@@ -176,6 +176,25 @@ def remover(pasta, colecao, id_):
     gravar(pasta, d)
 
 
+def arquivar_rodada(pasta, ate, rotulo=""):
+    """01/12/2026 (pedido do Átila): ao começar uma reanálise, as notificações da rodada anterior saem da coluna CIA.
+    Sai toda exigência gravada ANTES de `ate` (epoch: o fim do dia da última CIA emitida); a escrita depois disso é
+    desta rodada e fica. Nada se apaga: vão para "arquivo_cia" (uma entrada por rodada) e a lápide em "removidos"
+    impede a sincronização de trazê-las de volta. Devolve quantas saíram."""
+    d = ler(pasta)
+    velhas = [e for e in d["exigencias"] if float(e.get("quando") or 0) < ate]
+    if not velhas:
+        return 0
+    d.setdefault("arquivo_cia", []).append({"id": "r%d" % int(time.time() * 1000), "quando": time.time(), "rotulo": rotulo,
+                                            "exigencias": velhas})
+    for e in velhas:
+        _lapide(d, "exigencias", e)
+    ids = {e["id"] for e in velhas}
+    d["exigencias"] = [e for e in d["exigencias"] if e["id"] not in ids]
+    gravar(pasta, d)
+    return len(velhas)
+
+
 def descartar(pasta, ids):
     """Tira da coluna CIA o rascunho que o Claude gravou e que não vale mais. Item com texto final
     salvo fica: quem salvou foi o analista, e quem apaga é ele (botão "excluir")."""

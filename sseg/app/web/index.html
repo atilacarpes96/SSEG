@@ -3870,6 +3870,12 @@ function pintarChecklist() {
       const b = ev.currentTarget, cod = PR.codigo, fluxo = PR.fluxo;
       b.disabled = true;
       try {
+        // 2.17.3 (pedido do Átila): rodada nova = coluna CIA limpa. As notificações da CIA anterior ficam no analise.json.
+        if (reanalise) {
+          try { const nr = await api("processo_nova_rodada", [cod]);
+            if (nr && nr.n) { avisar("✓ " + nr.n + " notificação(ões) da CIA de " + nr.cia + " saíram da coluna (ficam guardadas na pasta do processo)."); recarregarRegistro(); }
+          } catch (err) { /* sem a data da CIA: não mexe na coluna */ }
+        }
         let p = pa;
         if (pa.velha) {
           avisar("O SOL mudou depois da pré-análise: refazendo (script)…");

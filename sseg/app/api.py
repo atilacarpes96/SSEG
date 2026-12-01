@@ -986,6 +986,22 @@ class Api:
         origem = "claude" if origem == "claude" else "analista"
         return self._reg().exigencia(self._pasta_proc(codigo), texto, medida, fundamento, origem=origem)
 
+    def processo_nova_rodada(self, codigo):
+        """2.17.3: "Começar reanálise" tira da coluna CIA as notificações da rodada anterior (escritas até o dia da
+        última CIA emitida). Ficam guardadas no analise.json ("arquivo_cia"); a CIA antiga está no PDF da pasta."""
+        import datetime
+        pasta = self._pasta_proc(codigo)
+        u = self._palpite().ultima_cia(pasta)
+        if not u or not u.get("data"):
+            return {"n": 0}
+        try:
+            dia = datetime.datetime.strptime(u["data"][:10], "%Y-%m-%d") + datetime.timedelta(days=1)
+        except ValueError:
+            return {"n": 0}
+        data_br = "%s/%s/%s" % (u["data"][8:10], u["data"][5:7], u["data"][:4])
+        n = self._reg().arquivar_rodada(pasta, dia.timestamp(), "notificações da CIA de " + data_br)
+        return {"n": n, "cia": data_br}
+
     def processo_perguntas(self, codigo, perguntas):
         """Perguntas de um bloco sseg-perguntas viram pendências (a mesma pergunta não duplica)."""
         reg, pasta = self._reg(), self._pasta_proc(codigo)
