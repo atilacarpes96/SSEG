@@ -48,13 +48,24 @@ def _ler(arq):
         return {}
 
 
-def _pasta(codigo):
+def _pasta(codigo, raiz=None):
     if not CODIGO.match(codigo or ""):
         raise ValueError("código de processo inválido: %r" % codigo)
-    p = os.path.join(sc.PROCESSOS, codigo)
+    p = os.path.join(raiz or sc.PROCESSOS, codigo)
     if not os.path.isdir(p):
-        raise ValueError("não há pasta %s no servidor" % codigo)
+        raise ValueError("não há pasta %s %s" % (codigo, "neste PC" if raiz else "no servidor"))
     return p
+
+
+def _sessao(aba, raiz):
+    """No servidor: confere a sessão e entra sozinho se caiu. No PC do analista (raiz dada, 02/12/2026): nada a
+    conferir aqui; a aba é a dele, já logada, e o SOL recusando vira PermissionError na primeira leitura."""
+    if aba is None:
+        raise RuntimeError("Chrome do servidor fora do ar ou sem aba do SOL")
+    if raiz:
+        return
+    if not sc._logar_se_caiu(aba)["logado"]:
+        raise PermissionError("sessão do SOL caída")
 
 
 def _ident(pasta):
@@ -83,10 +94,10 @@ def _baixar_pdf(aba, ident_arquivo, destino):
     os.replace(tmp, destino)
 
 
-def congelar(codigo, refazer=False, aba=None):
+def congelar(codigo, refazer=False, aba=None, raiz=None):
     """Memorial e JSON do licenciamento de agora. Se já existem para esta análise, mantém (o que vale é o de
-    quando a CIA foi lançada); `refazer` sobrescreve."""
-    pasta = _pasta(codigo)
+    quando a CIA foi lançada); `refazer` sobrescreve. `raiz` + `aba`: no PC do analista, na aba do SOL dele (2.18.5)."""
+    pasta = _pasta(codigo, raiz)
     n, ident = _numero(pasta), _ident(pasta)
     if not n or not ident:
         raise ValueError("faltam os Marcos ou o id do licenciamento na pasta: rode a leitura da caixa antes")
@@ -98,11 +109,7 @@ def congelar(codigo, refazer=False, aba=None):
         out["arquivos"] = [os.path.basename(mem), os.path.basename(lic), os.path.basename(prt)]
         return out
     aba = aba or sc.aba_do_sol()
-    if aba is None:
-        raise RuntimeError("Chrome do servidor fora do ar ou sem aba do SOL")
-    s = sc._logar_se_caiu(aba)
-    if not s["logado"]:
-        raise PermissionError("sessão do SOL caída")
+    _sessao(aba, raiz)
     lic_json = sc.buscar(aba, "%s/%s" % (sc.LICENCIAMENTO, ident))
     arq = ((lic_json.get("caracteristica") or {}).get("arquivo") or {})
     if not arq.get("id"):
@@ -122,21 +129,17 @@ def congelar(codigo, refazer=False, aba=None):
     return out
 
 
-def salvar(codigo, aba=None, resultado="CIA"):
+def salvar(codigo, aba=None, resultado="CIA", raiz=None):
     """Depois da emissão: atualiza os Marcos, baixa a CIA e grava CIA <N>.pdf. Sem memorial congelado, avisa.
     resultado "CA" (Concluir processo, 2.6.12): confere que o SOL emitiu o CA; não há CIA para baixar."""
-    pasta = _pasta(codigo)
+    pasta = _pasta(codigo, raiz)
     ident = _ident(pasta)
     out = {"ok": True, "arquivos": [], "avisos": []}
     aba = aba or sc.aba_do_sol()
-    if aba is None:
-        raise RuntimeError("Chrome do servidor fora do ar ou sem aba do SOL")
-    s = sc._logar_se_caiu(aba)
-    if not s["logado"]:
-        raise PermissionError("sessão do SOL caída")
+    _sessao(aba, raiz)
     linha = {}
-    sc.marcos_proc(aba, ident, codigo, linha)
-    sc.baixar_cias(aba, codigo, linha)
+    sc.marcos_proc(aba, ident, codigo, linha, raiz=raiz, gatilho=raiz is None)  # no PC o Quadro é do servidor
+    sc.baixar_cias(aba, codigo, linha, raiz=raiz)
     if linha.get("aviso"):
         out["avisos"].append(linha["aviso"])
     resumo = _ler(os.path.join(pasta, "marcos-resumo.json"))

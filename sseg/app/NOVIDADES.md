@@ -4,6 +4,10 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.18.5
+
+- **Concluir processo funciona para todos os analistas.** Quem não é o administrador recebia "só o administrador do servidor" ao concluir. Agora o programa guarda o memorial e baixa a CIA (ou confere o CA) na aba do SOL em que você entrou, no seu Chrome, e sobe tudo ao servidor, igual à leitura da caixa.
+
 ## 2.18.4
 
 - **Correção feita pelo seu Claude chega primeiro para você.** Quando o Claude do seu PC corrige um erro do programa e manda a correção ao servidor, em alguns minutos sai um SSEG.exe só seu com ela: o programa oferece "Atualizar o programa" como sempre. Depois de conferida no servidor, a correção entra na versão de todos e o seu programa volta para a versão geral na próxima atualização.

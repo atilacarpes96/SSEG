@@ -724,8 +724,13 @@ class Api:
         """Guarda o memorial como está no SOL agora (memorial N.pdf e licenciamento N.json), no servidor, e traz para este PC.
         Só lê o SOL. Fazer antes de lançar a CIA: depois que o RT corrige, o memorial do SOL já é outro."""
         self._pasta_proc(codigo)
-        r = acesso.chamar_json("sol-congelar", codigo, *(["--refazer"] if refazer else []), timeout=300)
-        if r.get("ok"):
+        try:
+            r = acesso.chamar_json("sol-congelar", codigo, *(["--refazer"] if refazer else []), timeout=300)
+        except RuntimeError as e:
+            if "administrador" not in str(e):
+                raise
+            r = self._snapshot_no_pc("congelar", codigo, refazer=refazer)
+        if r.get("ok") and not r.get("no_pc"):
             self._trazer_processo()
         self._log("Memorial congelado %s: %s" % (codigo, ", ".join(r.get("arquivos") or []) or "; ".join(r.get("avisos") or [])))
         return r
@@ -734,15 +739,40 @@ class Api:
         """Depois de emitir a CIA no SOL: baixa a CIA (CIA N.pdf), confere o memorial congelado e sincroniza tudo com o
         servidor e com a pasta dos prints deste PC. resultado "CA": só confere que o CA saiu e sincroniza."""
         self._pasta_proc(codigo)
-        r = acesso.chamar_json("sol-salvar", codigo, *(["--ca"] if resultado == "CA" else []), timeout=300)
+        try:
+            r = acesso.chamar_json("sol-salvar", codigo, *(["--ca"] if resultado == "CA" else []), timeout=300)
+        except RuntimeError as e:
+            if "administrador" not in str(e):
+                raise
+            r = self._snapshot_no_pc("salvar", codigo, resultado=resultado)
         if r.get("ok"):
             self._marcar_concluido(codigo, resultado)
             try:
-                self._trazer_processo()
-                self.servidor_aplicar({})
+                if not r.get("no_pc"):
+                    self._trazer_processo()
+                self.servidor_aplicar({})  # no PC: sobe o memorial e a CIA guardados aqui
             except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as e:
                 r.setdefault("avisos", []).append("sincronização: " + str(e)[:200])
         self._log("Processo salvo %s: %s" % (codigo, ", ".join(r.get("arquivos") or []) or "; ".join(r.get("avisos") or [])))
+        return r
+
+    def _snapshot_no_pc(self, acao, codigo, **kw):
+        """(2.18.5, relato do Sd Patrick, 02/12/2026) O servidor só congela o memorial e baixa a CIA com a sessão do SOL
+        do administrador. Os outros analistas fazem isso aqui, na aba do SOL em que entraram (como a caixa, 2.6.3);
+        o Concluir sobe o resultado ao servidor depois."""
+        (snap,) = self._scripts_do_clone("sol_snapshot")
+        raiz = self._cfg()["processos"]
+        pop = instalar.localizar().get("poppler")  # o pdftotext da CIA baixada
+        if pop and os.path.dirname(pop) not in os.environ.get("PATH", ""):
+            os.environ["PATH"] = os.path.dirname(pop) + os.pathsep + os.environ.get("PATH", "")
+        fn = snap.congelar if acao == "congelar" else snap.salvar
+        try:
+            r = sol_aba.na_aba_logada(lambda aba: fn(codigo, aba=aba, raiz=raiz, **kw))
+        except PermissionError:
+            r = {"ok": False, "arquivos": [], "avisos": ["o SOL recusou a leitura: a sessão da aba caiu. Entre de novo no SOL e clique outra vez."]}
+        except (LookupError, OSError, ValueError, RuntimeError) as e:
+            r = {"ok": False, "arquivos": [], "avisos": [str(e)[:300]]}
+        r["no_pc"] = True
         return r
 
     def _marcar_concluido(self, codigo, resultado):
