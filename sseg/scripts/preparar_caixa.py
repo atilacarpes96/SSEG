@@ -10,7 +10,8 @@ Roda no fim do sol_caixa.py (8h, 12h e 16h), em segundo plano, nos processos da 
   2. as plantas que a última CIA analisou e as novas (palpite_local.baixar_plantas), pela sessão do SOL do servidor;
   3. a IA local do PC de casa classifica, monta os fatos e dá a cor (palpite_local.automatico). PC de casa fora:
      fica para a próxima rodada; o analista vê "só pré-análise" e o Claude do chat julga com `palpite veredito`;
-  4. o resumo-ia.md (resumo_ia.py), que a 1ª mensagem do chat leva.
+  4. o resumo-ia.md (resumo_ia.py), que a 1ª mensagem do chat leva;
+  5. numa 2ª volta, depois de todos: o 2º palpite da IA local em 4 passos (dossie_local.py), à parte da cor.
 1ª análise (sem CIA anterior, com pre-analise.txt): pranchas ativas, camadas.txt (camadas.py, sem IA) e o resumo-ia.md
 com os pontos da pré-análise e as pendências abertas (primeira()).
 
@@ -141,6 +142,26 @@ def main(codigos):
             linha = "%s: erro %s" % (c, str(e)[:120])
         if linha:
             _log("  " + linha)
+    # 01/12/2026 (Átila: "deixa os palpites da IA local lá, quero ver como ela foi"): 2º palpite da IA local, em 4
+    # passos, gravado à parte (ia_local) — não muda cor nem o julgamento do Claude. Numa 2ª volta, para não atrasar a
+    # preparação dos outros processos (~1 min por exigência de planta).
+    if ok:
+        try:
+            import dossie_local
+        except Exception as e:  # noqa: BLE001 — sem Pillow, fica sem o 2º palpite
+            _log("  dossiê da IA local: %s" % str(e)[:80])
+            return 0
+        for c in codigos:
+            p = os.path.join(PROCESSOS, c)
+            if not (os.path.isdir(p) and pl.exigencias(p)):
+                continue
+            try:
+                n = dossie_local.rodar(p, aviso=lambda t, c=c: _log("  %s %s" % (c, t)))
+            except Exception as e:  # noqa: BLE001
+                _log("  %s: dossiê falhou: %s" % (c, str(e)[:120]))
+                continue
+            if n:
+                _log("  %s: dossiê da IA local em %d exigência(s)" % (c, n))
     return 0
 
 

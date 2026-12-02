@@ -605,6 +605,7 @@ mark { background: color-mix(in srgb, var(--amarelo, #FCD733) 55%, transparent);
 .pal.ambar { border-color: var(--c-meta); } .pal.ambar b { color: var(--c-meta); }
 .pal.azul { border-color: var(--azul); }
 .pal small { display: block; color: var(--suave); font-size: 11.5px; }
+.pal.ia2 { border-left-style: dashed; background: transparent; }
 .pal-par { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; margin: 5px 0; }
 .pal-par figure { margin: 0; }
 .pal-par img { width: 100%; display: block; border: 1px solid var(--linha); border-radius: 5px; background: #fff; cursor: zoom-in; }
@@ -3402,6 +3403,24 @@ function palpiteZoom(src) {
   z.onclick = () => z.remove();
   document.body.append(z);
 }
+// 2.17.6 (Átila, 01/12/2026: "deixa os palpites da IA local lá, quero ver como ela foi"): o 2º palpite da IA local, em
+// 4 passos (plano → acha o lugar → lê a prancha inteira, o trecho e a planta anterior → julga), gravado no servidor em
+// ia_local. Fica à parte: não muda a cor do cartão nem o julgamento do Claude. Cor só no "alta".
+const IA_CONF = { alta: "confiança alta", media: "confiança média", baixa: "confiança baixa" };
+function iaLocalDe(it) {
+  const x = it.ia_local;
+  if (!x) return null;
+  if (x.erro) return el("div", { class: "pal ia2" }, el("b", {}, "IA local (4 passos): falhou "), el("span", { class: "discreto" }, x.erro));
+  const cor = x.confianca === "alta" ? ({ cumpriu: " verde", nao_cumpriu: " vermelho" }[x.veredito] || "") : "";
+  const obs = (x.observado || []).filter(o => o.novo);
+  const achou = { sim: "achou", nao: "não achou", incerto: "incerto" };
+  return el("div", { class: "pal ia2" + cor },
+    el("b", {}, "IA local (4 passos): " + (PALP_NOME[x.veredito] || "Não sei") + " "), el("span", { class: "discreto" }, IA_CONF[x.confianca] || ""), " ", x.porque || "",
+    obs.length ? el("details", {}, el("summary", { class: "discreto" }, "o que ela leu na prancha (" + obs.length + (obs.length > 1 ? " trechos)" : " trecho)")),
+      el("table", {}, el("tbody", {}, ...obs.map(o => el("tr", {},
+        el("td", {}, o.elemento + (o.onde ? " — " + o.onde : "")), el("td", {}, achou[o.aparece] || ""),
+        el("td", {}, o.novo + (o.antes && !/^sem anterior/i.test(o.antes) ? " · antes: " + o.antes : ""))))))) : null);
+}
 function palpitesBloco(d, ctx) {
   const processo = ctx && /^A\d{8}/.test(ctx.chave);
   const topo = el("div", {}), corpo = el("div", {}), pe = el("div", {});
@@ -3547,7 +3566,7 @@ function palpitesBloco(d, ctx) {
         el("button", { class: "bt p", on: { click: mandar } }, selo("claude"), "Mandar respostas"),
         el("span", { class: "discreto", style: "margin:0" }, "Pode mandar só as que já olhou. A resposta também corrige a IA.")) : "");
     }
-    for (const it of comCartao) if (st.pal[it.n]) st.pal[it.n].replaceChildren(palpiteDe(it, e));
+    for (const it of comCartao) if (st.pal[it.n]) st.pal[it.n].replaceChildren(...[palpiteDe(it, e), iaLocalDe(it)].filter(Boolean));
     return (pend && e.ia.pronta && !e.velho) || classificando;
   };
   let voltas = 0;
