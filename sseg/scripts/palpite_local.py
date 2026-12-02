@@ -322,12 +322,21 @@ def alinhou(ent, ws_pag):
 
 # ------------------------------------------------------------------ texto da prancha, com posição
 
+def _rotacoes(pdf, n):
+    """{página: rotação em graus} pelo pdfinfo; sem pdfinfo, {} (fica como antes)."""
+    try:
+        out = _rodar([_exe("pdfinfo"), "-f", "1", "-l", str(n), pdf], timeout=60).stdout.decode("utf-8", "replace")
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    return {int(m.group(1)): int(m.group(2)) for m in re.finditer(r"Page\s+(\d+)\s+rot:\s+(\d+)", out)}
+
+
 def palavras(pdf):
     """({página: [(palavra sem acento, x0, y0, x1, y1, original)]}, {página: (largura, altura)}), em pontos do PDF com
     a origem no canto de cima à esquerda (pdftotext -bbox). Cache ao lado do PDF."""
     cache = pdf + ".bbox.json"
     d = _ler_json(cache) if os.path.exists(cache) and os.path.getmtime(cache) >= os.path.getmtime(pdf) else None
-    if not d:
+    if not d or d.get("v") != 2:
         out = _rodar([_exe("pdftotext"), "-bbox", pdf, "-"]).stdout.decode("utf-8", "replace")
         d, pag = {"ws": {}, "tam": {}}, 0
         for linha in out.splitlines():
@@ -342,6 +351,12 @@ def palavras(pdf):
                 d["ws"][str(pag)].append([sem_acento(orig)] + [round(float(m.group(i)), 1) for i in range(1, 5)] + [orig])
         if not pag:
             raise RuntimeError("o pdftotext não leu a prancha (Poppler instalado?): " + os.path.basename(pdf))
+        # 02/12/2026: em página girada (Rotate 90/270) o pdftotext dá as palavras já na folha girada, mas a largura e a
+        # altura da MediaBox sem girar; o recorte e a grade cortavam a folha pela metade. Troca largura por altura.
+        for k, r in _rotacoes(pdf, pag).items():
+            if r % 180 == 90 and str(k) in d["tam"]:
+                d["tam"][str(k)] = d["tam"][str(k)][::-1]
+        d["v"] = 2
         try:
             with open(cache, "w", encoding="utf-8") as fh:
                 json.dump(d, fh, ensure_ascii=False)

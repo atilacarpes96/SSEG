@@ -1407,7 +1407,7 @@ def main():
             arq = os.path.join(_d2, pl_m.SUB, nome)
             open(arq, "w").close()
             with open(arq + ".bbox.json", "w", encoding="utf-8") as fh:
-                json.dump({"ws": {"1": [[w, x, y, x + 20, y + 8, w] for w, x, y in ws]}, "tam": {"1": [2000, 1400]}}, fh)
+                json.dump({"ws": {"1": [[w, x, y, x + 20, y + 8, w] for w, x, y in ws]}, "tam": {"1": [2000, 1400]}, "v": 2}, fh)
         _fixo = [("parede%d" % i, 100 + 40 * i, 100 + 30 * i) for i in range(30)]
         _pdf("antes.pdf", _fixo + [("0,80", 1500, 300), ("data", 1800, 1300), ("rev0", 1820, 1300)])
         _pdf("nova.pdf", _fixo + [("1,20", 1500, 300), ("p2", 1510, 320), ("lx", 1490, 310), ("data2", 1800, 1300), ("rev1", 1820, 1300), ("folha2", 1840, 1310)])
@@ -1435,7 +1435,7 @@ def main():
             open(arq, "w").close()
             with open(arq + ".bbox.json", "w", encoding="utf-8") as fh:
                 json.dump({"ws": {str(k): [[w, x, y, x + 20, y + 8, w] for w, x, y in ws] for k, ws in enumerate(paginas, 1)},
-                           "tam": {str(k): [2000, 1400] for k in range(1, len(paginas) + 1)}}, fh)
+                           "tam": {str(k): [2000, 1400] for k in range(1, len(paginas) + 1)}, "v": 2}, fh)
         _sala = [("sala%d" % i, 100 + 40 * i, 100 + 30 * i) for i in range(30)]
         _carta = [("prefeito%d" % i, 100 + 40 * i, 100) for i in range(30)]
         _pdf3("nova.pdf", [_sala])
