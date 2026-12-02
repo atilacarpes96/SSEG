@@ -198,7 +198,7 @@ ERAS = [("2025-11-05", "Normas de hoje (protocolo desde 05/11/2025: RT 31/2025 e
         ("-2024-12-31", "Sob a RT 01/2022 (protocolo até 31/12/2024)")]
 
 _CACHE = {}
-VERSAO = 4  # subir quando mudar partir/classificar/TEMAS: o cache antigo é refeito
+VERSAO = 5  # subir quando mudar partir/classificar/TEMAS: o cache antigo é refeito
 
 
 def _notificacoes(con):
@@ -237,7 +237,8 @@ def _notificacoes(con):
         posicao[(lic, dh)] = seq[lic]
         g, gd, d, criado = proc.get(lic, (None, None, None, None))
         analises.append({"lic": lic, "data": dh[:10], "analista": (resp or "").strip().upper(), "ordem": seq[lic],
-                         "ca": desc.endswith("- CA"), "protocolo": protocolo.get(lic) or criado or "", "grupo": g or "?"})
+                         "ca": desc.endswith("- CA"), "protocolo": protocolo.get(lic) or criado or "", "grupo": g or "?",
+                         "divisao": d or ""})
     cias, lista = [], []
     ordem = collections.Counter()
     for _id, lic, data, analista, texto in con.execute(
@@ -283,19 +284,20 @@ def _exemplos(textos, k=3):
 
 
 def consulta(con, p=None):
-    """p: de, ate (data da CIA), analista, ordem ("1" | "re"), grupo, protocolo (uma chave de ERAS: "AAAA-MM-DD" = protocolo
+    """p: de, ate (data da CIA), analista, ordem ("1" | "re"), grupo, divisao ("M-2"), protocolo (uma chave de ERAS: "AAAA-MM-DD" = protocolo
     desde a data; "-AAAA-MM-DD" = até a data) e norma (só as notificações que citam essa norma, como em normas_citadas)."""
     p = p or {}
     lista, cias, analises = _notificacoes(con)
     de, ate = p.get("de") or "", p.get("ate") or ""
     analista, ordem, grupo = (p.get("analista") or "").strip().upper(), p.get("ordem") or "", p.get("grupo") or ""
     prot, norma = p.get("protocolo") or "", p.get("norma") or ""
+    divisao = (p.get("divisao") or "").strip().upper()
 
     def vale(c):
         if prot and not c["protocolo"]:
             return False
         return ((not de or c["data"] >= de) and (not ate or c["data"] <= ate) and (not analista or c["analista"] == analista)
-                and (not grupo or c["grupo"] == grupo)
+                and (not grupo or c["grupo"] == grupo) and (not divisao or c["divisao"].upper() == divisao)
                 and (not prot or (c["protocolo"] <= prot[1:] if prot.startswith("-") else c["protocolo"] >= prot))
                 and (ordem != "1" or c["ordem"] == 1) and (ordem != "re" or c["ordem"] > 1))
     ok = [vale(c) for c in cias]

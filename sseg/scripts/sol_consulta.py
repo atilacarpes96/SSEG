@@ -233,7 +233,15 @@ def main(argv):
     if not argv or argv[0] not in CONSULTAS:
         print(__doc__)
         return 1
-    r = consultar(argv[0], json.loads(argv[1]) if len(argv) > 1 else {})
+    params = json.loads(argv[1]) if len(argv) > 1 else {}
+    if os.path.exists(BANCO):
+        r = consultar(argv[0], params)
+    else:
+        # PC do analista (sem o banco): a mesma consulta pela porta do servidor, com a chave do SSEG.exe (02/12/2026,
+        # o Claude do chat do processo rodava isto no PC e parava em "a base não está montada")
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"))
+        import acesso  # noqa: E402
+        r = acesso.chamar_json("banco", argv[0], entrada=json.dumps(params).encode("utf-8"), timeout=120)
     print(json.dumps(r, ensure_ascii=False, indent=1))
     return 0
 
