@@ -652,9 +652,20 @@ def travas(p, s=None):
         s.atencao("Ha subsolo ocupado e altura ascendente zerada — verificar (RT 02/2014, item 4.20).")
 
     pmp = p.get("pavimento_maior_populacao") or {}
-    if pmp:
+    if pmp and acima > 1 and (pmp.get("area") or pmp.get("populacao")):
+        # 02/12/2026 (1ª análise às cegas): o Claude deu OK a um pavimento de maior população que era o térreo
+        s.atencao("Pavimento de maior populacao informado: %s m2, %s pessoa(s). Conferir na planta que NAO e o "
+                  "pavimento de descarga (terreo): RT 02/2014, item 4.30 manda desconsidera-lo. Se a area bate com "
+                  "a do terreo, notificar." % (pmp.get("area"), pmp.get("populacao")))
+    elif pmp:
         s.info("Pavimento de maior populacao informado — RT 02/2014, item 4.30: desconsiderar "
                "o pavimento de DESCARGA nessa informacao.")
+
+    # 02/12/2026 (1ª análise às cegas, notificado pelo Átila): isolamento declarado no cadastro sem a medida no campo 4
+    if p.get("isolamento_risco") and "isolamento_riscos" not in {canon_medida(m.get("medida")) for m in p.get("medidas", [])}:
+        s.atencao("Isolamento de risco declarado no cadastro (Localizacao) e a medida 'Isolamento de Riscos' NAO esta no "
+                  "campo 4. Ja foi notificado assim (incluir a medida, a norma e o TRRF dos elementos; RT 04/2022, itens "
+                  "5.3.5, 5.3.7 e 5.3.10 conforme a tecnica adotada) — conferir na planta qual isolamento o projeto usa.")
 
     a_total = _num(p.get("area_total_construida"))
     a_prot = _num(p.get("area_a_proteger"))

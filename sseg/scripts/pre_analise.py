@@ -101,6 +101,7 @@ def converter(api):
         "altura_ascendente": c.get("alturaAscendente"),
         "populacao_total": c.get("populacaoTotal"),
         "pavimento_maior_populacao": {"area": c.get("areaMaiorPopulacao"), "populacao": c.get("populacaoPavimMaior")},
+        "isolamento_risco": _sim((api.get("localizacao") or {}).get("isolamentoRisco")),
         "ocupacoes": ocupacoes,
         "medidas": medidas,
         "riscos_especificos": [{"risco": _espaco(str((r.get("tipo") or {}).get("nome") or r.get("tipo") or "")),

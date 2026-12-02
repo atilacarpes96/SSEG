@@ -1211,6 +1211,12 @@ def main():
     _t, _c, _s = sseg_m.rota_tabela({"situacao_existencia": "a construir", "area_total_construida": 2500, "altura_descendente": 0,
                                      "ocupacoes": [{"divisao": "M-5", "predominante": True, "definidora": True}]})
     caso("check: M-5 aponta a Tabela 1 do Anexo A da RT 22/2023 (silos)", "RT 22/2023" in "\n".join(str(l) for l in _s.linhas))
+    _tv = "\n".join(str(l) for l in sseg_m.travas({"isolamento_risco": True, "pavimentos": {"acima": 3},
+                                                   "pavimento_maior_populacao": {"area": 268.42, "populacao": 12},
+                                                   "medidas": [{"medida": "Extintores de Incendio"}]}).linhas)
+    _tv2 = "\n".join(str(l) for l in sseg_m.travas({"isolamento_risco": True, "medidas": [{"medida": "Isolamento de Riscos"}]}).linhas)
+    caso("check: isolamento declarado sem a medida no campo 4 e pavimento de maior população x descarga",
+         "Isolamento de risco declarado" in _tv and "268.42" in _tv and "Isolamento de risco declarado" not in _tv2, _tv[-400:])
     # 30/11/2026: empate até 750 m² e 12 m vai na Tabela 5 (antes apontava 6F.5/6F.3/6J) e mostra as células com nota
     _p = {"situacao_existencia": "existente nao regularizada", "area_total_construida": 432.28, "altura_descendente": 0,
           "altura_ascendente": 0, "pavimentos": {"acima": 1, "subsolo": 0},
