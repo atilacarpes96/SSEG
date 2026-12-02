@@ -153,6 +153,11 @@ def montar(base=None, destino=None):
 def main():
     n, s = montar()
     print("Banco: %d processos em %.1f s." % (n, s))
+    try:  # já deixa pronta a leitura das CIAs da aba Notificações (sol_notificacoes.py), senão o 1º clique leva ~15 s
+        import sol_consulta
+        sol_consulta.consultar("notificacoes", {"ordem": "1"})
+    except Exception as e:
+        print("Notificações: cache não montado (%s)." % e)
     return 0
 
 

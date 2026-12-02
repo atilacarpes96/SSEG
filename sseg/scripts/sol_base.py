@@ -582,7 +582,7 @@ def rodar(completo=False, limite=None):
             print("Pastas: %s" % e)
         try:
             import sol_banco
-            print("Banco: %d processos em %.1f s." % sol_banco.montar())
+            sol_banco.main()  # monta o banco e já deixa pronto o cache da aba Notificações
         except Exception as e:  # o banco é derivado: falhar aqui não pode estragar a rodada
             print("Banco: %s" % e)
 

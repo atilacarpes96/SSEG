@@ -39,7 +39,7 @@ AÇÕES
                                             {"chrome", "logado", "exp", "senha", "trava", "ultimo_login",
                                             "caixa_lida_em", "caixa_total"}. Nunca devolve token nem senha
   banco <consulta>                        → (28/10/2026) stdin {parâmetros}: resumo, opcoes, mapa, pesquisa,
-                                            processo ou cias no solcbm.db (sol_consulta.py), para a aba Processos
+                                            processo, cias ou notificacoes no solcbm.db (sol_consulta.py), para a aba Processos
   sol-caixa                     (admin)   → roda a leitura da caixa agora (sol_caixa.py, com o login
                                             automático se a sessão caiu) → {"rc", "saida"}
   analistas                     (admin)   → lista dos cadastrados

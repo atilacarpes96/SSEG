@@ -18,6 +18,8 @@ CONSULTAS
   processo  {id | numero}      → a ficha: processo, ocupações, medidas, envolvidos, análises, elementos,
                                  CIAs, marcos, boletos, laudos, áreas e riscos especiais
   cias      {q, cidade, analista, de, ate, pagina} → CIAs que contêm o trecho, com o trecho destacado
+  notificacoes {de, ate, analista, ordem ("1" = 1ª análise, "re" = reanálises), grupo}
+                               → o que o setor mais notifica: por medida e item, bloco, grupo de ocupação e ano
 
 USO
   python3 sseg/scripts/sol_consulta.py pesquisa '{"divisao": "F-6", "com_cia": 1}'
@@ -34,6 +36,7 @@ import sys
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 from sol_banco import BASE, sem_acento  # noqa: E402
+import sol_notificacoes  # noqa: E402
 
 BANCO = os.path.join(BASE, "solcbm.db")
 ENCERRADAS = ("ALVARA_VIGENTE", "ALVARA_VENCIDO", "EXTINGUIDO", "RASCUNHO")
@@ -212,7 +215,8 @@ def cias(con, p):
     return {"total": total, "processos": procs, "por_ano": por_ano, "pagina": pagina, "tamanho": TAM_CIAS, "linhas": linhas}
 
 
-CONSULTAS = {"resumo": resumo, "opcoes": opcoes, "mapa": mapa, "pesquisa": pesquisa, "processo": processo, "cias": cias}
+CONSULTAS = {"resumo": resumo, "opcoes": opcoes, "mapa": mapa, "pesquisa": pesquisa, "processo": processo, "cias": cias,
+             "notificacoes": sol_notificacoes.consulta}
 
 
 def consultar(nome, params=None, banco=None):

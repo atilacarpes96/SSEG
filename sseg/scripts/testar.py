@@ -1319,6 +1319,23 @@ def main():
              n == 1 and f["processo"]["area_construida"] == 350.5 and f["medidas"][0]["medida"] == "Extintores"
              and c["total"] == 1 and c["linhas"][0]["trechos"][0]["achado"] == "barra antipânico" and p["total"] == 1
              and sol_consulta.consultar("mapa", {}, db)[0][1] == -29.7, f"{n} {c} {p['total']}")
+        # Processos > Notificações (2.18.0): CIA partida em notificações, contadas por medida e item
+        import sol_notificacoes as sn
+        _cia = ("apresentou as seguintes inconformidades com a legislação\n\nCaracterística\n\nGeral\n\n"
+                "            1. Outros - Corrigir a divisão para C-2 conforme CNAE;\n\nMedidas de Segurança\n\nSaída de Emergência\n\n"
+                "            1. Dimensionamento das portas das saídas de emergência em desacordo\n"
+                "            2. Outros - Instalar barra antipânico nas portas;\n                - Cotar a largura da escada;\n\n"
+                "Identificação dos envolvidos\n\nResponsável Técnico: FULANO DE TAL\n\n            1. Outros - Anexar a ART assinada;\n"
+                "Demais inconformidades\n\n                - Indicar a distância máxima a percorrer até a saída;\n")
+        _cl = [sn.classificar(*x) for x in sn.partir(_cia)]
+        _q = sol_consulta.consultar("notificacoes", {}, db)
+        caso("notificações: medida e item por CIA; nome do RT não vira medida; 'Demais' vai para a medida do tema",
+             _cl == [("Cadastro (característica)", "Ocupação/divisão/CNAE"),
+                     ("Saída de emergência", "Dimensionamento das portas das saídas de emergência em desacordo"),
+                     ("Saída de emergência", "Barra antipânico/tipo de porta"), ("Saída de emergência", "Largura/dimensionamento das saídas"),
+                     ("Envolvidos e documentos", "ART/RRT, laudos e documentos"), ("Saída de emergência", "Distância máxima a percorrer")]
+             and _q["total"]["cias"] == 1 and _q["total"]["processos"] == 1,
+             f"{_cl} {_q['total']}")
     # 22. palpite da IA local (2.9.0): só o que é do script, sem Ollama. O rótulo nunca passa de "fraco" fora do tipo
     # texto, conflito e contraprova que falha viram inconclusivo, e sem IA no PC o item fica na fila (nunca "não sei").
     import palpite_local as pl_m, sincronizar as _sinc

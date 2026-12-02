@@ -522,6 +522,30 @@ ol.tempo li::before { content: ""; position: absolute; left: -20px; top: 4px; wi
 ol.tempo li.bombeiros::before { background: var(--verm); }
 ol.tempo .quando { color: var(--suave); font-size: 11.5px; }
 mark { background: color-mix(in srgb, var(--amarelo, #FCD733) 55%, transparent); color: inherit; border-radius: 2px; }
+/* Processos > Notificações (2.18.0): o que o setor mais notifica */
+:root { --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #8a8984; }
+@media (prefers-color-scheme: dark) { :root { --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #8a8984; } }
+.notif-form { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; margin-bottom: 12px; }
+.notif-form label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.notif-grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; margin-bottom: 12px; }
+.pizza-caixa { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.pizza { width: 150px; height: 150px; flex: none; }
+.pizza path:hover { opacity: .8; }
+.pizza-leg { display: grid; gap: 4px; font-size: 12px; min-width: 0; flex: 1; }
+.pizza-leg div { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.pizza-leg i { width: 10px; height: 10px; border-radius: 3px; }
+.pizza-leg span:last-child { color: var(--suave); font-variant-numeric: tabular-nums; }
+.barra.ativa { background: var(--fundo2); font-weight: 600; }
+.notif-itens { display: grid; gap: 2px; }
+.notif-item { border-bottom: 1px solid var(--linha); padding: 6px 2px; font-size: 12.5px; }
+.notif-item summary { display: grid; grid-template-columns: minmax(0, 1fr) 120px 70px; gap: 10px; align-items: center; cursor: pointer; list-style: none; }
+.notif-item summary::-webkit-details-marker { display: none; }
+.notif-item .trilho { height: 8px; border-radius: 3px; background: var(--fundo2); overflow: hidden; }
+.notif-item .trilho i { display: block; height: 100%; background: var(--verm); }
+.notif-item .n { color: var(--suave); text-align: right; font-variant-numeric: tabular-nums; }
+.notif-item .pronto { font-size: 10.5px; color: var(--suave); border: 1px solid var(--linha); border-radius: 8px; padding: 0 6px; margin-left: 6px; }
+.notif-item blockquote { margin: 6px 0 0 10px; padding: 4px 10px; border-left: 3px solid var(--linha); color: var(--suave); font-size: 12px; }
+@media (max-width: 900px) { .notif-grade { grid-template-columns: 1fr; } }
 .cias-form { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 8px; align-items: end; margin-bottom: 12px; }
 .cias-form label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
 .cias-res { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 12px; align-items: start; }
@@ -900,11 +924,12 @@ footer { color: var(--suave); }
       <h2>Todos os processos do SOL</h2>
       <p class="sub">Coletados do SOL pelo servidor às 8h20, 12h20 e 16h20 (dias úteis). Encerrado = alvará, extinto ou rascunho. Clique na linha para ver a ficha completa; no código, para abrir no SOL.</p>
       <div class="todos-abas" id="todos-abas">
-        <button data-v="painel">Painel</button><button data-v="lista">Lista</button><button data-v="cias">Busca nas CIAs</button>
+        <button data-v="painel">Painel</button><button data-v="lista">Lista</button><button data-v="cias">Busca nas CIAs</button><button data-v="notif" title="O que o setor mais notifica nas CIAs, por medida e por item">Notificações</button>
         <button class="bt link" id="todos-mapa-bt" title="Mostrar ou esconder o mapa da lista">mapa</button>
       </div>
       <div class="todos-v" id="todos-v-painel" hidden></div>
       <div class="todos-v" id="todos-v-ficha" hidden></div>
+      <div class="todos-v" id="todos-v-notif" hidden></div>
       <div class="todos-v" id="todos-v-cias" hidden>
         <form class="cias-form" id="cias-form">
           <label>Palavra ou trecho nas CIAs <input name="q" type="search" placeholder="barra antipânico, RT 11, brigada, extintor…"></label>
@@ -1338,7 +1363,8 @@ const AJUDA = {
       ["k-roxo", "CT 28/10", "consulta técnica com minuta sua"],
       ["k-azul", "Recurso", "recurso com minuta sua (cinza quando está com a chefia)"]] },
   todos: { titulo: "Processos", serve: "Todos os processos do SOL, coletados pelo servidor às 8h20, 12h20 e 16h20 dos dias úteis.",
-    passos: ["Quatro vistas, nas abas do topo: Painel (números, mapa e gráficos da base inteira; clique numa barra para filtrar a lista), Lista, a Ficha de um processo e a Busca nas CIAs.",
+    passos: ["Cinco vistas, nas abas do topo: Painel (números, mapa e gráficos da base inteira; clique numa barra para filtrar a lista), Lista, a Ficha de um processo, a Busca nas CIAs e Notificações.",
+      "Notificações: o que o setor mais notifica nas CIAs, por medida e, clicando na medida, por item, com exemplos de texto. Filtre por período, só 1ª análise, analista (você ou o setor) e ocupação para ver o que cuidar mais na análise.",
       "Clique numa linha (ou num ponto do mapa) para abrir a ficha: edificação, ocupações, medidas, envolvidos, análises e recursos, inconformidades, o texto de cada CIA, a linha do tempo dos Marcos, boletos e laudos. Tudo o que o SOL tem, sem abrir a pasta.",
       "Busca nas CIAs: procura um trecho em todas as CIAs já emitidas (ignora acento) e mostra o parágrafo; clique no código para abrir a ficha naquela CIA.",
       "\"mapa\" mostra ou esconde o mapa da lista, que segue os filtros.",
@@ -2351,7 +2377,7 @@ $("#todos-csv").onclick = () => {
 let TODOS_V = "lista", PAINEL = null, OPC_SOL = null, MAPA_LISTA = null, _camLista = null;
 let MOSTRA_MAPA = true;
 try { TODOS_V = localStorage.getItem("sseg-todos-v") || "lista"; MOSTRA_MAPA = localStorage.getItem("sseg-todos-mapa") !== "0"; } catch (e) {}
-if (!["painel", "lista", "cias"].includes(TODOS_V)) TODOS_V = "lista";
+if (!["painel", "lista", "cias", "notif"].includes(TODOS_V)) TODOS_V = "lista";
 const banco = (consulta, params, botao) => api("banco_sol", [consulta, params || {}], botao);
 function verTodos(v, carregar = true) {
   if (v !== "ficha") { TODOS_V = v; try { localStorage.setItem("sseg-todos-v", v); } catch (e) {} }
@@ -2363,6 +2389,7 @@ function verTodos(v, carregar = true) {
   $("#t-todos").scrollIntoView({ block: "start" });
   if (v === "painel") pintarPainel();
   if (v === "cias") prepararCias();
+  if (v === "notif") pintarNotif();
   if (v === "lista") mapaLista(TODOS_LST);
 }
 document.querySelectorAll("#todos-abas button[data-v]").forEach(b => b.onclick = () => verTodos(b.dataset.v));
@@ -2516,6 +2543,110 @@ async function pintarPainel(forcar) {
     if (vez !== _painelVez) return;
     await pontosEm("painel", ((BASE && BASE.processos) || []).map(p => ({ geo: p.geo, situacao: p.situacao, numero: p.numero, razao: p.razao })));
   } catch (e) { avisar("Mapa: " + (e.message || e), true); }
+}
+
+// ---- Notificações (2.18.0, pedido do Átila em 02/12/2026): o que o setor mais notifica, por medida e por item, para saber
+// o que cuidar mais na análise. Vem do banco do servidor (sol_consulta.py notificacoes → sol_notificacoes.py, sem modelo).
+let NOTIF = null, NOTIF_F = { periodo: "12m", ordem: "", analista: "", grupo: "" }, NOTIF_MED = null, _notifVez = 0;
+try { Object.assign(NOTIF_F, JSON.parse(localStorage.getItem("sseg-notif-f") || "{}")); } catch (e) {}
+function notifParams() {
+  const f = NOTIF_F, hoje = new Date(), iso = d => d.toISOString().slice(0, 10), p = { ordem: f.ordem, analista: f.analista, grupo: f.grupo };
+  if (f.periodo === "12m") { const d = new Date(hoje); d.setFullYear(d.getFullYear() - 1); p.de = iso(d); }
+  else if (/^\d{4}$/.test(f.periodo)) { p.de = f.periodo + "-01-01"; p.ate = f.periodo + "-12-31"; }
+  return p;
+}
+const pct1 = v => nBR(v, v < 10 ? 1 : 0) + "%";
+// rosca em SVG: fatias com 2px de folga, legenda com número e % (a cor nunca sozinha); acima de 7 fatias o resto vira "Outros"
+function pizza(itens, rot, titulo) {
+  let fat = itens.slice(0, 7);
+  const resto = itens.slice(7).reduce((a, i) => a + i.n, 0);
+  if (resto) fat = fat.concat([{ _outros: true, n: resto }]);
+  const tot = fat.reduce((a, i) => a + i.n, 0) || 1, NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "-1 -1 2 2"); svg.setAttribute("class", "pizza"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", titulo);
+  let a0 = -Math.PI / 2;
+  const cor = k => "var(--s" + (k + 1) + ")", nome = i => i._outros ? "Outros" : rot(i);
+  fat.forEach((i, k) => {
+    const a1 = a0 + 2 * Math.PI * i.n / tot, r = 1, ri = .58, g = a1 - a0 > Math.PI ? 1 : 0;
+    const pt = (a, rr) => (rr * Math.cos(a)).toFixed(4) + " " + (rr * Math.sin(a)).toFixed(4);
+    const d = fat.length === 1 ? "M 0 -1 A 1 1 0 1 1 -0.0001 -1 L -0.0001 -.58 A .58 .58 0 1 0 0 -.58 Z"
+      : "M " + pt(a0, r) + " A 1 1 0 " + g + " 1 " + pt(a1, r) + " L " + pt(a1, ri) + " A .58 .58 0 " + g + " 0 " + pt(a0, ri) + " Z";
+    const ph = document.createElementNS(NS, "path");
+    ph.setAttribute("d", d); ph.setAttribute("fill", cor(k)); ph.setAttribute("stroke", "var(--cartao)"); ph.setAttribute("stroke-width", ".03");
+    const t = document.createElementNS(NS, "title"); t.textContent = nome(i) + ": " + nBR(i.n) + " (" + pct1(100 * i.n / tot) + ")";
+    ph.append(t); svg.append(ph); a0 = a1;
+  });
+  return el("div", { class: "pizza-caixa" }, svg, el("div", { class: "pizza-leg" }, fat.map((i, k) =>
+    el("div", { title: nome(i) + ": " + nBR(i.n) }, el("i", { style: "background:" + cor(k) }), el("span", {}, nome(i)), el("span", {}, nBR(i.n) + " · " + pct1(100 * i.n / tot))))));
+}
+async function pintarNotif(forcar) {
+  const caixa = $("#todos-v-notif"), vez = ++_notifVez;
+  const chave = JSON.stringify(notifParams());
+  if (!NOTIF || NOTIF._chave !== chave || forcar) {
+    caixa.replaceChildren(el("p", { class: "vazio" }, "Contando as notificações das CIAs no servidor…"));
+    try { NOTIF = await banco("notificacoes", notifParams()); NOTIF._chave = chave; }
+    catch (e) { return caixa.replaceChildren(el("p", { class: "vazio" }, "As notificações vêm do banco do servidor. " + (e.message || e))); }
+    if (vez !== _notifVez) return;
+  }
+  const r = NOTIF, f = NOTIF_F;
+  const mudar = (k, v) => { f[k] = v; try { localStorage.setItem("sseg-notif-f", JSON.stringify(f)); } catch (e) {} pintarNotif(); };
+  const sel = (k, rot, ops) => el("label", {}, rot, el("select", { on: { change: e => mudar(k, e.target.value) } },
+    ops.map(([v, t]) => el("option", { value: v, selected: f[k] === v }, t))));
+  const anos = []; for (let a = new Date().getFullYear(); a >= 2021; a--) anos.push([String(a), String(a)]);
+  const form = el("div", { class: "notif-form" },
+    sel("periodo", "Período", [["12m", "Últimos 12 meses"], ["", "Tudo (desde 2020)"]].concat(anos)),
+    sel("ordem", "Análise", [["", "Todas as CIAs"], ["1", "Só a 1ª análise"], ["re", "Só reanálises"]]),
+    sel("analista", "Analista", [["", "Setor inteiro"]].concat((r.analistas || []).map(a => [a, a]))),
+    sel("grupo", "Ocupação", [["", "Todas"]].concat((r.grupos || []).map(([g, d]) => [g, g + " — " + d]))),
+    el("span", { class: "peq" }, r.total.de ? "CIAs de " + dataSol(r.total.de, false) + " a " + dataSol(r.total.ate, false) : ""));
+  if (!r.total.cias) return caixa.replaceChildren(form, el("p", { class: "vazio" }, "Nenhuma CIA com esses filtros."));
+  const cifra = (v, t) => el("div", { class: "cifra" }, el("b", {}, v), el("small", {}, t));
+  const meds = r.medidas;
+  if (!NOTIF_MED || !meds.some(m => m.medida === NOTIF_MED)) NOTIF_MED = (meds.find(m => m.medida === "Saída de emergência") || meds[0]).medida;
+  const maxM = Math.max(1, ...meds.map(m => m.pct_cias));
+  const detalhe = el("div");
+  const pintarMed = () => {
+    const m = meds.find(x => x.medida === NOTIF_MED), maxI = Math.max(1, ...m.itens.map(i => i.pct_cias));
+    document.querySelectorAll("#notif-meds .barra").forEach(b => b.classList.toggle("ativa", b.dataset.m === NOTIF_MED));
+    detalhe.replaceChildren(el("h3", {}, m.medida + " — " + nBR(m.n) + " notificações, em " + pct1(m.pct_cias) + " das CIAs"),
+      el("p", { class: "peq" }, "Cada linha é um item: a opção pronta do SOL ou, no \"Outros\", o assunto achado no texto. A barra é a % das CIAs que trazem o item. Clique para ver exemplos."),
+      el("div", { class: "notif-itens" }, m.itens.map(i => el("details", { class: "notif-item" },
+        el("summary", { title: nBR(i.n) + " notificação(ões) em " + nBR(i.cias) + " CIA(s)" },
+          el("span", {}, i.item, i.pronto ? el("span", { class: "pronto" }, "opção do SOL") : null),
+          el("span", { class: "trilho" }, el("i", { style: "width:" + (i.pct_cias / maxI * 100) + "%" })),
+          el("span", { class: "n" }, pct1(i.pct_cias))),
+        i.exemplos.map(x => el("blockquote", {}, x))))),
+      m.outros_itens ? el("p", { class: "peq" }, "+ " + m.outros_itens + " item(ns) menos frequentes.") : null);
+  };
+  const barrasMed = el("div", { class: "barras", id: "notif-meds" }, meds.slice(0, 18).map(m =>
+    el("button", { class: "barra", "data-m": m.medida, title: m.medida + ": " + nBR(m.n) + " notificações em " + nBR(m.cias) + " CIAs (" + pct1(m.pct_cias) + "). Clique para ver os itens.",
+      on: { click: () => { NOTIF_MED = m.medida; pintarMed(); detalhe.scrollIntoView({ block: "nearest" }); } } },
+      el("span", { class: "rot" }, m.medida), el("span", { class: "trilho" }, el("span", { class: "valor-barra", style: "width:" + (m.pct_cias / maxM * 80) + "%" }),
+        el("span", { class: "n" }, pct1(m.pct_cias) + " · " + nBR(m.n))))));
+  const grupos = r.por_grupo.filter(g => g.grupo !== "?");
+  caixa.replaceChildren(form,
+    el("div", { class: "cifras" }, cifra(nBR(r.total.cias), "CIAs"), cifra(nBR(r.total.notificacoes), "notificações"),
+      cifra(nBR(r.total.media, 1), "notificações por CIA, em média"), cifra(nBR(r.total.processos), "processos")),
+    el("div", { class: "notif-grade" },
+      el("section", { class: "cartao" }, el("h3", {}, "Medidas mais notificadas (% das CIAs · nº de notificações)"), barrasMed),
+      el("section", { class: "cartao" }, detalhe)),
+    el("div", { class: "notif-grade" },
+      el("section", { class: "cartao" }, el("h3", {}, "Onde caem as notificações"), pizza(r.por_bloco, i => i.chave, "Notificações por parte da CIA")),
+      el("section", { class: "cartao" }, el("h3", {}, "CIAs por grupo de ocupação"), pizza(grupos.map(g => ({ ...g, n: g.cias })), g => g.grupo + " — " + g.descricao, "CIAs por grupo de ocupação"))),
+    el("div", { class: "notif-grade" },
+      el("section", { class: "cartao" }, el("h3", {}, "Os 15 itens mais notificados"), el("div", { class: "barras" }, (() => { const mx = Math.max(1, ...r.top_itens.map(i => i.n));
+        return r.top_itens.map(i => el("button", { class: "barra", title: i.medida + " › " + i.item + ": " + nBR(i.n) + ". Clique para ver a medida.",
+          on: { click: () => { NOTIF_MED = i.medida; pintarMed(); detalhe.scrollIntoView({ block: "nearest" }); } } },
+          el("span", { class: "rot" }, i.item), el("span", { class: "trilho" }, el("span", { class: "valor-barra", style: "width:" + (i.n / mx * 80) + "%" }), el("span", { class: "n" }, nBR(i.n))))); })())),
+      el("section", { class: "cartao" }, el("h3", {}, "Por ocupação: notificações por CIA e as medidas que mais caem"),
+        tabelaSol(grupos, [["Grupo", g => [g.grupo + " — " + g.descricao]], ["CIAs", g => nBR(g.cias), "num"], ["Por CIA", g => nBR(g.media, 1), "num"],
+          ["Mais notificadas", g => g.medidas.map(m => m.medida).join(", ")]]))),
+    r.por_ano.length > 2 ? el("section", { class: "cartao" }, el("h3", {}, "Notificações por CIA, por ano"),
+      el("div", { class: "graf-colunas" }, (() => { const mx = Math.max(1, ...r.por_ano.map(a => a.media)); return r.por_ano.map(a =>
+        el("div", { class: "graf-coluna", title: a.ano + ": " + nBR(a.cias) + " CIAs, " + nBR(a.n) + " notificações, " + nBR(a.media, 1) + " por CIA" },
+          el("div", { class: "valor-col", style: "height:" + Math.max(2, a.media / mx * 100) + "%" }, el("span", {}, nBR(a.media, 1))), el("small", {}, a.ano))); })())) : null,
+    el("p", { class: "peq" }, "Contagem automática do texto das CIAs (sem IA). O assunto do \"Outros\" sai de palavras-chave: " + nBR(r.total.sem_tema) + " notificações ficaram sem assunto e aparecem como \"Texto livre\"."));
+  pintarMed();
 }
 
 // ---- Ficha do processo

@@ -4,6 +4,12 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.18.0
+
+- **Nova aba Processos > Notificações: o que o setor mais notifica.** Todas as CIAs da base (mais de 10 mil, desde 2020) contadas por medida. Clicando numa medida aparecem os itens: a opção pronta do SOL ou, no "Outros", o assunto do texto (largura das saídas, escada, distância a percorrer…), com a % das CIAs que trazem cada um e exemplos de texto.
+- Gráficos de pizza mostram onde caem as notificações (cadastro, medidas, elementos gráficos, envolvidos) e as CIAs por grupo de ocupação. Há ainda os 15 itens mais notificados e uma tabela por ocupação, com a média de notificações por CIA e as medidas que mais caem.
+- Filtros: período, só 1ª análise ou só reanálises, analista (você ou o setor inteiro) e ocupação. A contagem é feita pelo servidor, sem IA.
+
 ## 2.17.6
 
 - **O palpite da IA local volta a aparecer no quadro azul.** Embaixo do palpite de cada exigência de planta vem uma linha tracejada, "IA local (4 passos)", com o que ela achou (cumpriu, não cumpriu ou não sei), a confiança e o porquê. Em "o que ela leu na prancha" aparece o que ela transcreveu de cada trecho. Ela não muda a cor do cartão nem o julgamento do Claude: serve para ver como a IA local se sai. Tua conferência fica gravada ao lado e serve de gabarito para ela.
