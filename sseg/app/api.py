@@ -1095,9 +1095,22 @@ class Api:
     # ---- Lançar no SOL (2.6.5, autorizado pelo Átila em 20/10/2026): script, sem Claude. Grava no "Outros" do item pela
     # aba do SOL logada do analista (sol_lancar.py), lê de volta e confere. Nunca conclui a análise nem emite a CIA.
     def _id_analise(self, codigo):
-        i = _ler(os.path.join(self._pasta_proc(codigo), "sol-caixa.json")).get("id_analise")
+        """id da análise técnica: o da caixa lida (sol-caixa.json). Sem ele (2.18.3, relato do Sd Patrick, 02/12/2026:
+        analista novo, sem a caixa lida neste PC), lê a caixa na hora na aba do SOL, como o Atualizar do Início, e
+        tenta de novo. O JSON do licenciamento não traz esse id (0 de 60 api-*.json)."""
+        arq = os.path.join(self._pasta_proc(codigo), "sol-caixa.json")
+        i = _ler(arq).get("id_analise")
+        if i:
+            return i
+        try:
+            self.caixa_no_pc()
+        except (LookupError, OSError, RuntimeError) as e:
+            raise RuntimeError("Não sei o id da análise deste processo e não consegui ler a caixa do SOL neste PC (%s). "
+                               "Abra o SOL no Chrome, entre e tente de novo." % str(e)[:200])
+        i = _ler(arq).get("id_analise")
         if not i:
-            raise RuntimeError("Não sei o id da análise deste processo no SOL: clique em Atualizar no Início (ele lê a caixa) e tente de novo.")
+            raise RuntimeError("Li a caixa do SOL e este processo não está nela: o SOL só deixa lançar na análise que "
+                               "está na sua caixa. Confira no SOL se ele foi distribuído para você.")
         return i
 
     def _sol_lancar(self):

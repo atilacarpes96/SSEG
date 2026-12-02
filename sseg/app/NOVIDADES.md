@@ -4,6 +4,10 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.18.3
+
+- **Lançar no SOL funciona mesmo sem ter clicado em Atualizar antes.** Quem ainda não tinha a caixa do SOL lida no PC recebia "Não sei o id da análise deste processo no SOL". Agora o programa lê a caixa sozinho, na aba do SOL em que você entrou, e segue com o lançamento. Se o processo não estiver na sua caixa do SOL, ele avisa, porque o SOL só deixa lançar na análise distribuída para você.
+
 ## 2.18.2
 
 - **Notificações: a contagem agora bate com a planilha de distribuição.** No topo aparecem as análises concluídas (CIA + CA, como os "analisados" da planilha), separadas em 1ª análise e reanálises, e quantas foram aprovadas e quantas reprovadas. Antes só apareciam as CIAs, que são só as reprovadas.
