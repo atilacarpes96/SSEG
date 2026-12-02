@@ -1208,6 +1208,9 @@ def main():
          tr is not None and any(n.startswith("8") for n in tr["notas"]) and any("750" in n for n in tr["notas"]), str(tr and tr["notas"]))
     caso("check: coluna 'A, D, E e G' cobre E-3 e G-2 (o 'e' de 'E e G' não come o grupo E)",
          sseg_m._cobre("A, D, E e G", "E-3") and sseg_m._cobre("A, D, E e G", "G-2") and not sseg_m._cobre("F-11 e F-12", "F-1"))
+    _t, _c, _s = sseg_m.rota_tabela({"situacao_existencia": "a construir", "area_total_construida": 2500, "altura_descendente": 0,
+                                     "ocupacoes": [{"divisao": "M-5", "predominante": True, "definidora": True}]})
+    caso("check: M-5 aponta a Tabela 1 do Anexo A da RT 22/2023 (silos)", "RT 22/2023" in "\n".join(str(l) for l in _s.linhas))
     # 30/11/2026: empate até 750 m² e 12 m vai na Tabela 5 (antes apontava 6F.5/6F.3/6J) e mostra as células com nota
     _p = {"situacao_existencia": "existente nao regularizada", "area_total_construida": 432.28, "altura_descendente": 0,
           "altura_ascendente": 0, "pavimentos": {"acima": 1, "subsolo": 0},

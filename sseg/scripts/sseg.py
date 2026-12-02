@@ -285,6 +285,13 @@ def rota_tabela(p, s=None):
                        "nomear a Tabela 6X. Rodar 'definidora' antes.")
         s.ok("Coluna de altura -> %s" % coluna)
 
+    # 02/12/2026 (estudo da 1ª análise às cegas, caso de silos): a rota acima não sabe que o M-5 tem RT própria
+    if any((o.get("divisao") or "").strip().upper() == "M-5" for o in p.get("ocupacoes", [])):
+        s.atencao("M-5 (silos e armazens graneleiros): a RT 22/2023 traz tabela propria, a Tabela 1 do Anexo A "
+                  "(19 medidas; transcrita em normas/rt-22-2023-silos-armazens-graneleiros.md, lida na imagem). As "
+                  "medidas proprias do M-5 sao marcadas no campo 4 e NAO desenhadas (RT 22, 6.1.1.1). Conferir com a "
+                  "Tabela 6M antes de contar.")
+
     if subsolo_ocupado:
         s.atencao("Ha subsolo ocupado -> verificar tambem a TABELA 7 (subsolos ocupados).")
 
