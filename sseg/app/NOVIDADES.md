@@ -4,6 +4,11 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.18.1
+
+- **Notificações: filtro pelas normas da época.** "Normas da época (pelo protocolo)" separa os processos pela data em que foram protocolados para a 1ª análise, que é o que decide a norma aplicável. "Normas de hoje" deixa só os processos que já caem em todas as normas vigentes (protocolo desde 05/11/2025). Há também "Sob a RT 01/2024" (desde 01/01/2025), "Sob a RT 01/2022" (até 31/12/2024) e os marcos das IT 2025 e da IN 066.
+- **Filtro "Norma citada":** conta só as notificações que citam a norma no texto (RT 11, RT 14, NBR 13714, RT SOL…), com o número de citações ao lado.
+
 ## 2.18.0
 
 - **Nova aba Processos > Notificações: o que o setor mais notifica.** Todas as CIAs da base (mais de 10 mil, desde 2020) contadas por medida. Clicando numa medida aparecem os itens: a opção pronta do SOL ou, no "Outros", o assunto do texto (largura das saídas, escada, distância a percorrer…), com a % das CIAs que trazem cada um e exemplos de texto.

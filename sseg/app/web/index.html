@@ -2547,10 +2547,10 @@ async function pintarPainel(forcar) {
 
 // ---- Notificações (2.18.0, pedido do Átila em 02/12/2026): o que o setor mais notifica, por medida e por item, para saber
 // o que cuidar mais na análise. Vem do banco do servidor (sol_consulta.py notificacoes → sol_notificacoes.py, sem modelo).
-let NOTIF = null, NOTIF_F = { periodo: "12m", ordem: "", analista: "", grupo: "" }, NOTIF_MED = null, _notifVez = 0;
+let NOTIF = null, NOTIF_F = { periodo: "12m", ordem: "", analista: "", grupo: "", protocolo: "", norma: "" }, NOTIF_MED = null, _notifVez = 0;
 try { Object.assign(NOTIF_F, JSON.parse(localStorage.getItem("sseg-notif-f") || "{}")); } catch (e) {}
 function notifParams() {
-  const f = NOTIF_F, hoje = new Date(), iso = d => d.toISOString().slice(0, 10), p = { ordem: f.ordem, analista: f.analista, grupo: f.grupo };
+  const f = NOTIF_F, hoje = new Date(), iso = d => d.toISOString().slice(0, 10), p = { ordem: f.ordem, analista: f.analista, grupo: f.grupo, protocolo: f.protocolo, norma: f.norma };
   if (f.periodo === "12m") { const d = new Date(hoje); d.setFullYear(d.getFullYear() - 1); p.de = iso(d); }
   else if (/^\d{4}$/.test(f.periodo)) { p.de = f.periodo + "-01-01"; p.ate = f.periodo + "-12-31"; }
   return p;
@@ -2598,6 +2598,10 @@ async function pintarNotif(forcar) {
     sel("ordem", "Análise", [["", "Todas as CIAs"], ["1", "Só a 1ª análise"], ["re", "Só reanálises"]]),
     sel("analista", "Analista", [["", "Setor inteiro"]].concat((r.analistas || []).map(a => [a, a]))),
     sel("grupo", "Ocupação", [["", "Todas"]].concat((r.grupos || []).map(([g, d]) => [g, g + " — " + d]))),
+    sel("protocolo", "Normas da época (pelo protocolo)", [["", "Todas as épocas"]].concat((r.eras || []).map(e => [e.chave, e.rotulo]))),
+    sel("norma", "Norma citada", [["", "Qualquer (ou nenhuma)"]].concat(
+      (f.norma && !(r.normas_citadas || []).some(n => n.norma === f.norma) ? [{ norma: f.norma, n: 0 }] : []).concat(r.normas_citadas || [])
+        .map(n => [n.norma, n.norma + (n.n ? " (" + nBR(n.n) + ")" : "")]))),
     el("span", { class: "peq" }, r.total.de ? "CIAs de " + dataSol(r.total.de, false) + " a " + dataSol(r.total.ate, false) : ""));
   if (!r.total.cias) return caixa.replaceChildren(form, el("p", { class: "vazio" }, "Nenhuma CIA com esses filtros."));
   const cifra = (v, t) => el("div", { class: "cifra" }, el("b", {}, v), el("small", {}, t));
@@ -2645,6 +2649,7 @@ async function pintarNotif(forcar) {
       el("div", { class: "graf-colunas" }, (() => { const mx = Math.max(1, ...r.por_ano.map(a => a.media)); return r.por_ano.map(a =>
         el("div", { class: "graf-coluna", title: a.ano + ": " + nBR(a.cias) + " CIAs, " + nBR(a.n) + " notificações, " + nBR(a.media, 1) + " por CIA" },
           el("div", { class: "valor-col", style: "height:" + Math.max(2, a.media / mx * 100) + "%" }, el("span", {}, nBR(a.media, 1))), el("small", {}, a.ano))); })())) : null,
+    el("p", { class: "peq" }, "\"Normas da época\" usa a data de protocolo para a 1ª análise (RT 01/2024, 4.3.3): \"Normas de hoje\" deixa só processos que já caem em todas as normas vigentes. \"Norma citada\" conta só as notificações cujo texto cita a norma."),
     el("p", { class: "peq" }, "Contagem automática do texto das CIAs (sem IA). O assunto do \"Outros\" sai de palavras-chave: " + nBR(r.total.sem_tema) + " notificações ficaram sem assunto e aparecem como \"Texto livre\"."));
   pintarMed();
 }

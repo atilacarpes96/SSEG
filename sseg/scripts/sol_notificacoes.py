@@ -170,8 +170,35 @@ def classificar(bloco, titulo, texto, pronto):
     return medida, (proprio or [t for t, m in ts] or [SEM_TEMA])[0]
 
 
+# norma citada no texto da notificação: "RT 11", "Resolução Técnica nº 14", "NBR 13.714", "IN 066", "IT 22", "RT SOL"
+_NORMA = re.compile(r"\b(RT|IN|IT|NBR|Instru[çc][ãa]o Normativa|Resolu[çc][ãa]o T[ée]cnica)\s*(?:CBMRS\s*)?(?:n[º°.o]*\s*)?"
+                    r"(\d{1,2}\.\d{3}|\d{1,5})(?!\.\d)", re.I)
+_RTSOL = re.compile(r"\bRT\s*-?\s*SOL\b|\bRTSOL\b|RT de Implanta", re.I)
+
+
+def normas(texto):
+    out = set()
+    for m in _NORMA.finditer(texto or ""):
+        sig, num = m.group(1).upper(), int(m.group(2).replace(".", ""))
+        sig = {"RES": "RT", "INS": "IN"}.get(sig[:3], sig)
+        if sig == "NBR" and num < 1000 or sig != "NBR" and num > 200:
+            continue
+        out.add("NBR %d" % num if sig == "NBR" else "IN %03d" % num if sig == "IN" else "%s %02d" % (sig, num))
+    if _RTSOL.search(texto or ""):
+        out.add("RT SOL")
+    return tuple(sorted(out))
+
+
+# marcos normativos (sseg/normas/00-indice-normativo.md): a norma que vale é a da data de protocolo para a 1ª análise
+# (RT 01/2024, 4.3.3). Filtrar "protocolo desde" deixa só os processos que já caem nas normas de hoje.
+ERAS = [("2025-11-05", "Normas de hoje (protocolo desde 05/11/2025: RT 31/2025 e IN 067/2025 em vigor)"),
+        ("2025-09-30", "Desde a IN 066/2025 (protocolo desde 30/09/2025)"),
+        ("2025-07-01", "Desde as IT do CBPMESP edição 2025 (protocolo desde 01/07/2025)"),
+        ("2025-01-01", "Sob a RT 01/2024 (protocolo desde 01/01/2025)"),
+        ("-2024-12-31", "Sob a RT 01/2022 (protocolo até 31/12/2024)")]
+
 _CACHE = {}
-VERSAO = 1  # subir quando mudar partir/classificar/TEMAS: o cache antigo é refeito
+VERSAO = 3  # subir quando mudar partir/classificar/TEMAS: o cache antigo é refeito
 
 
 def _notificacoes(con):
@@ -193,20 +220,27 @@ def _notificacoes(con):
         except (OSError, EOFError, pickle.PickleError, AttributeError, ValueError):
             pass
     proc = {r[0]: r[1:] for r in con.execute(
-        "SELECT id, grupo_ocupacao, grupo_ocupacao_descricao, divisao FROM processos")}
+        "SELECT id, grupo_ocupacao, grupo_ocupacao_descricao, divisao, substr(data_criacao, 1, 10) FROM processos")}
+    # protocolo para a 1ª análise = o 1º envio: número do licenciamento gerado ou encaminhamento para análise técnica ou
+    # de inviabilidade, o que vier antes (sem nenhum, a criação do licenciamento)
+    protocolo = {r[0]: r[1] for r in con.execute(
+        "SELECT id_licenciamento, substr(min(data_hora), 1, 10) FROM marcos WHERE descricao IN ("
+        "'Número do licenciamento gerado', 'Encaminhamento para análise técnica', "
+        "'Encaminhamento para análise de Inviabilidade Técnica') GROUP BY 1")}
     cias, lista = [], []
     ordem = collections.Counter()
     for _id, lic, data, analista, texto in con.execute(
             "SELECT id_arquivo, id_licenciamento, data_conclusao, analista, texto FROM cias "
             "WHERE texto IS NOT NULL ORDER BY data_conclusao"):
         ordem[lic] += 1
-        g, gd, d = proc.get(lic, (None, None, None))
+        g, gd, d, criado = proc.get(lic, (None, None, None, None))
         ci = len(cias)
         cias.append({"lic": lic, "data": (data or "")[:10], "analista": analista or "", "ordem": ordem[lic],
+                     "protocolo": protocolo.get(lic) or criado or "",
                      "grupo": g or "?", "grupo_desc": gd or "", "divisao": d or "", "n": 0})
         for b, t, x, pronto in partir(texto):
             medida, item = classificar(b, t, x, pronto)
-            lista.append((ci, b, medida, item, x if len(x) <= 320 else "", pronto))
+            lista.append((ci, b, medida, item, x if len(x) <= 320 else "", pronto, normas(x)))
             cias[ci]["n"] += 1
     _CACHE.update(chave=chave, lista=lista, cias=cias, v=VERSAO)
     if chave and arq:
@@ -225,24 +259,34 @@ def _exemplos(textos, k=3):
 
 
 def consulta(con, p=None):
+    """p: de, ate (data da CIA), analista, ordem ("1" | "re"), grupo, protocolo (uma chave de ERAS: "AAAA-MM-DD" = protocolo
+    desde a data; "-AAAA-MM-DD" = até a data) e norma (só as notificações que citam essa norma, como em normas_citadas)."""
     p = p or {}
     lista, cias = _notificacoes(con)
     de, ate = p.get("de") or "", p.get("ate") or ""
     analista, ordem, grupo = p.get("analista") or "", p.get("ordem") or "", p.get("grupo") or ""
+    prot, norma = p.get("protocolo") or "", p.get("norma") or ""
 
     def vale(c):
+        if prot and not c["protocolo"]:
+            return False
         return ((not de or c["data"] >= de) and (not ate or c["data"] <= ate) and (not analista or c["analista"] == analista)
                 and (not grupo or c["grupo"] == grupo)
+                and (not prot or (c["protocolo"] <= prot[1:] if prot.startswith("-") else c["protocolo"] >= prot))
                 and (ordem != "1" or c["ordem"] == 1) and (ordem != "re" or c["ordem"] > 1))
     ok = [vale(c) for c in cias]
-    sel_cias = [c for c, v in zip(cias, ok) if v]
-    n_cias = len(sel_cias)
+    citadas = collections.Counter()
     por_med = collections.defaultdict(lambda: {"n": 0, "cias": set(), "itens": collections.defaultdict(lambda: {"n": 0, "cias": set(), "pronto": False, "tx": []})})
-    por_bloco, top = collections.Counter(), collections.Counter()
+    por_bloco, top, gm = collections.Counter(), collections.Counter(), collections.defaultdict(collections.Counter)
+    n_por_cia = collections.Counter()
     sem_tema = 0
-    for ci, b, medida, item, x, pronto in lista:
+    for ci, b, medida, item, x, pronto, nr in lista:
         if not ok[ci]:
             continue
+        citadas.update(nr)
+        if norma and norma not in nr:
+            continue
+        n_por_cia[ci] += 1
         por_bloco[BLOCOS[b]] += 1
         m = por_med[medida]
         m["n"] += 1
@@ -254,7 +298,11 @@ def consulta(con, p=None):
         if len(it["tx"]) < 60:
             it["tx"].append(x)
         top[(medida, item)] += 1
+        gm[cias[ci]["grupo"]][medida] += 1
         sem_tema += item == SEM_TEMA
+    # com norma escolhida, as CIAs são as que citam a norma; sem ela, todas as que passaram nos filtros
+    sel = sorted(n_por_cia) if norma else [ci for ci, v in enumerate(ok) if v]
+    n_cias = len(sel)
     pct = lambda k: round(100.0 * k / n_cias, 1) if n_cias else 0
     medidas = []
     for medida, m in sorted(por_med.items(), key=lambda kv: -kv[1]["n"]):
@@ -265,24 +313,21 @@ def consulta(con, p=None):
                         "outros_itens": max(0, len(itens) - 25)})
     grupos = collections.defaultdict(lambda: {"cias": 0, "n": 0, "desc": ""})
     anos = collections.defaultdict(lambda: {"cias": 0, "n": 0})
-    for c in sel_cias:
+    for ci in sel:
+        c = cias[ci]
         g = grupos[c["grupo"]]
         g["cias"] += 1
-        g["n"] += c["n"]
+        g["n"] += n_por_cia[ci]
         g["desc"] = g["desc"] or c["grupo_desc"]
         a = anos[c["data"][:4]]
         a["cias"] += 1
-        a["n"] += c["n"]
-    # medida mais notificada em cada grupo de ocupação (o que cuidar em cada tipo de prédio)
-    gm = collections.defaultdict(collections.Counter)
-    for ci, b, medida, item, x, pronto in lista:
-        if ok[ci]:
-            gm[cias[ci]["grupo"]][medida] += 1
-    total_n = sum(c["n"] for c in sel_cias)
+        a["n"] += n_por_cia[ci]
+    total_n = sum(n_por_cia.values())
+    datas = [cias[ci]["data"] for ci in sel]
     return {
-        "total": {"cias": n_cias, "notificacoes": total_n, "processos": len({c["lic"] for c in sel_cias}),
+        "total": {"cias": n_cias, "notificacoes": total_n, "processos": len({cias[ci]["lic"] for ci in sel}),
                   "media": round(total_n / n_cias, 1) if n_cias else 0, "sem_tema": sem_tema,
-                  "de": min((c["data"] for c in sel_cias), default=None), "ate": max((c["data"] for c in sel_cias), default=None)},
+                  "de": min(datas, default=None), "ate": max(datas, default=None)},
         "por_bloco": [{"chave": k, "n": v} for k, v in por_bloco.most_common()],
         "medidas": medidas,
         "top_itens": [{"medida": m, "item": i, "n": n} for (m, i), n in top.most_common(20) if i != SEM_TEMA][:15],
@@ -290,6 +335,8 @@ def consulta(con, p=None):
                        "medidas": [{"medida": m, "n": n} for m, n in gm[g].most_common(3)]}
                       for g, v in sorted(grupos.items(), key=lambda kv: -kv[1]["cias"])],
         "por_ano": [{"ano": a, "cias": v["cias"], "n": v["n"], "media": round(v["n"] / v["cias"], 1)} for a, v in sorted(anos.items())],
+        "normas_citadas": [{"norma": k, "n": v} for k, v in citadas.most_common(40) if v >= 3],
+        "eras": [{"chave": k, "rotulo": r} for k, r in ERAS],
         "analistas": [a for a, _ in collections.Counter(c["analista"] for c in cias if c["analista"]).most_common()],
         "grupos": sorted({(c["grupo"], c["grupo_desc"]) for c in cias if c["grupo"] != "?"}),
     }

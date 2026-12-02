@@ -1334,7 +1334,10 @@ def main():
                      ("Saída de emergência", "Dimensionamento das portas das saídas de emergência em desacordo"),
                      ("Saída de emergência", "Barra antipânico/tipo de porta"), ("Saída de emergência", "Largura/dimensionamento das saídas"),
                      ("Envolvidos e documentos", "ART/RRT, laudos e documentos"), ("Saída de emergência", "Distância máxima a percorrer")]
-             and _q["total"]["cias"] == 1 and _q["total"]["processos"] == 1,
+             and _q["total"]["cias"] == 1 and _q["total"]["processos"] == 1
+             and sn.normas("conforme item 5.7 da RTCBMRS nº 11, a NBR 13.714, a IN 66 e o item 6.3 da RT SOL")
+             == ("IN 066", "NBR 13714", "RT 11", "RT SOL")
+             and sol_consulta.consultar("notificacoes", {"protocolo": "2099-01-01"}, db)["total"]["cias"] == 0,
              f"{_cl} {_q['total']}")
     # 22. palpite da IA local (2.9.0): só o que é do script, sem Ollama. O rótulo nunca passa de "fraco" fora do tipo
     # texto, conflito e contraprova que falha viram inconclusivo, e sem IA no PC o item fica na fila (nunca "não sei").
