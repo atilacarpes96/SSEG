@@ -4,6 +4,12 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.18.2
+
+- **Notificações: a contagem agora bate com a planilha de distribuição.** No topo aparecem as análises concluídas (CIA + CA, como os "analisados" da planilha), separadas em 1ª análise e reanálises, e quantas foram aprovadas e quantas reprovadas. Antes só apareciam as CIAs, que são só as reprovadas.
+- "Só a 1ª análise" passa a seguir a ordem das análises no processo (antes seguia a ordem das CIAs).
+- Lista de analistas com o nome sempre em maiúsculas, quem analisou no último ano primeiro.
+
 ## 2.18.1
 
 - **Notificações: filtro pelas normas da época.** "Normas da época (pelo protocolo)" separa os processos pela data em que foram protocolados para a 1ª análise, que é o que decide a norma aplicável. "Normas de hoje" deixa só os processos que já caem em todas as normas vigentes (protocolo desde 05/11/2025). Há também "Sob a RT 01/2024" (desde 01/01/2025), "Sob a RT 01/2022" (até 31/12/2024) e os marcos das IT 2025 e da IN 066.

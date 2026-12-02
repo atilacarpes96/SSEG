@@ -2591,11 +2591,11 @@ async function pintarNotif(forcar) {
   const r = NOTIF, f = NOTIF_F;
   const mudar = (k, v) => { f[k] = v; try { localStorage.setItem("sseg-notif-f", JSON.stringify(f)); } catch (e) {} pintarNotif(); };
   const sel = (k, rot, ops) => el("label", {}, rot, el("select", { on: { change: e => mudar(k, e.target.value) } },
-    ops.map(([v, t]) => el("option", { value: v, selected: f[k] === v }, t))));
+    ops.map(([v, t]) => el("option", { value: v, selected: (f[k] || "").toUpperCase() === v.toUpperCase() }, t))));
   const anos = []; for (let a = new Date().getFullYear(); a >= 2021; a--) anos.push([String(a), String(a)]);
   const form = el("div", { class: "notif-form" },
     sel("periodo", "Período", [["12m", "Últimos 12 meses"], ["", "Tudo (desde 2020)"]].concat(anos)),
-    sel("ordem", "Análise", [["", "Todas as CIAs"], ["1", "Só a 1ª análise"], ["re", "Só reanálises"]]),
+    sel("ordem", "Análise", [["", "1ª análise e reanálises"], ["1", "Só a 1ª análise"], ["re", "Só reanálises"]]),
     sel("analista", "Analista", [["", "Setor inteiro"]].concat((r.analistas || []).map(a => [a, a]))),
     sel("grupo", "Ocupação", [["", "Todas"]].concat((r.grupos || []).map(([g, d]) => [g, g + " — " + d]))),
     sel("protocolo", "Normas da época (pelo protocolo)", [["", "Todas as épocas"]].concat((r.eras || []).map(e => [e.chave, e.rotulo]))),
@@ -2627,10 +2627,15 @@ async function pintarNotif(forcar) {
       on: { click: () => { NOTIF_MED = m.medida; pintarMed(); detalhe.scrollIntoView({ block: "nearest" }); } } },
       el("span", { class: "rot" }, m.medida), el("span", { class: "trilho" }, el("span", { class: "valor-barra", style: "width:" + (m.pct_cias / maxM * 80) + "%" }),
         el("span", { class: "n" }, pct1(m.pct_cias) + " · " + nBR(m.n))))));
-  const grupos = r.por_grupo.filter(g => g.grupo !== "?");
+  const grupos = r.por_grupo.filter(g => g.grupo !== "?"), t = r.total;
   caixa.replaceChildren(form,
-    el("div", { class: "cifras" }, cifra(nBR(r.total.cias), "CIAs"), cifra(nBR(r.total.notificacoes), "notificações"),
-      cifra(nBR(r.total.media, 1), "notificações por CIA, em média"), cifra(nBR(r.total.processos), "processos")),
+    el("div", { class: "cifras" },
+      cifra(nBR(t.analises), "análises concluídas (" + nBR(t.primeiras) + " 1ª · " + nBR(t.reanalises) + " reanálises)"),
+      cifra(nBR(t.aprovadas), "aprovadas (CA)" + (t.analises ? " · " + pct1(100 * t.aprovadas / t.analises) : "")),
+      cifra(nBR(t.reprovadas), "reprovadas (CIA)" + (t.analises ? " · " + pct1(100 * t.reprovadas / t.analises) : "")),
+      f.norma ? cifra(nBR(t.cias), "CIAs que citam " + f.norma) : null,
+      cifra(nBR(t.notificacoes), "notificações · " + nBR(t.media, 1) + " por CIA"),
+      cifra(nBR(t.processos), "processos com CIA")),
     el("div", { class: "notif-grade" },
       el("section", { class: "cartao" }, el("h3", {}, "Medidas mais notificadas (% das CIAs · nº de notificações)"), barrasMed),
       el("section", { class: "cartao" }, detalhe)),
@@ -2649,6 +2654,7 @@ async function pintarNotif(forcar) {
       el("div", { class: "graf-colunas" }, (() => { const mx = Math.max(1, ...r.por_ano.map(a => a.media)); return r.por_ano.map(a =>
         el("div", { class: "graf-coluna", title: a.ano + ": " + nBR(a.cias) + " CIAs, " + nBR(a.n) + " notificações, " + nBR(a.media, 1) + " por CIA" },
           el("div", { class: "valor-col", style: "height:" + Math.max(2, a.media / mx * 100) + "%" }, el("span", {}, nBR(a.media, 1))), el("small", {}, a.ano))); })())) : null,
+    el("p", { class: "peq" }, "Análises concluídas = CIA + CA no SOL, como os \"analisados\" da planilha de distribuição (a planilha anda à mão e pode ficar alguns dias atrás). As notificações saem só das CIAs; a análise aprovada não tem notificação."),
     el("p", { class: "peq" }, "\"Normas da época\" usa a data de protocolo para a 1ª análise (RT 01/2024, 4.3.3): \"Normas de hoje\" deixa só processos que já caem em todas as normas vigentes. \"Norma citada\" conta só as notificações cujo texto cita a norma."),
     el("p", { class: "peq" }, "Contagem automática do texto das CIAs (sem IA). O assunto do \"Outros\" sai de palavras-chave: " + nBR(r.total.sem_tema) + " notificações ficaram sem assunto e aparecem como \"Texto livre\"."));
   pintarMed();

@@ -198,7 +198,7 @@ ERAS = [("2025-11-05", "Normas de hoje (protocolo desde 05/11/2025: RT 31/2025 e
         ("-2024-12-31", "Sob a RT 01/2022 (protocolo até 31/12/2024)")]
 
 _CACHE = {}
-VERSAO = 3  # subir quando mudar partir/classificar/TEMAS: o cache antigo é refeito
+VERSAO = 4  # subir quando mudar partir/classificar/TEMAS: o cache antigo é refeito
 
 
 def _notificacoes(con):
@@ -206,7 +206,7 @@ def _notificacoes(con):
     chave = con.execute("SELECT valor FROM sol_meta WHERE chave = 'gerado_em'").fetchone()
     chave = chave[0] if chave else None
     if chave and _CACHE.get("chave") == chave:
-        return _CACHE["lista"], _CACHE["cias"]
+        return _CACHE["lista"], _CACHE["cias"], _CACHE["analises"]
     # cada chamada da porta é um processo novo: a leitura das 10 mil CIAs (~15 s) fica num arquivo ao lado do banco
     banco = (con.execute("PRAGMA database_list").fetchone() or (0, 0, ""))[2]
     arq = os.path.join(os.path.dirname(banco), "notificacoes.cache") if banco else None
@@ -216,7 +216,7 @@ def _notificacoes(con):
                 d = pickle.load(fh)
             if d.get("chave") == chave and d.get("v") == VERSAO:
                 _CACHE.update(d)
-                return d["lista"], d["cias"]
+                return d["lista"], d["cias"], d["analises"]
         except (OSError, EOFError, pickle.PickleError, AttributeError, ValueError):
             pass
     proc = {r[0]: r[1:] for r in con.execute(
@@ -227,6 +227,17 @@ def _notificacoes(con):
         "SELECT id_licenciamento, substr(min(data_hora), 1, 10) FROM marcos WHERE descricao IN ("
         "'Número do licenciamento gerado', 'Encaminhamento para análise técnica', "
         "'Encaminhamento para análise de Inviabilidade Técnica') GROUP BY 1")}
+    # todas as análises técnicas concluídas (CIA = reprovada, CA = aprovada), na ordem: é o que a planilha de distribuição
+    # conta como "analisados", e a posição de cada uma no processo separa a 1ª análise das reanálises
+    analises, posicao, seq = [], {}, collections.Counter()
+    for lic, dh, desc, resp in con.execute(
+            "SELECT id_licenciamento, data_hora, descricao, responsavel FROM marcos WHERE descricao IN "
+            "('Conclusão de análise técnica - CIA', 'Conclusão de análise técnica - CA') ORDER BY id_licenciamento, data_hora"):
+        seq[lic] += 1
+        posicao[(lic, dh)] = seq[lic]
+        g, gd, d, criado = proc.get(lic, (None, None, None, None))
+        analises.append({"lic": lic, "data": dh[:10], "analista": (resp or "").strip().upper(), "ordem": seq[lic],
+                         "ca": desc.endswith("- CA"), "protocolo": protocolo.get(lic) or criado or "", "grupo": g or "?"})
     cias, lista = [], []
     ordem = collections.Counter()
     for _id, lic, data, analista, texto in con.execute(
@@ -235,14 +246,15 @@ def _notificacoes(con):
         ordem[lic] += 1
         g, gd, d, criado = proc.get(lic, (None, None, None, None))
         ci = len(cias)
-        cias.append({"lic": lic, "data": (data or "")[:10], "analista": analista or "", "ordem": ordem[lic],
+        cias.append({"lic": lic, "data": (data or "")[:10], "analista": (analista or "").strip().upper(),
+                     "ordem": posicao.get((lic, data), ordem[lic]),
                      "protocolo": protocolo.get(lic) or criado or "",
                      "grupo": g or "?", "grupo_desc": gd or "", "divisao": d or "", "n": 0})
         for b, t, x, pronto in partir(texto):
             medida, item = classificar(b, t, x, pronto)
             lista.append((ci, b, medida, item, x if len(x) <= 320 else "", pronto, normas(x)))
             cias[ci]["n"] += 1
-    _CACHE.update(chave=chave, lista=lista, cias=cias, v=VERSAO)
+    _CACHE.update(chave=chave, lista=lista, cias=cias, analises=analises, v=VERSAO)
     if chave and arq:
         try:
             with open(arq + ".novo", "wb") as fh:
@@ -250,7 +262,19 @@ def _notificacoes(con):
             os.replace(arq + ".novo", arq)
         except OSError:
             pass
-    return lista, cias
+    return lista, cias, analises
+
+
+def _analistas(cias):
+    """Quem analisou nos últimos 12 meses da base primeiro (ordem alfabética), depois os antigos."""
+    ultima = {}
+    for c in cias:
+        if c["analista"] and c["data"] > ultima.get(c["analista"], ""):
+            ultima[c["analista"]] = c["data"]
+    fim = max(ultima.values(), default="")
+    corte = "%04d%s" % (int(fim[:4]) - 1, fim[4:]) if fim else ""
+    sem_acento = lambda a: unicodedata.normalize("NFD", a).encode("ascii", "ignore").decode()
+    return sorted(ultima, key=lambda a: (ultima[a] < corte, sem_acento(a)))
 
 
 def _exemplos(textos, k=3):
@@ -262,9 +286,9 @@ def consulta(con, p=None):
     """p: de, ate (data da CIA), analista, ordem ("1" | "re"), grupo, protocolo (uma chave de ERAS: "AAAA-MM-DD" = protocolo
     desde a data; "-AAAA-MM-DD" = até a data) e norma (só as notificações que citam essa norma, como em normas_citadas)."""
     p = p or {}
-    lista, cias = _notificacoes(con)
+    lista, cias, analises = _notificacoes(con)
     de, ate = p.get("de") or "", p.get("ate") or ""
-    analista, ordem, grupo = p.get("analista") or "", p.get("ordem") or "", p.get("grupo") or ""
+    analista, ordem, grupo = (p.get("analista") or "").strip().upper(), p.get("ordem") or "", p.get("grupo") or ""
     prot, norma = p.get("protocolo") or "", p.get("norma") or ""
 
     def vale(c):
@@ -275,6 +299,9 @@ def consulta(con, p=None):
                 and (not prot or (c["protocolo"] <= prot[1:] if prot.startswith("-") else c["protocolo"] >= prot))
                 and (ordem != "1" or c["ordem"] == 1) and (ordem != "re" or c["ordem"] > 1))
     ok = [vale(c) for c in cias]
+    an = [a for a in analises if vale(a)]
+    an_ca = sum(a["ca"] for a in an)
+    an_1 = sum(a["ordem"] == 1 for a in an)
     citadas = collections.Counter()
     por_med = collections.defaultdict(lambda: {"n": 0, "cias": set(), "itens": collections.defaultdict(lambda: {"n": 0, "cias": set(), "pronto": False, "tx": []})})
     por_bloco, top, gm = collections.Counter(), collections.Counter(), collections.defaultdict(collections.Counter)
@@ -327,7 +354,10 @@ def consulta(con, p=None):
     return {
         "total": {"cias": n_cias, "notificacoes": total_n, "processos": len({cias[ci]["lic"] for ci in sel}),
                   "media": round(total_n / n_cias, 1) if n_cias else 0, "sem_tema": sem_tema,
-                  "de": min(datas, default=None), "ate": max(datas, default=None)},
+                  "de": min(datas, default=None), "ate": max(datas, default=None),
+                  # análises concluídas com os mesmos filtros (menos a norma): batem com os "analisados" da planilha
+                  "analises": len(an), "aprovadas": an_ca, "reprovadas": len(an) - an_ca,
+                  "primeiras": an_1, "reanalises": len(an) - an_1},
         "por_bloco": [{"chave": k, "n": v} for k, v in por_bloco.most_common()],
         "medidas": medidas,
         "top_itens": [{"medida": m, "item": i, "n": n} for (m, i), n in top.most_common(20) if i != SEM_TEMA][:15],
@@ -337,6 +367,6 @@ def consulta(con, p=None):
         "por_ano": [{"ano": a, "cias": v["cias"], "n": v["n"], "media": round(v["n"] / v["cias"], 1)} for a, v in sorted(anos.items())],
         "normas_citadas": [{"norma": k, "n": v} for k, v in citadas.most_common(40) if v >= 3],
         "eras": [{"chave": k, "rotulo": r} for k, r in ERAS],
-        "analistas": [a for a, _ in collections.Counter(c["analista"] for c in cias if c["analista"]).most_common()],
+        "analistas": _analistas(cias),
         "grupos": sorted({(c["grupo"], c["grupo_desc"]) for c in cias if c["grupo"] != "?"}),
     }
