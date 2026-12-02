@@ -112,6 +112,27 @@ def main():
     b = instalar.bloco_bashrc(instalar.bloco_bashrc("alias ll='ls -l'\n", [r"C:\P\bin"]), [r"D:\Novo"])
     caso("instalar: bloco do .bashrc", b.count(instalar.INICIO_BLOCO) == 1 and "/d/Novo:$PATH" in b
          and "/c/P" not in b and b.startswith("alias ll"), b)
+    # 9c. correção pelo Claude do analista (correcao.py / porta correcao / correcoes.py, 02/12/2026)
+    import correcao, correcoes, porta as _porta
+    d_ok = "diff --git a/sseg/app/api.py b/sseg/app/api.py\n--- a/sseg/app/api.py\n+++ b/sseg/app/api.py\n@@ -1 +1 @@\n-a\n+b\n"
+    d_mau = "diff --git a/sseg/processos/A00012345AA001/x.json b/sseg/processos/A00012345AA001/x.json\n+x\n"
+    caso("correcao: pacote com dado de processo é barrado",
+         not correcao.conferir_pacote(d_ok) and correcao.conferir_pacote(d_mau)
+         and correcao.arquivos_do_diff(d_ok) == ["sseg/app/api.py"])
+    caso("correcoes: nome e versão da build do analista",
+         correcoes.slug("Sgt Magalhães") == "magalhaes" and correcoes.versao_ramo("2.18.3", "patrick", 2) == "2.18.3-patrick.2")
+    with tempfile.TemporaryDirectory() as d:
+        ac = os.path.join(d, "acesso.json")
+        json.dump({"admin": "Sd Carpes", "analistas": {"Sd Teste": {"chave": "k", "desde": "x"}}}, open(ac, "w"))
+        mk = lambda quem: _porta.Porta(quem, raiz=d, acesso=ac, chaves=os.path.join(d, "ak"), relatos=os.path.join(d, "r"),  # noqa: E731
+                                       quadro=os.path.join(d, "q"), correcoes=os.path.join(d, "c"))
+        r1 = mk("Sd Teste").correcao({"id": "20261202-150000", "titulo": "t", "patch": d_ok})
+        r2 = mk("Sd Teste").correcao({"id": "20261202-150001", "titulo": "t", "patch": d_mau})
+        r3 = mk("Sd Teste").correcao({"id": "20261202-150002", "titulo": "t2", "patch": d_ok})
+        est = {c["id"]: c["estado"] for c in mk("Sd Teste").correcoes()["correcoes"]}
+    caso("porta: guarda a correção, recusa dado de processo, a nova substitui a pendente",
+         r1.get("ok") and not r2.get("ok") and r3.get("ok")
+         and est == {"20261202-150000": "substituida", "20261202-150002": "enviada"}, est)
     # 9b. instalador sem o SSEG.exe (configurar_pc.py, 02/12/2026): nome da escala, pasta padrão e .zip das skills
     import configurar_pc
     with tempfile.TemporaryDirectory() as d:

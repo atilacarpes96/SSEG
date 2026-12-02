@@ -46,9 +46,18 @@ def negar(motivo):
 
 def inicio(_):
     antes = git("rev-parse", "HEAD")[1]
+    # correções mandadas ao servidor (sseg/scripts/correcao.py, 02/12/2026): saem antes do pull e voltam as não conferidas
+    corr = os.path.join(RAIZ, "sseg", "scripts", "correcao.py")
+    tem_corr = os.path.isdir(os.path.join(RAIZ, "sseg", "processos", ".correcoes")) and os.path.exists(corr)
+    if tem_corr:
+        subprocess.run([sys.executable, corr, "antes-do-pull"], cwd=RAIZ, capture_output=True, timeout=60)
     git("pull", "--ff-only", "-q", timeout=30)
-    depois = git("rev-parse", "HEAD")[1]
     linhas = []
+    if tem_corr:
+        p = subprocess.run([sys.executable, corr, "depois-do-pull"], cwd=RAIZ, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=60)
+        linhas += [l for l in p.stdout.splitlines() if l.strip()]
+    depois = git("rev-parse", "HEAD")[1]
     if antes and depois and antes != depois:
         log = git("log", "--format=%h %an: %s", f"{antes}..{depois}")[1].splitlines()
         linhas.append(f"git pull trouxe {len(log)} commit(s): " + "; ".join(log[:5]))

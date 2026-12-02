@@ -4,6 +4,10 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.18.4
+
+- **Correção feita pelo seu Claude chega primeiro para você.** Quando o Claude do seu PC corrige um erro do programa e manda a correção ao servidor, em alguns minutos sai um SSEG.exe só seu com ela: o programa oferece "Atualizar o programa" como sempre. Depois de conferida no servidor, a correção entra na versão de todos e o seu programa volta para a versão geral na próxima atualização.
+
 ## 2.18.3
 
 - **Lançar no SOL funciona mesmo sem ter clicado em Atualizar antes.** Quem ainda não tinha a caixa do SOL lida no PC recebia "Não sei o id da análise deste processo no SOL". Agora o programa lê a caixa sozinho, na aba do SOL em que você entrou, e segue com o lançamento. Se o processo não estiver na sua caixa do SOL, ele avisa, porque o SOL só deixa lançar na análise distribuída para você.

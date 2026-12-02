@@ -12,6 +12,8 @@ desfaz o trabalho do analista.
 import json
 import os
 import subprocess
+import shutil
+import sys
 
 SEM_JANELA = 0x08000000 if os.name == "nt" else 0
 
@@ -122,6 +124,35 @@ def sugerir_mensagem(clone, itens, barrados):
     return "Atualiza " + "; ".join(resumo) + "\n\n" + "\n".join(corpo)
 
 
+def _correcoes(clone, fase, python=None):
+    """(02/12/2026) Correções que o Claude deste analista mandou ao servidor (sseg/scripts/correcao.py) ficam no clone
+    sem commit. Antes do pull saem (a versão do servidor vale); depois voltam as que ainda não foram conferidas."""
+    if not os.path.isdir(os.path.join(clone, "sseg", "processos", ".correcoes")):
+        return
+    py = python or shutil.which("python3") or shutil.which("python") or sys.executable
+    try:
+        subprocess.run([py, os.path.join(clone, "sseg", "scripts", "correcao.py"), fase], cwd=clone, capture_output=True,
+                       timeout=120, creationflags=SEM_JANELA, env={**os.environ, "PYTHONUTF8": "1"})
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def arquivos_de_correcao(clone):
+    """Arquivos das correções enviadas e ainda não conferidas: nunca vão num commit deste PC."""
+    pasta = os.path.join(clone, "sseg", "processos", ".correcoes")
+    out = set()
+    for n in os.listdir(pasta) if os.path.isdir(pasta) else []:
+        if n.endswith(".json"):
+            try:
+                with open(os.path.join(pasta, n), encoding="utf-8") as fh:
+                    d = json.load(fh)
+            except (OSError, ValueError):
+                continue
+            if d.get("estado") == "enviada":
+                out.update(d.get("arquivos") or [])
+    return sorted(out)
+
+
 def sincronizar(clone, mensagem, python, nome="", email=""):
     """Executa. Devolve as linhas para o quadro; levanta RuntimeError com a explicação se parar."""
     out = []
@@ -129,7 +160,9 @@ def sincronizar(clone, mensagem, python, nome="", email=""):
         _git(clone, "config", "user.name", nome)
     if email:
         _git(clone, "config", "user.email", email)
+    _correcoes(clone, "antes-do-pull", python)
     rc, txt = _git(clone, "pull", "--ff-only", "origin", "main", timeout=300)
+    _correcoes(clone, "depois-do-pull", python)
     if rc:
         raise RuntimeError("Parei antes do commit: o git pull não saiu, nada foi alterado.\n" + txt[-500:] +
                            "\nSe for arquivo seu em conflito com o que chegou do GitHub, abra o Claude Code na "
@@ -141,10 +174,10 @@ def sincronizar(clone, mensagem, python, nome="", email=""):
             raise RuntimeError("Escreva a mensagem do commit (o que mudou, em uma linha).")
         _git(clone, "add", "-A")
         # o que as travas barrariam fica fora do commit, mas continua na pasta
-        barrados = conferir_barrados(clone, python)
+        barrados = sorted(set(conferir_barrados(clone, python)) | set(arquivos_de_correcao(clone)))
         if barrados:
             _git(clone, "reset", "-q", "--", *barrados)
-            out.append("• ficaram fora do commit (dado de processo): " + ", ".join(barrados))
+            out.append("• ficaram fora do commit (dado de processo ou correção mandada ao servidor): " + ", ".join(barrados))
         rc, txt = _git(clone, "diff", "--cached", "--quiet")
         if rc == 0:
             out.append("• nada a commitar além do que ficou fora")
@@ -190,7 +223,9 @@ def trazer(clone):
     _, atras = _git(clone, "rev-list", "--count", "HEAD..origin/main")
     if not int(atras or 0):
         return []
+    _correcoes(clone, "antes-do-pull")
     rc, txt = _git(clone, "pull", "--ff-only", "origin", "main", timeout=300)
+    _correcoes(clone, "depois-do-pull")
     if rc:
         raise RuntimeError("o git pull não saiu: " + txt[-300:])
     return ["✓ GitHub trazido para o PC (%s atualização(ões))" % atras]

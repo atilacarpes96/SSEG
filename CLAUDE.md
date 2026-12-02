@@ -112,6 +112,22 @@ No Windows (instalado no PC do quartel em 03/10/2026):
 - `setx PYTHONUTF8 1`: sem isso o verificador lê a saída UTF-8 do `pdftotext` como cp1252 e quebra.
 - Teste: converter um PDF de `normas/pdf/` com `normas_converter.py` e comparar com `normas/base/`.
 
+## Erro do SSEG no PC do analista: corrigir e mandar ao servidor
+
+Desde 02/12/2026, o Claude de **cada analista** pode corrigir erro do SSEG (programa, scripts, doc) no
+próprio clone e mandar a correção ao servidor, **sem commit nem push**:
+
+1. Achar a causa e corrigir no clone; rodar `python3 sseg/scripts/testar.py` até passar.
+2. `python3 sseg/scripts/correcao.py enviar --titulo "<o que corrige>" --porque "<o erro e a causa>"`.
+   O script recusa pacote com `sseg/processos/`, código A000... no nome, PDF ou imagem.
+3. Correção em `sseg/scripts/` já vale na hora no PC. Em `sseg/app/`, sai em minutos um SSEG.exe só
+   daquele analista (o programa oferece "Atualizar o programa").
+4. O servidor confere e, aceita, ela entra no main para todos. `correcao.py status` mostra o estado.
+   O `git pull` do hook e do SSEG.exe tira e repõe sozinho as correções ainda não conferidas.
+
+Mudança de regra, de doutrina ou de comportamento (não erro) não vai por aqui: pedir ao Átila.
+No servidor: `correcoes.py fila`, `aplicar <analista> <id>`, `marcar <analista> <id> aceita|recusada`.
+
 ## Dados de processo nunca vão para o GitHub
 
 - Registros de processo e dados de cliente — `sseg/processos/`, CIA, JSON do SOL, plantas,

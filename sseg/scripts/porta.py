@@ -72,6 +72,7 @@ ACESSO = os.path.expanduser("~/sseg-acesso/analistas.json")
 CHAVES = os.path.expanduser("~/.ssh/authorized_keys")
 ESCALA = os.path.expanduser("~/sseg-escala/escala.json")
 RELATOS = os.path.expanduser("~/sseg-relatos")
+CORRECOES = os.path.expanduser("~/sseg-correcoes")  # correções mandadas pelo Claude do analista (correcao.py)
 QUADRO = os.path.expanduser("~/sseg-quadro")
 ADMIN_PADRAO = "Sd Carpes"
 SO_SERVIDOR = ("distribuicao.json", "ct.json", "recurso.json")  # o PC recebe, mas nunca sobe
@@ -99,6 +100,14 @@ def ler_acesso(caminho=None):
     d.setdefault("admin", ADMIN_PADRAO)
     d.setdefault("analistas", {})
     return d
+
+
+def _ler_json_seguro(arq):
+    try:
+        with open(arq, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {}
 
 
 def _gravar_json(caminho, d):
@@ -182,10 +191,11 @@ def _cod(chave):
 # ------------------------------------------------------------------------------- ações
 
 class Porta:
-    def __init__(self, analista=None, raiz=None, acesso=ACESSO, chaves=CHAVES, escala=ESCALA, relatos=RELATOS, quadro=QUADRO):
+    def __init__(self, analista=None, raiz=None, acesso=ACESSO, chaves=CHAVES, escala=ESCALA, relatos=RELATOS, quadro=QUADRO, correcoes=CORRECOES):
         self.raiz, self.quadro_raiz = raiz or sc.RAIZ_SERVIDOR, quadro
         self.arq_acesso, self.arq_chaves, self.arq_escala, self.relatos = acesso, chaves, escala, relatos
         self.acesso = ler_acesso(acesso)
+        self.correcoes_raiz = correcoes
         self.admin = analista is None
         self.analista = self.acesso["admin"] if self.admin else analista
         if not self.admin and norm(analista) not in {norm(n) for n in self.acesso["analistas"]}:
@@ -296,6 +306,51 @@ class Porta:
         except Exception:  # noqa: BLE001 — o relato já está guardado; o cartão é aviso
             pass
         return {"ok": True, "arquivo": nome}
+
+    def correcao(self, d):
+        """(02/12/2026) Correção feita pelo Claude do analista no PC dele (sseg/scripts/correcao.py): guarda em
+        ~/sseg-correcoes/<analista>/<id>.json e põe um cartão no quadro do Programa. O ramo e o .exe só dele saem
+        do correcoes.py (cron); entrar no main é depois da conferência."""
+        import correcao as cr
+        ident = str(d.get("id") or "")
+        if not re.fullmatch(r"\d{8}-\d{6}", ident):
+            raise SystemExit("id de correção inválido")
+        patch = d.get("patch") or ""
+        motivos = cr.conferir_pacote(patch)
+        if motivos:
+            return {"ok": False, "erro": "; ".join(motivos)}
+        pasta = os.path.join(self.correcoes_raiz, norm(self.analista).replace(" ", "_"))
+        os.makedirs(pasta, exist_ok=True)
+        meta = {k: str(d.get(k) or "")[:2000] for k in ("id", "titulo", "porque", "testes", "base")}
+        meta.update(analista=self.analista, arquivos=cr.arquivos_do_diff(patch), estado="enviada",
+                    recebida=datetime.datetime.now().isoformat(timespec="seconds"), patch=patch)
+        for n in os.listdir(pasta):  # a nova contém as anteriores ainda pendentes (diff contra o GitHub)
+            a = os.path.join(pasta, n)
+            v = _ler_json_seguro(a)
+            if v.get("estado") == "enviada":
+                v["estado"] = "substituida"
+                _gravar_json(a, v)
+        _gravar_json(os.path.join(pasta, ident + ".json"), meta)
+        try:
+            qd.adicionar(self.programa_raiz, ("Correção de %s: %s" % (self.analista, meta["titulo"]))[:200],
+                         origem="correcao.py — ~/sseg-correcoes/%s/%s.json" % (os.path.basename(pasta), ident), autor=self.analista)
+        except Exception:  # noqa: BLE001 — a correção já está guardada; o cartão é aviso
+            pass
+        return {"ok": True, "id": ident}
+
+    def correcoes(self):
+        """Estado das correções deste analista (sem o patch)."""
+        base = self.correcoes_raiz
+        pastas = [os.path.join(base, n) for n in (os.listdir(base) if os.path.isdir(base) else [])]
+        if not self.admin:
+            pastas = [p for p in pastas if os.path.basename(p) == norm(self.analista).replace(" ", "_")]
+        out = []
+        for p in pastas:
+            for n in sorted(os.listdir(p)):
+                if n.endswith(".json"):
+                    v = _ler_json_seguro(os.path.join(p, n))
+                    out.append({k: v.get(k, "") for k in ("id", "analista", "titulo", "estado", "nota", "build")})
+        return {"correcoes": out}
 
     def relatos_lista(self):
         """Os relatos deste analista (admin: todos), do mais novo ao mais velho. Na pasta ~/sseg-relatos/<nome>/,
@@ -570,6 +625,10 @@ def executar(porta, args, entrada, script):
         r = porta.escala()
     elif acao == "relato" and resto:
         r = porta.relato(resto[0], entrada())
+    elif acao == "correcao":
+        r = porta.correcao(json.loads(entrada() or b"{}"))
+    elif acao == "correcoes":
+        r = porta.correcoes()
     elif acao == "relatos":
         r = porta.relatos_lista()
     elif acao == "sol":

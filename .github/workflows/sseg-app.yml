@@ -5,7 +5,8 @@ name: SSEG app (Windows)
 
 on:
   push:
-    branches: [main, "sseg-2.*"]  # sseg-2.0: prévia (prerelease), nunca oferecida como atualização
+    branches: [main, "sseg-2.*", "analista/**"]  # sseg-2.0: prévia (prerelease), nunca oferecida como atualização;
+    # analista/<nome>/<n>: build só daquele analista (correcoes.py), oferecida só ao programa dele
     paths: ["sseg/app/**", ".github/workflows/sseg-app.yml"]
   workflow_dispatch:
 
@@ -16,6 +17,7 @@ jobs:
   # Instala de verdade num Windows limpo do GitHub (sem Poppler e sem Claude Code) e confere o
   # resultado como um PC novo veria. Não bloqueia o .exe: o resultado é lido nos passos.
   instalacao:
+    if: ${{ !startsWith(github.ref_name, 'analista/') }}  # a build do analista não muda o instalador
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -108,8 +110,8 @@ jobs:
           printf '\n---\nBaixe o SSEG.exe abaixo. Na primeira vez o Windows pode avisar "Windows protegeu o computador" (programa sem assinatura) — Mais informações > Executar assim mesmo.\n' >> dist/notas.md
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: app-v${{ env.V }}${{ github.ref_name != 'main' && '-previa' || '' }}
-          name: SSEG ${{ env.V }}${{ github.ref_name != 'main' && ' (prévia)' || '' }}
+          tag_name: app-v${{ env.V }}${{ (github.ref_name != 'main' && !startsWith(github.ref_name, 'analista/')) && '-previa' || '' }}
+          name: SSEG ${{ env.V }}${{ github.ref_name != 'main' && (startsWith(github.ref_name, 'analista/') && ' (build do analista)' || ' (prévia)') || '' }}
           prerelease: ${{ github.ref_name != 'main' }}
           body_path: dist/notas.md
           files: |

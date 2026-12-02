@@ -47,7 +47,7 @@ import git_sinc
 import instalar
 import relato
 
-VERSAO = "2.18.3"
+VERSAO = "2.18.4"
 REPO = "atilacarpes96/SSEG"
 REPO_URL = "https://github.com/%s.git" % REPO
 VERSAO_URL = "https://raw.githubusercontent.com/%s/main/sseg/app/VERSION" % REPO
@@ -145,17 +145,57 @@ def _versao(t):
     return tuple(int(x) for x in re.findall(r"\d+", t)[:3])
 
 
+def _versao_completa(t):
+    """"2.18.3" → (2,18,3,0); build do analista "2.18.3-patrick.2" → (2,18,3,2): a do analista vem depois da geral da
+    mesma base e antes da geral seguinte (2.18.4), que já traz a correção conferida."""
+    m = re.match(r"(\d+)\.(\d+)\.(\d+)(?:-[a-z0-9-]+\.(\d+))?$", t or "")
+    return tuple(int(x or 0) for x in m.groups()) if m else _versao(t) + (0,)
+
+
+def _slug_analista():
+    """Último nome do analista da configuração, como o correcoes.py do servidor nomeia o ramo ("Sd Patrick" → patrick)."""
+    import unicodedata
+    nome = (ler_config().get("analista") or "").strip()
+    s = unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode().lower().split()
+    return re.sub(r"[^a-z0-9]+", "-", s[-1]).strip("-") if s else ""
+
+
+_EXE_ESCOLHIDO = {}
+
+
 def versao_nova_do_programa():
-    """Versão do último SSEG.exe PUBLICADO (releases/latest), se for maior que a deste programa; None se não.
-    Não lê o VERSION do main: ele muda no commit, uns 10 min antes de o build publicar o .exe, e aí o
-    programa baixava o anterior e pedia de novo (13/10/2026)."""
+    """Versão do último SSEG.exe PUBLICADO, se for maior que a deste programa; None se não. A geral é a
+    releases/latest. Não lê o VERSION do main: ele muda no commit, uns 10 min antes de o build publicar o .exe, e aí o
+    programa baixava o anterior e pedia de novo (13/10/2026). (02/12/2026) Também a build só deste analista
+    (correção do Claude dele, ainda não conferida: tag app-v<versão>-<nome>.<n>), pela API das releases."""
+    cands = []
     try:
         with urllib.request.urlopen("https://github.com/%s/releases/latest" % REPO, timeout=10) as r:
             final = r.geturl()  # .../releases/tag/app-v2.1.9
+        m = re.search(r"/tag/app-v(\d+\.\d+\.\d+)$", final)
+        if m:
+            cands.append((m.group(1), EXE_URL))
     except Exception:
+        pass
+    nome = _slug_analista()
+    if nome:
+        try:
+            req = urllib.request.Request("https://api.github.com/repos/%s/releases?per_page=40" % REPO,
+                                         headers={"Accept": "application/vnd.github+json", "User-Agent": "SSEG"})
+            with urllib.request.urlopen(req, timeout=10) as r:
+                for rel in json.loads(r.read().decode("utf-8")):
+                    m = re.fullmatch(r"app-v(\d+\.\d+\.\d+-%s\.\d+)" % re.escape(nome), rel.get("tag_name") or "")
+                    exe = next((a.get("browser_download_url") for a in rel.get("assets") or [] if a.get("name") == "SSEG.exe"), None)
+                    if m and exe and not rel.get("draft"):
+                        cands.append((m.group(1), exe))
+        except Exception:
+            pass
+    novas = [c for c in cands if _versao_completa(c[0]) > _versao_completa(VERSAO)]
+    if not novas:
         return None
-    m = re.search(r"/tag/app-v(\d+\.\d+\.\d+)$", final)
-    return m.group(1) if m and _versao(m.group(1)) > _versao(VERSAO) else None
+    v, url = max(novas, key=lambda c: _versao_completa(c[0]))
+    _EXE_ESCOLHIDO["url"] = url
+    return v
 
 
 EXE_URL = "https://github.com/%s/releases/latest/download/SSEG.exe" % REPO
@@ -169,7 +209,7 @@ def atualizar_programa():
     exe = sys.executable
     novo = exe + ".novo"
     try:
-        with urllib.request.urlopen(EXE_URL, timeout=120) as r, open(novo, "wb") as fh:
+        with urllib.request.urlopen(_EXE_ESCOLHIDO.get("url") or EXE_URL, timeout=120) as r, open(novo, "wb") as fh:
             shutil.copyfileobj(r, fh)
     except PermissionError:
         raise RuntimeError("Sem permissão para gravar em %s. Mova o SSEG.exe para uma pasta sua "

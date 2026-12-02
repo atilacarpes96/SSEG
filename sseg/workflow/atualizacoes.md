@@ -12,6 +12,17 @@ próprio Claude, dentro do projeto SSEG (Cowork ou Claude Code), e o Claude faz 
 Formato, que o `scripts/painel.py` lê: título `## DD/MM/AAAA — assunto`, o texto do que mudou
 e o subtítulo `### Prompt para atualizar` seguido de um bloco de código com o prompt.
 
+## 02/12/2026 — Correção feita pelo Claude do analista (SSEG.exe 2.18.4)
+
+- **O que mudou:** o Claude de cada analista pode corrigir erro do SSEG no próprio PC e mandar ao servidor com `python3 sseg/scripts/correcao.py enviar --titulo "..." --porque "..."` (sem commit nem push). Correção de script vale na hora; correção do programa gera em minutos um SSEG.exe só daquele analista. Depois de conferida no servidor, entra na versão de todos. O `git pull` tira e repõe sozinho as correções ainda não conferidas.
+- **Onde:** `CLAUDE.md` (seção nova), `sseg/scripts/correcao.py`, `correcoes.py`, `porta.py`, `sseg/app/` (chega com o SSEG.exe 2.18.4). Sem skill nem campo Instruções.
+
+### Prompt para atualizar
+
+```text
+Atualize o meu lado do SSEG para a versão de 02/12/2026 (correção pelo Claude do analista). Confira se o clone está em dia com o GitHub (no Claude Code, rode git pull) e leia a seção "Erro do SSEG no PC do analista" do CLAUDE.md. Se eu usar o SSEG.exe, confira se está na 2.18.4 ou mais nova. Me diga em uma linha se ficou em dia.
+```
+
 ## 01/12/2026 — Um botão só: ▶ Começar reanálise (SSEG.exe 2.17.0 a 2.17.5)
 
 - **O que mudou:** os passos numerados viraram um botão só, **▶ Começar reanálise** (ou **Começar análise**). Ele refaz a pré-análise se o SOL mudou, lê as camadas, mostra o quadro azul e manda ao chat numa linha compacta. O Claude responde só com o quadro amarelo e a linha "Próximo passo". Rodada nova: as notificações e as perguntas amarelas da CIA anterior saem da tela (ficam guardadas no `analise.json`); as perguntas sem resposta voltam ao Claude. O quadro azul passou a mostrar as cores dadas pelo Claude sem recorte de planta. Respostas do chat mais curtas; a notificação ao RT continua completa. A 1ª análise também chega pronta (pranchas, camadas e pontos de atenção). A IA local passou a usar o Bonsai 2.5 (8 min contra 65 do gemma nos mesmos processos).
