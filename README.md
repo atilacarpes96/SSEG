@@ -51,6 +51,16 @@ Regra também em `CLAUDE.md`, para o Claude de quem clonar.
 
 ## Levantar o projeto em outra máquina
 
+**PC de analista (Windows), com o Claude Code e sem o SSEG.exe:** baixar e dar dois cliques no
+`instalar-sseg.bat`, ou rodar no PowerShell
+`irm https://raw.githubusercontent.com/atilacarpes96/SSEG/main/instalar-sseg.ps1 | iex`. Ele instala
+Git, Python, Poppler, Node.js e Claude Code e clona em `%USERPROFILE%\SSEG`. Depois
+`sseg/scripts/configurar_pc.py` cuida do resto: pasta "print ppci", login do Claude, Chrome DevTools MCP,
+.zip das skills, chave e pedido de acesso ao servidor e um atalho na Área de Trabalho. No fim, um ✓/✗ por
+passo. Pode rodar de novo. A liberação no servidor é do administrador, e a senha do SOL nunca passa por ali.
+
+Passo a passo à mão (ou outro sistema):
+
 1. **Clonar** este repositório.
 2. **Criar um Projeto no Claude** e subir `sseg/` como base de conhecimento — ou apontar a
    *synced source* do projeto para este repo.

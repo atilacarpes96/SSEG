@@ -13,7 +13,7 @@ Cada teste confere um comportamento que já quebrou ou que sustenta uma trava:
 - o painel_pedidos.py casa um trecho quebrado em várias linhas;
 - o hook do banco barra a alteração de um modelo validado.
 """
-import base64, json, os, py_compile, subprocess, sys, tempfile, glob, time
+import base64, json, os, py_compile, subprocess, sys, tempfile, glob, time, zipfile
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.normpath(os.path.join(AQUI, "..", ".."))
@@ -112,6 +112,17 @@ def main():
     b = instalar.bloco_bashrc(instalar.bloco_bashrc("alias ll='ls -l'\n", [r"C:\P\bin"]), [r"D:\Novo"])
     caso("instalar: bloco do .bashrc", b.count(instalar.INICIO_BLOCO) == 1 and "/d/Novo:$PATH" in b
          and "/c/P" not in b and b.startswith("alias ll"), b)
+    # 9b. instalador sem o SSEG.exe (configurar_pc.py, 02/12/2026): nome da escala, pasta padrão e .zip das skills
+    import configurar_pc
+    with tempfile.TemporaryDirectory() as d:
+        configurar_pc.ZIPS, configurar_pc.PERGUNTAR = d, False
+        configurar_pc.passo_skills()
+        nomes = zipfile.ZipFile(os.path.join(d, "ppci-notificacao-cia.zip")).namelist()
+    configurar_pc.resultado.clear()
+    caso("configurar_pc: nome, pasta e zip das skills",
+         configurar_pc.nome_ok("Sd Patrick") and not configurar_pc.nome_ok("Patrick")
+         and configurar_pc.pasta_padrao("Sd Patrick", "X").endswith(os.path.join("Patrick", "print ppci"))
+         and nomes == ["ppci-notificacao-cia/SKILL.md"], nomes)
     # 10. pre-commit do git (item 2 do plano do programa): barra em QUALQUER commit, num repo temporário
     if os.path.exists(hook) and not os.environ.get("SSEG_DENTRO_DO_GANCHO"):
         with tempfile.TemporaryDirectory() as d:
