@@ -129,12 +129,12 @@ def _n_analise(tipo):
     return int(m.group(1)) if m else 0
 
 
-def _saiu_da_caixa(e, pasta):
+def _saiu_da_caixa(e, pasta, eu=""):
     """2.5.1: o processo estava na caixa e o servidor viu que saiu (CA ou CIA lançados no SOL): sol-caixa.json ganha
     saiu_em e os Marcos dão o resultado. A planilha, quando atualizar, manda por cima (ela já traz o concluído)."""
     if e["estado"] not in ("caixa", "sem", "concluido"):  # "sem": redistribuído a mim fora da planilha (2.7.11)
         return e
-    saiu = _ler(os.path.join(pasta, "sol-caixa.json")).get("saiu_em")
+    saiu = _caixa_minha(_ler(os.path.join(pasta, "sol-caixa.json")), eu).get("saiu_em")
     if not saiu:
         return e
     if e["estado"] == "concluido":
@@ -171,6 +171,14 @@ def _e_meu(dist, eu):
     Vale o analista da planilha (distribuicao.json); sem planilha, ou sem o nome deste PC, conta como meu."""
     dono = dist.get("analista") or ""
     return not dono or not eu or _ultima_palavra(dono) == _ultima_palavra(eu)
+
+
+def _caixa_minha(sc, eu):
+    """(2.18.6, 02/12/2026) sol-caixa.json com "leitor" de outro analista: a leitura foi a caixa DELE, no PC dele, e subiu
+    pelo sincronizar. Para a minha lista vale como se não houvesse leitura (fica só a identificação: razão, área...)."""
+    if sc.get("leitor") and eu and _ultima_palavra(sc["leitor"]) != _ultima_palavra(eu):
+        return {k: v for k, v in sc.items() if k not in ("lido_em", "saiu_em")}
+    return sc
 
 
 def _dist_minha(dist, eu, sc, ultima_leitura):
@@ -650,8 +658,9 @@ class Api:
             nomes = [n for n in os.listdir(raiz) if CODIGO.match(n) and os.path.isdir(os.path.join(raiz, n))]
         except OSError:
             return out
-        caixa_sol = {n: _ler(os.path.join(raiz, n, "sol-caixa.json")) for n in nomes}
         eu = self._cfg().get("analista") or ""
+        # 2.18.6: leitura da caixa feita no PC de outro analista (leitor, carimbado pela porta) não é a minha caixa
+        caixa_sol = {n: _caixa_minha(_ler(os.path.join(raiz, n, "sol-caixa.json")), eu) for n in nomes}
         ultima = self._ultima_caixa = max([s.get("lido_em") or "" for s in caixa_sol.values()] + [""])
         for n in nomes:
             p = os.path.join(raiz, n)
@@ -659,7 +668,7 @@ class Api:
             quando = max([os.path.getmtime(a) for a in arqs] + [os.path.getmtime(p)])
             reg = os.path.join(p, "analise.json")
             dist, meu = _dist_minha(_ler(os.path.join(p, "distribuicao.json")), eu, caixa_sol[n], ultima)
-            e = _saiu_da_caixa(estado_caixa(dist, _ler(reg), self._cfg().get("prazo_caixa", 10)), p)
+            e = _saiu_da_caixa(estado_caixa(dist, _ler(reg), self._cfg().get("prazo_caixa", 10)), p, eu)
             mr = _ler(os.path.join(p, "marcos-resumo.json"))
             if not e.get("tipo"):  # 2.7.8: fora da planilha (processo de outro analista na minha caixa), o nº vem dos Marcos
                 n_an = mr.get("analise")
@@ -986,11 +995,11 @@ class Api:
         if not os.path.isdir(pasta):
             raise RuntimeError("Não há pasta %s na pasta dos processos." % codigo)
         d = processo.montar(self._clone(), pasta)
-        sc_ = _ler(os.path.join(pasta, "sol-caixa.json"))
-        dist, _ = _dist_minha(_ler(os.path.join(pasta, "distribuicao.json")), self._cfg().get("analista") or "", sc_,
-                              getattr(self, "_ultima_caixa", ""))
-        d["caixa"] = _na_caixa_do_sol(_saiu_da_caixa(estado_caixa(dist, d["analise"], self._cfg().get("prazo_caixa", 10)), pasta),
-                                      _ler(os.path.join(pasta, "sol-caixa.json")), getattr(self, "_ultima_caixa", ""))
+        eu = self._cfg().get("analista") or ""
+        sc_ = _caixa_minha(_ler(os.path.join(pasta, "sol-caixa.json")), eu)
+        dist, _ = _dist_minha(_ler(os.path.join(pasta, "distribuicao.json")), eu, sc_, getattr(self, "_ultima_caixa", ""))
+        d["caixa"] = _na_caixa_do_sol(_saiu_da_caixa(estado_caixa(dist, d["analise"], self._cfg().get("prazo_caixa", 10)), pasta, eu),
+                                      sc_, getattr(self, "_ultima_caixa", ""))
         # cabeçalho enxuto (2.3.13): código, razão social, medidas; CT e recurso só quando existem
         d["razao"] = identificacao(pasta, os.listdir(pasta), dist)["razao"]
         d["cts"] = _ler(os.path.join(pasta, "ct.json")).get("itens") or []

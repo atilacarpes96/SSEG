@@ -4,6 +4,12 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.18.6
+
+- **A caixa de um analista não aparece mais no Início do outro.** Quando um analista atualizava a caixa no PC dele, os processos dele apareciam como "Na caixa do SOL" na lista do administrador. Agora cada leitura da caixa leva o nome de quem leu, e cada um vê só a própria caixa.
+- **Para quem não é o administrador, saem o chip "SOL" do topo e o cartão "Login do SOL".** Os dois mostravam a sessão do SOL do servidor, que é a do administrador. Você entra no SOL no seu Chrome, como sempre.
+- **O botão "Conferir" da Instalação não fica mais travado** com o erro "Cannot set properties of null".
+
 ## 2.18.5
 
 - **Concluir processo funciona para todos os analistas.** Quem não é o administrador recebia "só o administrador do servidor" ao concluir. Agora o programa guarda o memorial e baixa a CIA (ou confere o CA) na aba do SOL em que você entrou, no seu Chrome, e sobe tudo ao servidor, igual à leitura da caixa.

@@ -1103,8 +1103,8 @@ footer { color: var(--suave); }
           <div class="linha-bts" style="margin-top:8px"><button class="bt p" id="b-srv-liberar">Liberar acesso</button></div>
         </div>
       </div>
-      <h2>Login do SOL</h2>
-      <div class="cartao">
+      <h2 class="so-admin" hidden>Login do SOL</h2>
+      <div class="cartao so-admin" hidden>
         <p class="sub" style="margin:0 0 10px">Matrícula e senha do SOL, gravadas uma vez: neste PC (cofre do Windows) e no servidor, para ele entrar sozinho quando a sessão cair.
           A senha só passa por este campo e pelo SSH; não vai para o chat, o Git nem o log.</p>
         <p id="sol-estado" class="sub" style="margin:0 0 8px">…</p>
@@ -1577,7 +1577,8 @@ async function iniciarInstalacao() {
     }
   } catch (e) {} finally { INST_ROD = ""; carregarInstalacao(); estadoProgramas(); }
 }
-$("#b-inst-conf").onclick = async ev => { ev.currentTarget.disabled = true; try { await carregarInstalacao(); estadoProgramas(); estadoPastas(); } finally { ev.currentTarget.disabled = false; } };
+// 2.18.6: o botão guardado antes do await (depois dele ev.currentTarget é null: "Cannot set properties of null", relato do Sd Patrick)
+$("#b-inst-conf").onclick = async ev => { const b = ev.currentTarget; b.disabled = true; try { await carregarInstalacao(); estadoProgramas(); estadoPastas(); } finally { b.disabled = false; } };
 
 // ---- servidor com vários analistas (2.2.0)
 function pintarAcesso(r) {
@@ -1588,6 +1589,8 @@ function pintarAcesso(r) {
     : "Este PC ainda não tem acesso ao servidor.";
   $("#b-srv-pedir").textContent = r.chave ? "Ver o código de acesso" : "Pedir acesso";
   $("#srv-admin").hidden = !(q && q.papel === "admin");
+  // 2.18.6: o login do SOL do servidor é do administrador; analista entra no SOL no próprio Chrome
+  document.querySelectorAll(".so-admin").forEach(x => x.hidden = !(q && q.papel === "admin"));
   $("#b-srv-pedir").hidden = !!(q && q.papel === "admin");  // o admin entra com a chave dele
   if (q && q.papel === "admin") carregarAnalistas();
 }
@@ -1778,6 +1781,9 @@ let SOL_SRV = null;
 async function estadoSol() {
   const c = $("#e-sol");
   if (!(await api("estado_servidor")).configurado) { c.hidden = true; return; }
+  // 2.18.6: a sessão do SOL do servidor é a do administrador; para os outros analistas o chip só confundia ("SOL: caído")
+  const q = (await api("servidor_acesso", [false])).quem;
+  if (q && q.papel !== "admin") { c.hidden = true; return; }
   c.hidden = false;
   try {
     const s = SOL_SRV = await window.pywebview.api.servidor_sol();

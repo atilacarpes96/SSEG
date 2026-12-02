@@ -269,7 +269,23 @@ class Porta:
         feitas = sc.desempacotar(dados, destino)
         if novos:
             _gravar_json(os.path.join(self.raiz, ".responsaveis.json"), resp)
+        if not self.admin:
+            self._marcar_leitor(feitas)
         return feitas
+
+    def _marcar_leitor(self, feitas):
+        """(02/12/2026) sol-caixa.json lido no PC de outro analista leva o nome dele em "leitor": a lista do Início de cada
+        um só conta como "na minha caixa" a leitura feita por ele (sem leitor = a do servidor, do administrador).
+        Sem isso, a caixa do Sd Patrick aparecia no Início do Átila."""
+        for k in feitas:
+            if k.split("/")[-1] != "sol-caixa.json":
+                continue
+            arq = os.path.join(self.raiz, *k.split("/"))
+            d = _ler_json_seguro(arq)
+            if d and d.get("leitor") != self.analista:
+                t = os.path.getmtime(arq)
+                _gravar_json(arq, dict(d, leitor=self.analista))
+                os.utime(arq, (t, t))
 
     def entregar(self, chaves):
         resp = _ler_resp(self.raiz)

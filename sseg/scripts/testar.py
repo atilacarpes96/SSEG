@@ -467,6 +467,22 @@ def main():
     # 11b3. processo que saiu da caixa do SOL (2.5.1): desce da lista com o resultado dos Marcos
     sys.path.insert(0, os.path.join(AQUI, "..", "app"))
     import api as _api
+    # 2.18.6: a caixa lida no PC de outro analista (leitor) não entra na minha lista
+    _sc = {"lido_em": "2026-12-02", "razao_social": "X", "leitor": "Sd Patrick"}
+    caso("caixa de outro analista não conta como minha",
+         "lido_em" not in _api._caixa_minha(_sc, "Sd Carpes") and _api._caixa_minha(_sc, "Sd Patrick") == _sc
+         and _api._caixa_minha({"lido_em": "x"}, "Sd Carpes") == {"lido_em": "x"})
+    with tempfile.TemporaryDirectory() as d:
+        ac = os.path.join(d, "acesso.json")
+        json.dump({"admin": "Sd Carpes", "analistas": {"Sd Teste": {"chave": "k", "desde": "x"}}}, open(ac, "w"))
+        import porta as _pt
+        _p1 = _pt.Porta("Sd Teste", raiz=d, acesso=ac, chaves=os.path.join(d, "ak"), relatos=os.path.join(d, "r"),
+                       quadro=os.path.join(d, "q"), correcoes=os.path.join(d, "c"))
+        os.makedirs(os.path.join(d, "A00000001AA001"))
+        json.dump({"lido_em": "2026-12-02"}, open(os.path.join(d, "A00000001AA001", "sol-caixa.json"), "w"))
+        _p1._marcar_leitor(["A00000001AA001/sol-caixa.json"])
+        caso("porta carimba o leitor da caixa que sobe do PC",
+             json.load(open(os.path.join(d, "A00000001AA001", "sol-caixa.json"))).get("leitor") == "Sd Teste")
     with tempfile.TemporaryDirectory() as d:
         cod_c = "A00000005AA001"
         os.makedirs(os.path.join(d, cod_c))
