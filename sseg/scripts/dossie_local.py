@@ -31,7 +31,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import palpite_local as pl  # noqa: E402
 
-VERSAO = "dossie-1"
+VERSAO = "dossie-2"   # 2: texto dos despachos no julgamento (01/12/2026)
 FORA = {"fora_da_planta", "remissiva"}   # cadastro, memorial, documento, remissiva: a IA não tem o que ver na prancha
 LADO_MIN = 360.0                         # lado mínimo do trecho, em pt (o do recorte da produção)
 MAX_PAGINAS = 15                         # páginas olhadas por elemento quando nem termo nem palavra acham o lugar
@@ -287,7 +287,7 @@ Exigência (seção {secao}): "{exig}"
 {esperado}
 Fatos levantados pelo programa e histórico do processo:
 {fatos}
-
+{despachos}
 O que foi observado nas pranchas novas, elemento por elemento:
 {obs}
 
@@ -295,7 +295,9 @@ Regras: os trechos são lugares diferentes da planta. Se o elemento aparece em a
 que ele não aparece é outro lugar, não contradição. Falta de planta anterior não impede decidir pelo que está na nova.
 Aviso geral de laudo ou recurso só conta se trata do mesmo assunto desta exigência. O responsável técnico só reenvia
 depois de corrigir (raramente reenvia errado de propósito), então a pergunta é "corrigiu certo e completo?". Se houve
-laudo de inviabilidade ou recurso deferido sobre o assunto, isso pode resolver a exigência. Responda nao_sei se o
+laudo de inviabilidade ou recurso deferido sobre o assunto, isso pode resolver a exigência: se um despacho DEFERIDO
+acima trata exatamente do mesmo elemento e da mesma falta (a mesma porta, o mesmo desnível), a exigência está resolvida
+pelo despacho mesmo que a planta continue igual (cumpriu). Despacho indeferido, ou de outro elemento, não resolve. Responda nao_sei se o
 elemento não foi encontrado ou se o que foi observado não basta para decidir; não chute.
 Confiança alta só quando o observado mostra claramente o que a exigência pede (ou claramente que falta)."""
 E4 = {"type": "object", "properties": {
@@ -307,6 +309,21 @@ E4 = {"type": "object", "properties": {
 def _fatos(it):
     f = [x for x in (it.get("fatos") or []) if x]
     return "\n".join("- " + str(x) for x in f) if f else "(nenhum)"
+
+
+def _despachos(pasta):
+    """Texto dos despachos de inviabilidade/recurso baixados (despachos.py), já sem dado pessoal: o Claude decide por eles."""
+    import glob
+    out = []
+    for f in sorted(glob.glob(os.path.join(glob.escape(pasta), "despacho-*.txt")))[-3:]:
+        try:
+            with open(f, encoding="utf-8") as fh:
+                cab, _, corpo = fh.read().partition("\n")
+            c = json.loads(cab)
+            out.append("Despacho de %s de %s: %s\n%s" % (c.get("tipo", "?"), c.get("data", "?"), (c.get("resultado") or "?").upper(), corpo.strip()[:2500]))
+        except (OSError, ValueError):
+            continue
+    return ("\nDespachos do processo depois da análise anterior (laudo de inviabilidade / recurso):\n" + "\n\n".join(out) + "\n") if out else ""
 
 
 def dossie(pasta, it, exig):
@@ -343,7 +360,8 @@ def dossie(pasta, it, exig):
     otxt = "\n".join("- %s (deve aparecer: %s) em %s: aparece=%s; novo: %s; antes: %s; mudou: %s" % (
         o["elemento"], o["deve_aparecer"], o.get("onde") or "-", o.get("aparece") or "-", o.get("novo") or "",
         o.get("antes") or "-", o.get("mudou") or "-") for o in obs)
-    r4, t4 = chat(P4.format(secao=it.get("secao") or "", exig=exig, esperado=esperado, fatos=_fatos(it), obs=otxt or "(nada)"),
+    r4, t4 = chat(P4.format(secao=it.get("secao") or "", exig=exig, esperado=esperado, fatos=_fatos(it), obs=otxt or "(nada)",
+                            despachos=_despachos(pasta)),
                   esquema=E4, predict=900)
     log.append({"passo": "4", "t": t4})
     v = r4.get("veredito") if r4.get("veredito") in ("cumpriu", "nao_cumpriu", "nao_sei") else "nao_sei"
