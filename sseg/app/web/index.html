@@ -365,6 +365,8 @@ a.norma-link.sem-pdf { text-decoration-color: var(--suave); cursor: help; }
 a.norma-link.aviso-versao { text-decoration-color: #c78a00; text-decoration-style: wavy; }
 /* chat */
 .msg { margin: 8px 0; max-width: 100%; }
+.rodada-ini { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; font-size: 11.5px; color: var(--suave); }
+.rodada-ini::before, .rodada-ini::after { content: ""; flex: 1; border-top: 1px solid currentColor; opacity: .35; }
 .msg.eu.curta { padding: 4px 10px; white-space: normal; }
 .msg.eu.curta summary { cursor: pointer; font-size: 12.5px; font-weight: 600; }
 .msg.eu.curta .envio-todo { white-space: pre-wrap; max-height: 40vh; overflow: auto; margin-top: 6px; font-size: 12px; }
@@ -4042,6 +4044,7 @@ function pintarChecklist() {
         let abertasAntes = "";
         if (reanalise) {
           try { const nr = await api("processo_nova_rodada", [cod]);
+            if (nr && nr.conversa_nova) conversaNova(ctxDe(cod, fluxo, ""), "Reanálise depois da CIA de " + nr.cia);
             if (nr && (nr.exigencias || nr.pendencias)) {
               avisar("✓ Rodada nova: " + [nr.exigencias ? nr.exigencias + " notificação(ões)" : "", nr.pendencias ? nr.pendencias + " pergunta(s) amarela(s)" : ""].filter(Boolean).join(" e ") +
                 " da CIA de " + nr.cia + " saíram da tela (ficam guardadas na pasta do processo).");
@@ -4701,6 +4704,21 @@ async function historico(ctx) {
   try { for (const ev of evs) SSEG.chat(ctx.chave, ev.t === "eu" ? { ...ev, de: "" } : ev); }
   finally { ctx.replay = false; }
 }
+// 2.18.7 (pedido do Átila, 03/12/2026): passar o mouse numa mensagem mostra quando foi enviada/recebida.
+const DIAS_SEM = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+function quando(em) {
+  const d = em ? new Date(em) : new Date();
+  if (isNaN(d)) return "";
+  const p = n => String(n).padStart(2, "0");
+  return DIAS_SEM[d.getDay()] + " " + p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear() + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+function carimbo(no, verbo, em) { const q = quando(em); if (q) no.title = verbo + " " + q; return no; }
+// "Começar reanálise" (2.18.7): a conversa da rodada anterior sai da tela (fica no conversa.jsonl) e uma linha marca o início.
+function conversaNova(ctx, rotulo, em) {
+  if (ctx.rodada === rotulo) return;
+  ctx.rodada = rotulo; ctx.ativ = null;
+  ctx.caixa.replaceChildren(carimbo(el("div", { class: "rodada-ini" }, el("span", {}, "▶ " + rotulo + " · início desta conversa")), "Começou", em));
+}
 function mostrarCtx(slot, ctx) { $(slot).replaceChildren(ctx.caixa, ctx.trab); ctx.caixa.scrollTop = ctx.caixa.scrollHeight; }
 function chatAdd(ctx, no) { const c = ctx.caixa; if (c.querySelector(".vazio")) c.replaceChildren(); c.append(no); c.scrollTop = c.scrollHeight; return no; }
 function trabalhando(ctx, on) {
@@ -4726,7 +4744,7 @@ function msgEu(texto, imgs) {
 }
 async function chatEnviar(ctx, texto, imgs) {
   imgs = imgs || [];
-  chatAdd(ctx, msgEu(texto, imgs));
+  chatAdd(ctx, carimbo(msgEu(texto, imgs), "Enviada"));
   ctx.ativ = null; trabalhando(ctx, true);
   try { await api("chat_enviar", [ctx.chave, texto, CLIENTE, imgs]); } catch (e) { trabalhando(ctx, false); chatAdd(ctx, el("div", { class: "msg aviso" }, "✗ " + (e.message || e))); }
 }
@@ -5005,9 +5023,10 @@ SSEG.chat = (chave, ev) => {
   const doProcesso = chave === PR.codigo && !ctx.replay;
   if (ev.t === "eu") {  // mensagem mandada pela outra tela
     if (ev.de === CLIENTE) return;
-    chatAdd(ctx, msgEu(ev.texto, [...(ev.minis || []).map(m => ({ mini: m })), ...(ev.pdfs || []).map(n => ({ nome: n, pdf: true }))])); ctx.ativ = null; trabalhando(ctx, true);
+    chatAdd(ctx, carimbo(msgEu(ev.texto, [...(ev.minis || []).map(m => ({ mini: m })), ...(ev.pdfs || []).map(n => ({ nome: n, pdf: true }))]), "Enviada", ev.em)); ctx.ativ = null; trabalhando(ctx, true);
   }
-  else if (ev.t === "texto") { ctx.ativ = null; chatAdd(ctx, el("div", { class: "msg claude" }, resposta(ev.texto, ctx))); }
+  else if (ev.t === "texto") { ctx.ativ = null; chatAdd(ctx, carimbo(el("div", { class: "msg claude" }, resposta(ev.texto, ctx)), "Recebida", ev.em)); }
+  else if (ev.t === "rodada") conversaNova(ctx, ev.rotulo, ev.em);
   else if (ev.t === "ferramenta") {
     if (!ctx.ativ) ctx.ativ = chatAdd(ctx, el("div", { class: "ativ" }));
     ctx.ativ.textContent = "↳ " + ev.texto;

@@ -1039,7 +1039,8 @@ class Api:
             return {"n": 0}
         data_br = "%s/%s/%s" % (u["data"][8:10], u["data"][5:7], u["data"][:4])
         r = self._reg().arquivar_rodada(pasta, dia.timestamp(), "rodada da CIA de " + data_br)
-        return dict(r, n=r["exigencias"], cia=data_br)
+        nova = self._marcar_rodada(codigo, "Reanálise depois da CIA de " + data_br)
+        return dict(r, n=r["exigencias"], cia=data_br, conversa_nova=nova)
 
     def processo_perguntas(self, codigo, perguntas):
         """Perguntas de um bloco sseg-perguntas viram pendências (a mesma pergunta não duplica)."""
@@ -1564,6 +1565,8 @@ class Api:
             return None
 
     def _guardar(self, chave, ev):
+        # 2.18.7: a hora vai também no evento da tela (passar o mouse na mensagem mostra quando foi enviada/recebida)
+        ev.setdefault("em", time.strftime("%Y-%m-%dT%H:%M:%S"))
         h = self._hist.setdefault(chave, [])
         h.append(ev)
         del h[:-600]
@@ -1572,7 +1575,6 @@ class Api:
             linha = {k: v for k, v in ev.items() if k != "minis"}
             if ev.get("minis"):
                 linha["prints"] = len(ev["minis"])
-            linha["em"] = time.strftime("%Y-%m-%dT%H:%M:%S")
             try:
                 with open(arq, "a", encoding="utf-8") as fh:
                     fh.write(json.dumps(linha, ensure_ascii=False) + "\n")
@@ -1581,7 +1583,8 @@ class Api:
 
     def chat_historico(self, chave):
         """Eventos desta conversa (a outra tela e a janela reaberta montam o chat a partir deles). Desde 2.8.11, quando o
-        programa acabou de abrir, vêm do conversa.jsonl do processo (os últimos 600)."""
+        programa acabou de abrir, vêm do conversa.jsonl do processo (os últimos 600).
+        2.18.7: só a partir do último marcador de rodada ("Começar reanálise"); o anterior fica no arquivo, fora da tela."""
         if chave not in self._hist:
             arq = self._arq_conversa(chave)
             evs = []
@@ -1589,17 +1592,31 @@ class Api:
                 with open(arq, encoding="utf-8") as fh:
                     for linha in fh.readlines()[-600:]:
                         try:
-                            ev = json.loads(linha)
+                            evs.append(json.loads(linha))
                         except ValueError:
                             continue
-                        ev.pop("em", None)
-                        evs.append(ev)
             except (OSError, TypeError):
                 pass
-            if evs and (evs[-1].get("t") not in ("fim", "erro") or evs[-1].get("esperando")):
+            if evs and (evs[-1].get("t") not in ("fim", "erro", "rodada") or evs[-1].get("esperando")):
                 evs.append({"t": "fim"})  # a conversa parou com o programa fechado: a tela não fica "trabalhando"
             self._hist[chave] = evs
-        return list(self._hist.get(chave, []))
+        h = self._hist.get(chave, [])
+        ini = max((i for i, ev in enumerate(h) if ev.get("t") == "rodada"), default=0)
+        return list(h[ini:])
+
+    def _marcar_rodada(self, chave, rotulo):
+        """2.18.7 (pedido do Átila, 03/12/2026): "Começar reanálise" abre uma conversa nova na tela — a da rodada anterior
+        sai da janela (fica no conversa.jsonl). Clicar de novo na mesma rodada não esconde o que já foi conversado nela."""
+        h = self.chat_historico(chave)
+        if any(ev.get("t") == "rodada" and ev.get("rotulo") == rotulo for ev in h):
+            return False
+        ev = {"t": "rodada", "rotulo": rotulo}
+        self._guardar(chave, ev)
+        try:
+            self._emitir("chat", chave, ev)  # a outra tela (celular) também limpa
+        except Exception:  # noqa: BLE001 — sem janela (teste): só grava
+            pass
+        return True
 
     def _conversa_anterior(self, chave, limite=24000):
         """O que já foi conversado neste processo (conversa.jsonl), em texto, para a conversa nova do Claude continuar

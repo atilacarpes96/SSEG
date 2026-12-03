@@ -4,6 +4,11 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.18.7
+
+- **Reanálise começa numa conversa limpa.** Ao clicar em "▶ Começar reanálise", a conversa da rodada anterior sai da janela e uma linha marca onde começa a desta. Nada se perde: a conversa antiga fica guardada na pasta do processo.
+- **Hora em cada mensagem.** Passe o mouse sobre uma mensagem do chat para ver o dia e a hora em que ela foi enviada ou recebida.
+
 ## 2.18.6
 
 - **A caixa de um analista não aparece mais no Início do outro.** Quando um analista atualizava a caixa no PC dele, os processos dele apareciam como "Na caixa do SOL" na lista do administrador. Agora cada leitura da caixa leva o nome de quem leu, e cada um vê só a própria caixa.

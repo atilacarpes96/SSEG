@@ -534,6 +534,20 @@ def main():
              [e["t"] for e in h] == ["eu", "texto", "fim"] and linhas[0].get("prints") == 1 and "minis" not in linhas[0]
              and all("em" in l for l in linhas) and len(linhas) == 2 and __import__("enviar").selecionar(["conversa.jsonl"])[0] == ["conversa.jsonl"],
              str((h, linhas)))
+        # 2.18.7: "Começar reanálise" marca a rodada — a tela recebe só dali em diante, com a hora em cada evento
+        a3 = _api.Api.__new__(_api.Api)
+        a3._hist, a3._pasta_proc = {}, a1._pasta_proc
+        m1 = a3._marcar_rodada("A1", "Reanálise depois da CIA de 01/12/2026")
+        m2 = a3._marcar_rodada("A1", "Reanálise depois da CIA de 01/12/2026")
+        a3._guardar("A1", {"t": "eu", "texto": "nova rodada"})
+        h3 = a3.chat_historico("A1")
+        a4 = _api.Api.__new__(_api.Api)
+        a4._hist, a4._pasta_proc = {}, a1._pasta_proc
+        h4 = a4.chat_historico("A1")
+        caso("app: reanálise abre conversa nova na tela; a anterior fica no arquivo; hora em cada evento (2.18.7)",
+             m1 and not m2 and [e["t"] for e in h3] == ["rodada", "eu"] and [e["t"] for e in h4] == ["rodada", "eu", "fim"]
+             and all(e.get("em") for e in h3) and "oi" in open(os.path.join(d, "A1", "conversa.jsonl"), encoding="utf-8").read(),
+             str((m1, m2, h3, h4)))
         ant = a2._conversa_anterior("A1")
         a1._guardar("A1", {"t": "texto", "texto": "x" * 3000})
         curto = a2._conversa_anterior("A1", limite=3040)
