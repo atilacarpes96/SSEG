@@ -12,6 +12,17 @@ próprio Claude, dentro do projeto SSEG (Cowork ou Claude Code), e o Claude faz 
 Formato, que o `scripts/painel.py` lê: título `## DD/MM/AAAA — assunto`, o texto do que mudou
 e o subtítulo `### Prompt para atualizar` seguido de um bloco de código com o prompt.
 
+## 03/12/2026 — IT 09/2025 (compartimentação) na base
+
+- **O que mudou:** a IT 09/2025 do CBPMESP entrou na base. É a norma da medida "Compartimentação Horizontal e Vertical" pela RT 01/2024, 4.3.1 + Tabela 2. Entraram o PDF, a conversão verificada e a transcrição comentada em `sseg/normas/it-09-2025-compartimentacao.md`. Lá está o **Anexo B (área máxima de compartimentação por divisão e altura), conferido célula a célula na imagem**. O campo Instruções muda só na contagem de PDFs (25) e na lista de arquivos de duas colunas (entra IT09).
+- **Onde:** `sseg/normas/` (pdf, md, base, doc novo, índice), `scripts/dados/indice_normas.json`, `workflow/pasta-normas-local.md`, `workflow/instrucoes-projeto-espelho.md`. Sem skill.
+
+### Prompt para atualizar
+
+```text
+Atualize o meu lado do SSEG para a versão de 03/12/2026 (IT 09 na base). No Claude Code, rode git pull. Depois copie para o campo "Instruções" do projeto o texto entre os marcadores de sseg/workflow/instrucoes-projeto-espelho.md, substituindo o conteúdo inteiro. Me diga em uma linha se ficou em dia.
+```
+
 ## 02/12/2026 — Correção feita pelo Claude do analista (SSEG.exe 2.18.4)
 
 - **O que mudou:** o Claude de cada analista pode corrigir erro do SSEG no próprio PC e mandar ao servidor com `python3 sseg/scripts/correcao.py enviar --titulo "..." --porque "..."` (sem commit nem push). Correção de script vale na hora; correção do programa gera em minutos um SSEG.exe só daquele analista. Depois de conferida no servidor, entra na versão de todos. O `git pull` tira e repõe sozinho as correções ainda não conferidas.
