@@ -12,6 +12,17 @@ próprio Claude, dentro do projeto SSEG (Cowork ou Claude Code), e o Claude faz 
 Formato, que o `scripts/painel.py` lê: título `## DD/MM/AAAA — assunto`, o texto do que mudou
 e o subtítulo `### Prompt para atualizar` seguido de um bloco de código com o prompt.
 
+## 03/12/2026 — Campo Instruções sem contagem de PDFs
+
+- **O que mudou:** o campo Instruções não cita mais a contagem de PDFs nem a lista de arquivos de duas colunas. A contagem fica em `normas/00-indice-normativo.md` e a lista em `normas/README.md`. Norma nova não muda mais o campo. A skill `ppci-incorporar-norma` deixou de mandar atualizar o campo.
+- **Onde:** `sseg/workflow/instrucoes-projeto-espelho.md`, `sseg/skills/ppci-incorporar-norma/SKILL.md`, `sseg/normas/README.md`.
+
+### Prompt para atualizar
+
+```text
+Atualize o meu lado do SSEG para a versão de 03/12/2026 (campo Instruções sem contagem de PDFs). No Claude Code, rode git pull. Copie para o campo "Instruções" do projeto o texto entre os marcadores de sseg/workflow/instrucoes-projeto-espelho.md, substituindo o conteúdo inteiro. Depois rode a skill sseg-sincronizar-skills para a ppci-incorporar-norma. Me diga em uma linha se ficou em dia.
+```
+
 ## 03/12/2026 — IT 09/2025 (compartimentação) na base
 
 - **O que mudou:** a IT 09/2025 do CBPMESP entrou na base. É a norma da medida "Compartimentação Horizontal e Vertical" pela RT 01/2024, 4.3.1 + Tabela 2. Entraram o PDF, a conversão verificada e a transcrição comentada em `sseg/normas/it-09-2025-compartimentacao.md`. Lá está o **Anexo B (área máxima de compartimentação por divisão e altura), conferido célula a célula na imagem**. O campo Instruções muda só na contagem de PDFs (25) e na lista de arquivos de duas colunas (entra IT09).

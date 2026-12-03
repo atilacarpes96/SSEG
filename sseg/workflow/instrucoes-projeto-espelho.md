@@ -36,6 +36,7 @@ divergência, e divergência já aconteceu.
 | 03/11/2026 | "Onde procurar primeiro": contagem de PDFs 23 em 03/11/2026 (entraram `IT25P4.pdf`, IT 25 Parte 4 do CBPMESP, e `RT15.pdf`) e IT25P4 na lista de duas colunas. "Hierarquia das fontes": entra a IT 25 pelo item 4.5.1 da RT 01/2024 entre as IT do CBPMESP que são norma da medida. Texto inteiro entregue ao usuário para colar no campo |
 | 19/11/2026 | "Onde procurar primeiro": contagem de PDFs 24 em 19/11/2026 (entrou `IT25P2.pdf`, IT 25 Parte 2 do CBPMESP) e IT25P2 na lista de duas colunas. Texto inteiro entregue e colado no campo pelo Átila em 19/11/2026 |
 | 03/12/2026 | "Onde procurar primeiro": contagem de PDFs 25 em 03/12/2026 (entrou `IT09.pdf`, IT 09 do CBPMESP, compartimentação) e IT09 na lista de duas colunas. Texto inteiro a entregar ao Átila para colar no campo |
+| 03/12/2026 | "Onde procurar primeiro": **sai a contagem de PDFs e a lista de arquivos de duas colunas** (passam a viver só em `normas/00-indice-normativo.md` e `normas/README.md`). Pedido do Átila: norma nova não muda mais o campo. Texto inteiro entregue ao Átila para colar no campo |
 
 <!-- ===== INÍCIO DO TEXTO DO CAMPO "INSTRUÇÕES" ===== -->
 
@@ -148,7 +149,7 @@ Processos são identificados por código (`A00049503AA001`). Manter o raciocíni
 
 **`normas/md/` não fundamenta nada.** É índice de busca literal, gerado por extração automática: hierarquia de título sai errada, tabela de exigências desalinha, expoente de nota se solta do X, e a busca só acha a palavra exata — ausência ali não prova ausência na norma. Item lido em `md/` é provisório: conferir no PDF de `normas/pdf/` antes de citar em CIA, e **nunca contar medidas por ali** (trava de erro nº 2).
 
-Os PDFs oficiais estão em `normas/pdf/` dentro do próprio projeto (25 em 03/12/2026; a lista está em `normas/00-indice-normativo.md`) — **não pedir PDF ao usuário sem antes olhar lá**. Ao ler: `pdftotext -layout` em coluna única; `pdftotext` **sem** `-layout` nos arquivos de duas colunas (RTISOL, RT18, o corpo da RT11, da IT37, da RT22, da IT25P2, da IT25P4 e da IT09 e a pág. 3 da RT05P08); e remover o form feed antes de procurar tabela.
+Os PDFs oficiais estão em `normas/pdf/` dentro do próprio projeto (a lista está em `normas/00-indice-normativo.md`) — **não pedir PDF ao usuário sem antes olhar lá**. Ao ler: `pdftotext -layout` em coluna única; `pdftotext` **sem** `-layout` nos arquivos de duas colunas (a lista está em `normas/README.md`); e remover o form feed antes de procurar tabela.
 
 ## Papel da IA
 

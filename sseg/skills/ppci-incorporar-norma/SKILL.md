@@ -52,7 +52,7 @@ python3 anydoc_cli.py <arquivo>.pdf -o <arquivo>.md
 | 6 | `scripts/dados/indice_normas.json` | `_atualizado_em`; contagem de PDFs em `_onde_estao_as_normas`; entrada em `normas` (titulo, vigente_desde, publicada_em, complementa, conferido_em, obs); se for citável no campo 4, apelido em `medida_para_norma` |
 | 7 | doc da norma complementada (ex.: `normas/rt-11-...md`) | seção do item complementado + remissão cruzada |
 | 8 | `normas/fontes-subsidiarias-outros-estados-e-instrucoes.md` | resumo curto, se for IN ou IT |
-| 9 | `sseg/normas/README.md` (só no repo) | contagem de PDFs, se citada |
+| 9 | `sseg/normas/README.md` (só no repo) | contagem de PDFs; lista de arquivos de duas colunas, se for o caso |
 
 Depois de mexer no JSON: `python3 -c "import json; json.load(open(...))"`. Se adicionar apelido em `medida_para_norma`, conferir no `_canon_norma` do `scripts/sseg.py` se a citação por extenso casa, e registrar o que acontece.
 
@@ -74,7 +74,7 @@ Se o clone estiver atrasado, pedir o `git pull` **antes** de gravar nele, para o
 
 ## 6. Fora do alcance da IA: avisar o usuário
 
-- **Instruções do Projeto** citam a contagem de PDFs em `normas/pdf/`. Atualizar na interface do Projeto e no espelho `workflow/instrucoes-projeto-espelho.md`.
+- Norma nova **não muda o campo Instruções do Projeto** (desde 03/12/2026 ele não cita contagem de PDFs nem lista de arquivos). Se a norma for de duas colunas, acrescentar na lista de `sseg/normas/README.md`.
 
 ## 7. Resposta final
 

@@ -20,7 +20,7 @@ Duas que se repetem e derrubam análise:
 
 - **`RTISOL.pdf` não é "isolamento de riscos"** — é a RT de Implantação do SOL. Isolamento de
   riscos é o `RT CBMRS 04`.
-- **Arquivos de duas colunas** (`RTISOL`, `RT18`, o corpo da `RT11`, da `RT22`, da `IT25P2`, da `IT25P4` e da `IT09` e a pág. 3 da `RT05P08`): `pdftotext -layout`
+- **Arquivos de duas colunas** (`RTISOL`, `RT18`, o corpo da `RT11`, da `IT37`, da `RT22`, da `IT25P2`, da `IT25P4` e da `IT09` e a pág. 3 da `RT05P08`): `pdftotext -layout`
   intercala as colunas e embaralha a ordem dos itens. Nesses, `pdftotext` **sem** `-layout`
   para texto; `-layout` só nas tabelas dos anexos. Se a numeração sair fora de ordem, é
   duas colunas.
