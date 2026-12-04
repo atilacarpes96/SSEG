@@ -9,7 +9,8 @@ sources: [cowork]
 > Fato do setup, registrado em **09/09/2026**, depois de o usuário apontar que o pipeline
 > insistia em link/download em vez de usar esta pasta. Atualizado em **11/09/2026** (IN 45),
 > em **15/09/2026** (PDFs versionados no repositório), em **22/09/2026** (IT 37/2025) e em
-> **24/09/2026** (IN 066/2025 e IN 067/2025) e em **30/09/2026** (RT 31/2025).
+> **24/09/2026** (IN 066/2025 e IN 067/2025), em **30/09/2026** (RT 31/2025) e em **04/12/2026**
+> (IN 058/2025 e IN 068/2025).
 
 ## ⭐ Primeira parada: `sseg/normas/pdf/`
 
@@ -97,7 +98,7 @@ falta dele lá, do arquivo que o usuário salvar na pasta ou anexar.
 Validado: staging + `pdftotext` funcionam; `pdftotext`, `pdftoppm`, `pdfinfo` e `qpdf` estão
 instalados no sandbox.
 
-## Inventário conferido — 09/09/2026, atualizado em 11/09/2026, 22/09/2026, 24/09/2026, 30/09/2026, 16/10/2026, 29/10/2026, 03/11/2026 (IT 25 P4 e RT 15), 19/11/2026 (IT 25 P2) e 03/12/2026 (IT 09)
+## Inventário conferido — 09/09/2026, atualizado em 11/09/2026, 22/09/2026, 24/09/2026, 30/09/2026, 16/10/2026, 29/10/2026, 03/11/2026 (IT 25 P4 e RT 15), 19/11/2026 (IT 25 P2), 03/12/2026 (IT 09) e 04/12/2026 (IN 58 e IN 68)
 
 Versão lida da capa e do Art. 2º de cada arquivo, um a um.
 
@@ -107,6 +108,8 @@ Versão lida da capa e do Art. 2º de cada arquivo, um a um.
 | **`IN45.pdf`** (3 p.) ⭐ novo em 11/09/2026 | **IN 045/CBMRS/DSPCI/2023** — corredor enclausurado | **2023** — assinada 26/04/2023, DOE 81 de **27/04/2023**, Art. 7º: vigor na publicação; revoga a IN 025/2020 | ✅ íntegra transcrita |
 | **`IN66.pdf`** (2 p.) ⭐ novo em 24/09/2026 | **IN 066/CBMRS/DSPCI/2025** — saídas de emergência em F-5, F-6, F-11 e F-12 | **2025** — assinada 29/09/2025 (Diretor do DSPCI), DOE 191 de **30/09/2025**, Art. 5º: vigor na publicação; sem cláusula revogatória | ✅ íntegra em [[in-066-2025-saidas-reuniao-publico]] |
 | **`IN67.pdf`** (20 p.) ⭐ novo em 24/09/2026 | **IN 067/CBMRS/DSPCI/2025** — Solução Técnica Equivalente (STE) | **2025** — assinada 24/10/2025 (Diretor do DSPCI), DOE 217 de **05/11/2025**, Art. 15: vigor na publicação | ✅ íntegra em [[in-067-2025-solucao-tecnica-equivalente]] |
+| **`IN58.pdf`** (7 p.) ⭐ novo em 04/12/2026 | **IN 058/CBMRS/DSPCI/2025** — baixa, atualização de PPCI, novo PPCI e FAL | **2025** — assinada 15/01/2025 (Comandante-Geral), DOE 13 de 17/01/2025, Art. 8º: vigor em **01/02/2025** | ✅ íntegra em [[in-058-2025-atualizacao-novo-ppci]] |
+| **`IN68.pdf`** (7 p.) ⭐ novo em 04/12/2026 | **IN 068/CBMRS/DSPCI/2025** — enquadramento em F-5, F-6, F-8, F-11 e F-12 | **2025** — assinada 22/12/2025 (Diretor do DSPCI), DOE 252 de **26/12/2025**, Art. 14: vigor na publicação | ✅ íntegra em [[in-068-2025-enquadramento-divisoes-f]] |
 | **`IT37.pdf`** (11 p.) ⭐ novo em 22/09/2026 | **IT 37/2025 do CBPMESP** — Subestação elétrica | Portaria CCB 003/800/25, DOE-SP **20/03/2025**; em vigor no CBMRS desde 01/07/2025 (página oficial) | ✅ aplicável pela RT 01/2024, 4.8.1 e 4.8.7 — itens conferidos no [[00-indice-normativo]] |
 | `RT CBMRS 01 – Diretrizes Básicas de Segurança Contra Incêndio.pdf` (23 p.) | RT 01 | **2024** — Art. 2º: vigor em **01/01/2025**, revoga a RT 01 de 12/04/2022 | ✅ |
 | `RT CBMRS 02 – Termos e Definições.pdf` (25 p.) | RT 02 | **2014** — 19/12/2014, DOE 037 de 25/02/2015 | ✅ |
@@ -168,8 +171,8 @@ Precisa de anexo do usuário ou de outra fonte:
 - RT 03/2016 e as RTs de ocupações específicas (20, 21, 22, 23, 32)
 - **IN 025/2020** (corredor enclausurado, revogada — mas é a aplicável a PPCI protocolado até
   26/04/2023) e **IN 056** (câmaras frigoríficas/amônia — **revogada pela RT 31/2025**; só importa para PPCI protocolado antes de 01/11/2025)
-- **IN 068/2025** (enquadramento F-5, F-6, F-8, F-11, F-12 — conversa com a IN 066) e a
-  **Portaria** que regula o Corpo Técnico da STE (IN 067, Art. 8º)
+- A **IN de dados cadastrais** citada no Art. 3º § 7º da IN 058, as **Portarias 016/2025 e
+  054/2025** e a **Portaria** que regula o Corpo Técnico da STE (IN 067, Art. 8º)
 - ITs do CBPMESP aplicáveis por remissão da RT 01/2024 e ainda sem PDF: **IT 08, IT 15,
   IT 25 Partes 1, 3 e 5** (a Parte 4 entrou em 03/11/2026, a Parte 2 em 19/11/2026 e a IT 09 em 03/12/2026)
 
@@ -187,6 +190,11 @@ Na mesma leitura foi conferido o **item 5.12.1.2 da RT 11**, que é o regime do 
 
 ✅ **IT 37/2025 entrou em 22/09/2026** (caso A00003462AB001) — itens 4.4.2, 4.4.4, 4.4.7,
 4.4.9, 4.5, 4.6 e Anexo B conferidos; resumo no [[00-indice-normativo]].
+
+✅ **IN 058/2025 e IN 068/2025 entraram em 04/12/2026** (PDFs enviados pelo Átila) — `pdf/`,
+`md/`, `base/`; íntegras em [[in-058-2025-atualizacao-novo-ppci]] e
+[[in-068-2025-enquadramento-divisoes-f]]. **Armadilha:** o Anexo Único da IN 058 (formulário FAL,
+pág. 7) usa fonte sem mapa de caracteres — `pdftotext` devolve letras soltas; ler na imagem.
 
 ✅ **IN 066/2025 e IN 067/2025 entraram em 24/09/2026** — pasta local **e** repositório
 (`pdf/`, `md/`), íntegras em [[in-066-2025-saidas-reuniao-publico]] e

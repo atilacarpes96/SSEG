@@ -1,6 +1,6 @@
 # normas/base — normas convertidas e verificadas
 
-Markdown das 24 normas de `normas/pdf/`, gerado por `scripts/normas_converter.py` e conferido contra o PDF por `scripts/normas_verificador.py` (02/10/2026). Resultado por norma em `verificacao.json`.
+Markdown das 27 normas de `normas/pdf/`, gerado por `scripts/normas_converter.py` e conferido contra o PDF por `scripts/normas_verificador.py` (02/10/2026). Resultado por norma em `verificacao.json`.
 
 O texto segue a ordem do PDF. Cada página começa com `<!-- pág N -->`, e o número de página é a posição no arquivo, não o número impresso. Item numerado vem em **negrito**, texto riscado (revogado) vem entre `~~ ~~` e expoente de nota sai como X¹. Figuras e células desenhadas viram imagens em `img/`, com o texto da figura em comentário.
 
@@ -12,7 +12,9 @@ O texto segue a ordem do PDF. Cada página começa com `<!-- pág N -->`, e o n�
 5. Riscado igual ao do pymupdf4llm (detector independente).
 6. Nenhuma página com tinta sem texto (glifo vetorial ou imagem) sem figura no md.
 
-## Resultado: 20 de 23 passam nas 6
+## Resultado: 20 de 23 passam nas 6 (contagem de 02/10/2026; as entradas abaixo são as incorporadas depois)
+- **IN 068/2025** (04/12/2026): APROVADO nas 6. Transcrição em `normas/in-068-2025-enquadramento-divisoes-f.md`.
+- **IN 058/2025** (04/12/2026): págs. 1–6 sem divergência; a pág. 7 (Anexo Único, formulário FAL) usa fonte sem mapa de caracteres, e a extração do PDF sai em letras soltas. O texto dela no md foi transcrito à mão da imagem, por isso V1/V4 acusam (falha conferida, registrada em `verificacao.json`). Transcrição em `normas/in-058-2025-atualizacao-novo-ppci.md`.
 - **RT 15 Parte 01** (03/11/2026): APROVADO nas 6. A Tabela 3 do Anexo A é imagem (pág. 11), e o "02" mesclado da Tabela 1 (Básico 1 e Básico 2) aparece só na primeira linha. A transcrição conferida está em `normas/rt-15-parte01-2023-brigada-incendio.md`.
 - **IT 25 Parte 2** (19/11/2026): APROVADO depois de uma correção à mão — o fim "Tabela 2.1." do 18.2.1 tinha virado item "**2.1**" no parágrafo seguinte (retrocesso no V3). Os demais saltos são da numeração, que começa no item 16. Tabelas 2.1 a 2.9 nas págs. 12–16: ler na imagem. Transcrição em `normas/it-25-2025-parte2-tanques-estacionarios.md`.
 - **IT 25 Parte 4** (03/11/2026): APROVADO nas 6. V3 mostra "saltos" porque a numeração da Parte 4 começa no item 33, e números como "3.000" e "4.200" no começo de linha parecem itens. As Tabelas 4.A1, 4.A2 e 4.B2 só existem como imagem (págs. 20–21). A transcrição conferida está em `normas/it-25-2025-parte4-armazenamento-fracionado.md`.

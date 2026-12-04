@@ -1137,5 +1137,96 @@
     "V5_aviso_riscado_a_mais": [],
     "V6_tinta_sem_texto": [],
     "APROVADO": true
+  },
+  {
+    "pdf": "IN58.pdf",
+    "md": "IN58.md",
+    "V1_palavras_faltando": 332,
+    "V1_ex_falt": [
+      "e",
+      "a",
+      "o",
+      "n",
+      "i",
+      "p",
+      "c",
+      "r",
+      "ifica",
+      "6nd",
+      "9",
+      "en"
+    ],
+    "V1_palavras_sobrando": 226,
+    "V1_ex_sobra": [
+      "de",
+      "incêndio",
+      "ou",
+      "do",
+      "responsável",
+      "layout",
+      "alteração",
+      "edificação",
+      "área",
+      "risco",
+      "da",
+      "que"
+    ],
+    "V2_paginas_X_divergente": [
+      [
+        7,
+        {},
+        {
+          "-": 3
+        }
+      ]
+    ],
+    "V3_aviso_numeracao_do_proprio_pdf": [],
+    "V3_itens_pdf": 0,
+    "V3_itens_md": 0,
+    "V3_retrocessos": [],
+    "V3_aviso_reinicio_numeracao": [],
+    "V3_saltos": [],
+    "V3_itens_ausentes_no_md": [],
+    "V4_aviso_paginas_texto_girado": [],
+    "V4_paragrafos_nao_continuos": 8,
+    "V4_ex": [
+      "ANEXO ÚNICO — FORMULÁRIO DE ALTERAÇÃO DE LAYOUT - FAL",
+      "Ao Sr. Comandante do Corpo de Bombeiros Militar do Rio Grande do Sul. Encaminho a V.S.ª, o Formulário de Alter",
+      "1. IDENTIFICAÇÃO DA EDIFICAÇÃO OU ÁREA DE RISCO DE INCÊNDIO: Razão Social; Nome Fantasia; CNPJ; Logradouro; Nº",
+      "2. IDENTIFICAÇÃO DO PROPRIETÁRIO OU RESPONSÁVEL PELO USO DA EDIFICAÇÃO OU ÁREA DE RISCO DE INCÊNDIO: Nome do P",
+      "3. IDENTIFICAÇÃO DO RESPONSÁVEL TÉCNICO PELA ALTERAÇÃO DO LAYOUT: Nome; CPF; Telefone; E-mail; Formação profis",
+      "4. DOCUMENTOS JUNTADOS AO FAL (para preenchimento do CBMRS): Comprovante de pagamento da taxa de atualização d",
+      "5. TERMO DE RESPONSABILIDADE E COMPROMISSO DO RESPONSÁVEL TÉCNICO E DO PROPRIETÁRIO E/OU RESPONSÁVEL PELO USO ",
+      "____, RS, __ de ____ de ____. Responsável Técnico. Proprietário e/ou responsável pelo uso da edificação ou áre"
+    ],
+    "V5_riscado_faltando": [],
+    "V5_aviso_riscado_a_mais": [],
+    "V6_tinta_sem_texto": [],
+    "APROVADO": false,
+    "obs": "Falha só na pág. 7 (Anexo Único, formulário FAL): a fonte não tem mapa de caracteres e a extração do PDF sai em letras soltas, então V1/V4 acusam. Texto da pág. 7 transcrito à mão da imagem e conferido (04/12/2026); págs. 1-6 sem divergência.",
+    "APROVADO_conferido_na_imagem": true
+  },
+  {
+    "pdf": "IN68.pdf",
+    "md": "IN68.md",
+    "V1_palavras_faltando": 0,
+    "V1_ex_falt": [],
+    "V1_palavras_sobrando": 0,
+    "V1_ex_sobra": [],
+    "V2_paginas_X_divergente": [],
+    "V3_aviso_numeracao_do_proprio_pdf": [],
+    "V3_itens_pdf": 0,
+    "V3_itens_md": 0,
+    "V3_retrocessos": [],
+    "V3_aviso_reinicio_numeracao": [],
+    "V3_saltos": [],
+    "V3_itens_ausentes_no_md": [],
+    "V4_aviso_paginas_texto_girado": [],
+    "V4_paragrafos_nao_continuos": 0,
+    "V4_ex": [],
+    "V5_riscado_faltando": [],
+    "V5_aviso_riscado_a_mais": [],
+    "V6_tinta_sem_texto": [],
+    "APROVADO": true
   }
 ]

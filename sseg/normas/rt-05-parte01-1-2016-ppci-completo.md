@@ -137,6 +137,11 @@ literal do texto das células, não resumo automático. **A extração por WebFe
 dos anexos** (mesmo problema já registrado na RT 11 Parte 01/2016); usar sempre o PDF em mãos.
 Ao citar uma célula específica em CIA, conferir na imagem.
 
+## Instruções Normativas complementares
+
+- **IN 058/2025** — baixa, **atualização de PPCI** (norma da época da aprovação, Art. 3º § 1º), novo PPCI e FAL: [[in-058-2025-atualizacao-novo-ppci]].
+- **IN 067/2025** — Solução Técnica Equivalente: [[in-067-2025-solucao-tecnica-equivalente]].
+
 ## Notas de uso
 
 Ver também o modelo de notificação sobre organização dos arquivos de elementos gráficos em

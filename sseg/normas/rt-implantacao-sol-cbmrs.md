@@ -76,6 +76,11 @@
 
 **6.3.7.2.2** — é responsabilidade do proprietário/responsável pelo uso e do responsável técnico manter as informações e medidas de segurança já analisadas nas mesmas condições em que foram aprovadas.
 
+## Instruções Normativas complementares
+
+- **IN 058/2025** — baixa, atualização de PPCI (extinção no SOL antes de atualizar ou de novo PPCI), novo PPCI e FAL: [[in-058-2025-atualizacao-novo-ppci]].
+- **IN 067/2025** — STE: [[in-067-2025-solucao-tecnica-equivalente]].
+
 ## Notas de uso
 
 Itens vindos do banco de notificações são confiáveis (documento real validado pela chefia). Os quatro transcritos acima vêm do PDF oficial, com cross-validação parcial pelo banco. Modelo de notificação sobre organização dos arquivos de elementos gráficos: [[notificacao-elementos-graficos-separados]].

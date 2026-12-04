@@ -143,9 +143,9 @@ flexibilizar requisito de RT — se isso vier a ser questionado, é a primeira c
    como F-12, mas a divisão sai da Tabela 1 do Anexo A do Decreto, pela atividade efetivamente
    exercida — não do nome do estabelecimento. **Centro de eventos é F-10** (nota Q da Tabela 1
    da RT 11) e fica fora da IN. A **IN 068/CBMRS/DSPCI/2025** (DOE 252, de 26/12/2025) trata do
-   enquadramento nas divisões F-5, F-6, F-8, F-11 e F-12 — **PDF ainda não está no projeto**;
-   pela leitura por WebFetch (não confiável) ela não revoga a IN 066, mas isso **não foi
-   conferido** no PDF.
+   enquadramento nas divisões F-5, F-6, F-8, F-11 e F-12 — conferida no PDF em 04/12/2026: **não
+   cita nem revoga a IN 066**; as duas convivem (a 068 enquadra, a 066 dimensiona as saídas). Ver
+   [[in-068-2025-enquadramento-divisoes-f]].
 
 ## Reflexo na análise (campo 4 / planta)
 

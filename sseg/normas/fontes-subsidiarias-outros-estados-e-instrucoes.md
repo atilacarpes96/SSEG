@@ -1,6 +1,6 @@
 # Fontes subsidiárias — Instruções Técnicas de outros estados e Instruções Normativas do CBMRS
 
-Última verificação: **24/09/2026** (IN 066/2025 e IN 067/2025). Anteriores: 11/09/2026 (IN 045/2023 e IT 10 do CBPMESP). Ver [[00-indice-normativo]]. Itens abaixo extraídos do banco de notificações padrão do usuário — ver [[banco-notificacoes-padrao]] — salvo os conferidos em PDF oficial, assinalados como tal.
+Última verificação: **04/12/2026** (IN 058/2025 e IN 068/2025). Anteriores: 24/09/2026 (IN 066/2025 e IN 067/2025); 11/09/2026 (IN 045/2023 e IT 10 do CBPMESP). Ver [[00-indice-normativo]]. Itens abaixo extraídos do banco de notificações padrão do usuário — ver [[banco-notificacoes-padrao]] — salvo os conferidos em PDF oficial, assinalados como tal.
 
 ## ⚠️ Atenção de hierarquia
 
@@ -37,6 +37,22 @@ As Instruções Técnicas do Corpo de Bombeiros da Polícia Militar do Estado de
 - Modifica (quantidade, especificação ou modo) medida exigida em edificação **a construir** ou em **novo licenciamento** — **nunca suprime** — mediante **LCLT** (Anexo B) com os oito parâmetros de equivalência do Anexo A.
 - Protocolo no upload de **ART/RRT** da janela "Adicionar Responsável Técnico", **passo 1** do SOL; avaliação pelo **Corpo Técnico do CBMRS**, só verificação **formal** (Art. 14).
 - **Vedada** em F-6, atividade de baixo risco, PSPCI e evento temporário (Art. 2º). **Não é medida compensatória** (Art. 1º, § 2º).
+
+## ⭐ Instrução Normativa CBMRS nº 058/DSPCI/2025 — Baixa, atualização de PPCI, novo PPCI e FAL
+
+**Doc próprio, com a íntegra conferida no PDF oficial: [[in-058-2025-atualizacao-novo-ppci]].**
+
+- Vigente desde **01/02/2025** (DOE 13, de 17/01/2025). Complementa a **RT 05 P1.1/2016** e a **RT de Implantação do SOL**.
+- **Atualização** (Art. 3º): reapresenta o PPCI para ajuste sem configurar novo PPCI; **observa a legislação, inviabilidades e despachos da época da aprovação** (§ 1º). Exige extinção prévia do PPCI (SISBOM: por FACT).
+- **Novo PPCI** (Art. 4º): norma do novo protocolo, sem inviabilidade técnica e sem RT 05 P07. Gatilhos nos Arts. 5º (área), 6º (layout, com o **FAL**) e 7º (ocupação, altura, risco, população): adição de medida → novo PPCI.
+
+## ⭐ Instrução Normativa CBMRS nº 068/DSPCI/2025 — Enquadramento em F-5, F-6, F-8, F-11 e F-12
+
+**Doc próprio, com a íntegra conferida no PDF oficial: [[in-068-2025-enquadramento-divisoes-f]].**
+
+- Vigente desde **26/12/2025** (DOE 252). Delimita as divisões da Tabela 1 do Decreto; vale também para subclassificar F-7.
+- Nome não enquadra; exemplos da Tabela 1 não são taxativos; na dúvida, tempo de operação, configuração espacial, comportamento do público e destinação efetiva (Art. 2º).
+- F-8 que vira ambiente festivo/dançante é **F-6, com novo licenciamento** (Art. 8º, parágrafo único). Convive com a IN 066 (não a cita nem revoga).
 
 ## Instrução Normativa CBMRS nº 056/DSPCI/2024 — Câmaras frigoríficas / amônia — 🚫 REVOGADA pela RT 31/2025 (vigência 01/11/2025)
 
