@@ -647,6 +647,17 @@ mark { background: color-mix(in srgb, var(--amarelo, #FCD733) 55%, transparent);
 .cartao-exig { border: 1px solid var(--linha); border-left: 3px solid var(--verm); border-radius: 8px; padding: 8px 10px; background: var(--cartao); }
 .cartao-exig .txt { white-space: pre-wrap; font-size: 13px; margin: 4px 0; }
 .cartao-exig textarea.rev-sug { width: 100%; font: inherit; font-size: 13px; margin: 4px 0; resize: vertical; }
+.cartao-exig .ex-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 0; }
+.cartao-exig .ex-campos input { font: inherit; font-size: 12.5px; min-width: 0; padding: 4px 6px; border: 1px solid var(--linha); border-radius: 6px; background: var(--campo, var(--cartao)); color: var(--texto); }
+.cartao-exig .editado { color: var(--claude); font-weight: 600; }
+/* 2.19.0: bloco sseg-tabela (OpenUI desenha; a nota aparece ao passar o mouse na célula) */
+.tab-exig { min-width: 0; overflow-x: auto; }
+.tab-exig [data-nota] { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; color: var(--c-analise); font-weight: 600; }
+.tab-exig table.simples { border-collapse: collapse; font-size: 13px; }
+.tab-exig table.simples td, .tab-exig table.simples th { border-bottom: 1px solid var(--linha); padding: 4px 8px; text-align: left; }
+.dica-nota { position: fixed; z-index: 9999; max-width: 380px; background: var(--cartao); color: var(--texto); border: 1px solid var(--linha);
+  border-radius: 8px; box-shadow: var(--sombra); padding: 8px 10px; font-size: 12.5px; line-height: 1.45; pointer-events: none; }
+.dica-nota b { display: block; margin-bottom: 2px; }
 .cit-itens { font-size: 12px; margin: 2px 0 4px; }
 .cit-itens:empty { display: none; }
 .rev-pedir { display: flex; gap: 8px; align-items: flex-end; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--linha); }
@@ -3394,6 +3405,147 @@ function resposta(texto, ctx) {
   return raiz;
 }
 function md(texto) { return mdHtml(texto); }
+
+// ---- 2.19.0 (pedido do Átila, 04/12/2026): o texto de notificação do Claude pode ser corrigido no próprio chat
+// (medida, fundamento e texto) antes de ir para a coluna CIA. Texto que já está na coluna: "Salvar na CIA" troca o
+// texto final daquele item. Texto que não está: "Pôr na CIA" põe como item novo — como texto final se o analista
+// editou (é dele), como rascunho se não editou (é do Claude).
+const exigDaCIA = (codigo, texto) => {
+  const alvo = normCIA(texto), ex = codigo === PR.codigo && PR.reg ? PR.reg.exigencias || [] : [];
+  const k = alvo ? ex.findIndex(e => [e.rascunho, e.final].some(t => normCIA(t) === alvo)) : -1;
+  return k >= 0 ? { e: ex[k], n: k + 1 } : null;
+};
+function exigenciaBloco(d, ctx) {
+  const processo = ctx && /^A\d{8}/.test(ctx.chave);
+  const orig = { medida: d.medida || "", fundamento: d.fundamento || "", texto: d.texto || "" };
+  let cur = { ...orig }, naCIA = processo ? exigDaCIA(ctx.chave, orig.texto) : null, editando = false;
+  const caixa = el("div", { class: "cartao-exig por-cia" });  // por-cia: recarregarRegistro repinta (o Claude gravou pelo script)
+  caixa.pintar = () => { if (!editando && processo) { naCIA = exigDaCIA(ctx.chave, cur.texto); ver(); } };
+  const conta = t => el("span", { class: "discreto", style: "margin-left:auto;" + (t.length > 1950 ? "color:var(--verm);font-weight:700" : "") }, t.length + " / 2000");
+  const editado = () => ["medida", "fundamento", "texto"].some(k => cur[k] !== orig[k]);
+  const ver = () => {
+    editando = false;
+    const marca = naCIA ? el("span", { class: "ok-tag", title: "O texto já está na coluna CIA" }, "✓ na CIA, item " + naCIA.n)
+      : processo ? el("button", { class: "bt", title: editado() ? "Põe o texto corrigido como item novo da coluna CIA (texto final)" : "Põe como rascunho de um item novo da coluna CIA",
+          on: { click: async ev => {
+            await api("processo_exigencia", [ctx.chave, cur.texto, cur.medida, cur.fundamento, editado() ? "analista" : "claude"], ev.currentTarget);
+            await recarregarRegistro();
+          } } }, "Pôr na CIA") : null;
+    caixa.replaceChildren(
+      el("div", { class: "discreto" }, [cur.medida, cur.fundamento].filter(Boolean).join(" · "), editado() ? el("span", { class: "editado" }, "  · corrigido por você") : null),
+      comNormas("div", { class: "txt" }, cur.texto),
+      el("div", { class: "rod", style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, marca,
+        el("button", { class: "bt", title: "Corrigir medida, fundamento ou texto aqui mesmo", on: { click: editar } }, "Editar"),
+        el("button", { class: "bt", on: { click: () => copiar(cur.texto) } }, "Copiar"), conta(cur.texto)));
+  };
+  const editar = () => {
+    if (editando) return;
+    editando = true;
+    const med = el("input", { type: "text", "aria-label": "Medida", placeholder: "medida (como no SOL)" }); med.value = cur.medida;
+    const fun = el("input", { type: "text", "aria-label": "Fundamento", placeholder: "fundamento (ex.: RT 11/2016, item 5.4.2)" }); fun.value = cur.fundamento;
+    const ta = el("textarea", { class: "rev-sug", "aria-label": "Texto da notificação" }); ta.value = cur.texto;
+    const c = conta(ta.value);
+    ta.addEventListener("input", () => { c.textContent = ta.value.length + " / 2000"; c.style.color = ta.value.length > 2000 ? "var(--verm)" : ""; autoAltura(ta); });
+    const pega = () => ({ medida: med.value.trim(), fundamento: fun.value.trim(), texto: ta.value.replace(/\r\n/g, "\n").replace(/\s+$/, "") });
+    const salvar = async ev => {
+      const novo = pega();
+      if (!novo.texto.trim()) return avisar("O texto ficou vazio.", true);
+      if (novo.texto.length > 2000) return avisar("O texto passou de 2000 caracteres: a caixa do SOL não aceita.", true);
+      if (naCIA) {
+        await api("processo_atualizar", [ctx.chave, "exigencias", naCIA.e.id, { final: novo.texto, medida: novo.medida, fundamento: novo.fundamento }], ev.currentTarget);
+        await recarregarRegistro();
+        cur = novo; naCIA = exigDaCIA(ctx.chave, cur.texto) || naCIA;
+        avisar("✓ Item " + naCIA.n + " da coluna CIA atualizado" + (naCIA.e.lancado ? " — lance de novo no SOL" : "") + ".");
+      } else cur = novo;
+      ver();
+    };
+    caixa.replaceChildren(
+      el("div", { class: "ex-campos" }, med, fun), ta,
+      el("div", { class: "rod", style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" },
+        el("button", { class: "bt p", title: naCIA ? "Troca o texto final do item " + naCIA.n + " da coluna CIA" : "Guarda a correção neste cartão; depois use Pôr na CIA",
+          on: { click: salvar } }, naCIA ? "Salvar na CIA" : "Pronto"),
+        el("button", { class: "bt", on: { click: ver } }, "Cancelar"),
+        el("button", { class: "bt link", title: "Volta ao texto que o Claude escreveu", on: { click: () => { med.value = orig.medida; fun.value = orig.fundamento; ta.value = orig.texto; ta.dispatchEvent(new Event("input")); } } }, "texto original"),
+        c));
+    requestAnimationFrame(() => { autoAltura(ta); ta.focus(); });
+  };
+  ver();
+  return caixa;
+}
+
+// ---- 2.19.0: bloco sseg-tabela. O Claude diz só {fonte, tabela, divisao, altura}; as células vêm da transcrição
+// conferida (api tabela_exigencias → scripts/tabelas.py) e o OpenUI (web/vendor/openui, MIT) só desenha.
+// A nota não se aplica sozinha (trava nº 2): a célula com nota fica marcada e o texto dela aparece ao passar o mouse.
+let _openui = null;
+function carregarOpenUI() {
+  if (!_openui) _openui = new Promise((ok, falha) => {
+    document.head.append(el("link", { rel: "stylesheet", href: "vendor/openui/openui-styles.css" }));
+    const s = el("script", { src: "vendor/openui/openui-bundle.min.js" });
+    s.onload = () => window.__OpenUI ? ok(window.__OpenUI) : falha(new Error("OpenUI sem __OpenUI"));
+    s.onerror = () => { _openui = null; falha(new Error("o OpenUI não carregou")); };
+    document.head.append(s);
+  });
+  return _openui;
+}
+const celulaTexto = l => l.situacao === "nao" ? "Não exigida" : l.situacao === "nota" ? "Exigida · nota " + l.notas.join(", ") : "Exigida";
+const RX_CEL_NOTA = /^Exigida · nota ([\d, ]+)$/;
+function openuiTabela(r) {
+  const S = JSON.stringify, n = s => r.linhas.filter(l => l.situacao === s).length;
+  const tabNome = r.tabela === "5" ? "Tabela 5" : "Tabela " + r.tabela;
+  const gerais = (r.gerais || []).join("\n\n");
+  return [
+    `root = Card([cab, resumo, ${n("nota") ? "aviso, " : ""}tabela${gerais ? ", gerais" : ""}])`,
+    `cab = CardHeader(${S(tabNome + " · " + r.divisao + " · " + r.coluna)}, ${S(r.fonte_nome + " · " + r.titulo)})`,
+    `resumo = TagBlock(${S([n("x") + " exigidas", n("nota") + " com nota (o analista aplica)", n("nao") + " não exigidas"])}, "md")`,
+    n("nota") ? `aviso = Callout("warning", "Células com nota", ${S("Passe o mouse em \"Exigida · nota\" para ler a nota. Ela decide se a medida entra na contagem, e aplicá-la é do analista.")})` : "",
+    `tabela = Table([c1, c2])`,
+    `c1 = Col("Medida", ${S(r.linhas.map(l => l.medida))})`,
+    `c2 = Col(${S(r.coluna === "coluna do grupo" ? r.divisao : r.coluna)}, ${S(r.linhas.map(celulaTexto))})`,
+    gerais ? `gerais = TextContent(${S("**Notas gerais**\n\n" + gerais)}, "small")` : "",
+  ].filter(Boolean).join("\n");
+}
+function tabelaSimples(r) {  // sem o OpenUI (pacote não carregou): a mesma tabela em HTML
+  return el("div", {}, el("b", {}, "Tabela " + r.tabela + " · " + r.divisao + " · " + r.coluna),
+    el("div", { class: "discreto" }, r.fonte_nome + " · " + r.titulo),
+    el("table", { class: "simples" }, el("tbody", {}, ...r.linhas.map(l => el("tr", {}, el("td", {}, l.medida), el("td", {}, celulaTexto(l)))))),
+    ...(r.gerais || []).map(g => el("div", { class: "discreto" }, g)));
+}
+let _dicaNota = null;
+function dicasNotas(caixa, notas) {
+  const marcar = () => caixa.querySelectorAll("td, div, span").forEach(x => {
+    if (!x.dataset.nota && !x.firstElementChild && RX_CEL_NOTA.test(x.textContent.trim())) x.dataset.nota = RX_CEL_NOTA.exec(x.textContent.trim())[1];
+  });
+  new MutationObserver(marcar).observe(caixa, { childList: true, subtree: true, characterData: true });
+  const esconder = () => { if (_dicaNota) _dicaNota.hidden = true; };
+  caixa.addEventListener("mouseover", ev => {
+    const alvo = ev.target.closest && ev.target.closest("[data-nota]");
+    if (!alvo || !caixa.contains(alvo)) return esconder();
+    if (!_dicaNota) { _dicaNota = el("div", { class: "dica-nota", role: "tooltip" }); document.body.append(_dicaNota); }
+    _dicaNota.replaceChildren(...alvo.dataset.nota.split(/,\s*/).map(k => el("div", {}, el("b", {}, "Nota " + k), notas[k] || "(sem texto)")));
+    _dicaNota.hidden = false;
+    const q = alvo.getBoundingClientRect(), w = Math.min(380, innerWidth - 24);
+    _dicaNota.style.left = Math.max(12, Math.min(q.left, innerWidth - w - 12)) + "px";
+    const h = _dicaNota.offsetHeight;
+    _dicaNota.style.top = (q.bottom + 6 + h < innerHeight ? q.bottom + 6 : Math.max(8, q.top - h - 6)) + "px";
+  });
+  caixa.addEventListener("mouseleave", esconder);
+}
+function tabelaBloco(d) {
+  const caixa = el("div", { class: "tab-exig" }, el("div", { class: "discreto" }, "lendo a tabela conferida…"));
+  api("tabela_exigencias", [d]).then(async r => {
+    if (!r || r.erro) return caixa.replaceChildren(el("div", { class: "discreto" }, "✗ Tabela: " + ((r && r.erro) || "sem resposta")));
+    const cont = el("div", {});
+    const rot = (r.fonte === "rt05" ? "RT 05 Parte 07/2025" : "Decreto 51.803/2014") + ", Tabela " + r.tabela;
+    caixa.replaceChildren(cont, BLOCOS["sseg-norma"]({ rotulo: rot, consulta: "Tabela " + r.tabela }));
+    dicasNotas(caixa, r.notas || {});
+    try {
+      const O = await carregarOpenUI();
+      O.createRoot(cont).render(O.React.createElement(O.Renderer, { response: openuiTabela(r), library: O.openuiChatLibrary }));
+    } catch (e) { cont.replaceChildren(tabelaSimples(r)); }
+  }).catch(() => caixa.replaceChildren(el("div", { class: "discreto" }, "✗ Não consegui ler a tabela.")));
+  return caixa;
+}
+
 const BLOCOS = {
   "sseg-status": d => el("div", {}, el("span", { class: "selo " + ({ parado: "parado", concluido: "concluido", aguardando: "aguardando" }[d.estado] || "aguardando") }, d.texto || d.estado),
     el("span", { class: "selo-sub" }, [d.processo, d.criterio].filter(Boolean).join(" · "))),
@@ -3408,16 +3560,8 @@ const BLOCOS = {
     d.norma ? BLOCOS["sseg-norma"](d.norma) : null),
   "sseg-norma": d => el("div", { class: "discreto" }, comNormas("span", {}, d.rotulo || ""),
     " ", el("button", { class: "bt link", title: "Abre o PDF oficial de: " + (d.rotulo || ""), on: { click: ev => api("norma_pdf", [d.rotulo || "", d.consulta || ""], ev.currentTarget) } }, "PDF")),
-  "sseg-exigencia": (d, ctx) => {
-    const n = (d.texto || "").length;
-    return el("div", { class: "cartao-exig" },
-      el("div", { class: "discreto" }, [d.medida, d.fundamento].filter(Boolean).join(" · ")),
-      comNormas("div", { class: "txt" }, d.texto || ""),
-      el("div", { class: "rod", style: "display:flex;gap:8px;align-items:center" },
-        ctx && /^A\d{8}/.test(ctx.chave) ? porNaCIA(ctx.chave, d) : null,
-        el("button", { class: "bt", on: { click: () => copiar(d.texto || "") } }, "Copiar"),
-        el("span", { class: "discreto", style: "margin-left:auto;" + (n > 1950 ? "color:var(--verm);font-weight:700" : "") }, n + " / 2000")));
-  },
+  "sseg-exigencia": (d, ctx) => exigenciaBloco(d, ctx),
+  "sseg-tabela": d => tabelaBloco(d || {}),
   // 2.6.7 (pedido do Átila): o revisor aponta e sugere; o analista decide em cada uma. Aplicar troca o texto final daquela
   // exigência na coluna CIA (o anterior fica guardado); Ignorar só registra. Nada muda sem o clique.
   "sseg-revisao": (d, ctx) => {
@@ -4662,20 +4806,8 @@ async function recarregarRegistro() {
 }
 // "Pôr na CIA" do bloco do chat (2.6.13, pedido do Átila): o Claude já grava o rascunho na coluna CIA pelo sseg.py, e o
 // botão só duplicava. Texto que já está na coluna (rascunho ou final) mostra "✓ na CIA, item N"; o botão fica só
-// para o bloco que o Claude não gravou.
+// para o bloco que o Claude não gravou. Desde 2.19.0 o cartão inteiro é o exigenciaBloco (editável).
 const normCIA = t => String(t || "").replace(/\s+/g, " ").trim();
-function porNaCIA(codigo, d) {
-  const alvo = normCIA(d.texto), s = el("span", { class: "por-cia" });
-  s.pintar = () => {
-    const ex = codigo === PR.codigo && PR.reg ? PR.reg.exigencias : null;
-    const k = ex ? ex.findIndex(e => alvo && [e.rascunho, e.final].some(t => normCIA(t) === alvo)) : -1;
-    s.replaceChildren(k >= 0 ? el("span", { class: "ok-tag", title: "O texto já está na coluna CIA: edite e salve lá" }, "✓ na CIA, item " + (k + 1))
-      : el("button", { class: "bt", title: "O Claude não gravou este texto na coluna CIA: põe como rascunho de um item novo",
-          on: { click: async ev => { await api("processo_exigencia", [codigo, d.texto || "", d.medida || "", d.fundamento || "", "claude"], ev.currentTarget); recarregarRegistro(); } } }, "Pôr na CIA"));
-  };
-  s.pintar();
-  return s;
-}
 // O Claude escreve pelo sseg.py: a janela confere o analise.json a cada 2 s (sem mexer no que você digita).
 setInterval(async () => {
   // só não repinta se o cursor está num campo do checklist ou da CIA (perderia o que está sendo digitado);

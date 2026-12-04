@@ -200,6 +200,124 @@ def texto_das_notas(t, nums):
     return out, gerais
 
 
+NOMES_MEDIDA = {
+    "Acesso de Viatura na Edificacao": "Acesso de viatura na edificação",
+    "Seguranca Estrutural em Incendio": "Segurança estrutural em incêndio",
+    "Compartimentacao Horizontal": "Compartimentação horizontal",
+    "Compartimentacao Vertical": "Compartimentação vertical",
+    "Controle de Materiais de Acabamento e Revestimento": "Controle de materiais de acabamento e revestimento",
+    "Saidas de Emergencia": "Saídas de emergência",
+    "Plano de Emergencia": "Plano de emergência",
+    "Brigada de Incendio": "Brigada de incêndio",
+    "Iluminacao de Emergencia": "Iluminação de emergência",
+    "Deteccao de Incendio": "Detecção de incêndio",
+    "Alarme de Incendio": "Alarme de incêndio",
+    "Sinalizacao de Emergencia": "Sinalização de emergência",
+    "Hidrantes e Mangotinhos": "Hidrantes e mangotinhos",
+    "Chuveiros Automaticos": "Chuveiros automáticos",
+    "Controle de Fumaca": "Controle de fumaça",
+    "Compartimentacao Horizontal (areas)": "Compartimentação horizontal (áreas)",
+    "Deteccao Automatica": "Detecção automática",
+}
+NOMES_COLUNA = {"Terrea": "Térrea", "H<=6": "H ≤ 6 m", "6<H<=12": "6 < H ≤ 12 m", "12<H<=23": "12 < H ≤ 23 m",
+                "23<H<=30": "23 < H ≤ 30 m", "H>30": "H > 30 m"}
+
+
+def separa_notas(linhas):
+    """Notas da tabela -> ({numero: texto}, [notas gerais]). Linha "N – texto" abre nota; as seguintes continuam."""
+    esp, gerais, atual, secao = {}, [], None, ""
+    for l in (x.strip() for x in linhas or []):
+        if not l:
+            continue
+        if re.match(r"^NOTAS ESPEC", l, re.I):
+            secao, atual = "e", None
+            continue
+        if re.match(r"^NOTAS GERAIS", l, re.I):
+            secao, atual = "g", None
+            continue
+        m = re.match(r"^(\d+)\s*[-–—]\s*(.*)", l)
+        g = re.match(r"^([a-z])\s*[-–—]\s*(.*)", l)
+        quebra = re.search(r"\s(\d+)$", atual[1]) if atual is not None and secao != "g" else None
+        if quebra and re.match(r"^[-–—]\s*", l):  # "...circulação. 10" / "– Acima de 60 metros" (6B do Anexo B)
+            atual[1] = atual[1][:quebra.start()]
+            atual = [quebra.group(1), re.sub(r"^[-–—]\s*", "", l)]
+            esp[atual[0]] = atual
+        elif m and secao != "g":
+            atual = [m.group(1), m.group(2)]
+            esp[m.group(1)] = atual
+        elif g and secao == "g":
+            atual = ["%s)" % g.group(1), g.group(2)]
+            gerais.append(atual)
+        elif l.startswith("("):
+            gerais.append(["", l])
+            atual = None
+        elif atual is not None:
+            atual[1] += " " + l
+    return {k: v[1] for k, v in esp.items()}, [(" ".join(x)).strip() for x in gerais]
+
+
+def _coluna_tabela5(colunas, divisao):
+    """Tabela 5: a coluna é do grupo/divisão ("F-5 e F-6", "A, D, E e G", "C")."""
+    alvo = sa(divisao).replace(" ", "").upper()
+    grupo = alvo[:1]
+    for exato in (True, False):
+        for i, rot in enumerate(colunas):
+            partes = [p.replace(" ", "").upper() for p in re.split(r",| e ", sa(rot))]
+            if (alvo in partes) if exato else (grupo in partes):
+                return i
+    return None
+
+
+def dados_linha(fonte, tabela, divisao, coluna=None, altura=None):
+    """Para o bloco sseg-tabela do SSEG.exe: a coluna do caso, célula a célula, com o texto das notas citadas.
+    Não aplica nota (a contagem com nota é do analista). Devolve {"erro": ...} quando não acha."""
+    if fonte not in FONTES:
+        return {"erro": "fonte deve ser 'b' (Decreto, Anexo B) ou 'rt05' (RT 05 Parte 07, Anexo A)"}
+    tabela = re.sub(r"^tabela\s*", "", str(tabela or "").strip(), flags=re.I)
+    if tabela == "5":
+        nome = "tab-%s-tabela5.json" % fonte
+        if not os.path.exists(os.path.join(TABELAS_DIR, nome)):
+            return {"erro": "Tabela 5 não transcrita nessa fonte"}
+        t = carrega_arquivo(nome)
+        ci = _coluna_tabela5(t["colunas"], divisao)
+        if ci is None:
+            return {"erro": "divisão %s não está nas colunas da Tabela 5: %s" % (divisao, " | ".join(t["colunas"]))}
+        celulas = [(m, cs[ci]) for m, cs in t["medidas"].items()]
+        titulo, bloco_rot, col_rot = "Tabela 5 (área ≤ 750 m² e altura ≤ 12 m)", t["colunas"][ci], "coluna do grupo"
+        notas_fonte = t.get("notas", [])
+    else:
+        arquivo = arquivo_da_tabela(fonte, tabela)
+        t = carrega_arquivo(arquivo)["tabelas"].get(tabela) if arquivo and os.path.exists(os.path.join(TABELAS_DIR, arquivo)) else None
+        if not t:
+            return {"erro": "tabela %s não existe nessa fonte" % tabela}
+        alvo = sa(divisao).replace(" ", "")
+        idx = [i for i, r in enumerate(t["divisoes"]) if alvo and alvo in sa(r).replace(" ", "")]
+        if not idx:
+            return {"erro": "divisão %s não está na tabela %s (blocos: %s)" % (divisao, tabela, " | ".join(t["divisoes"]))}
+        if coluna not in COLUNAS:
+            coluna = coluna_altura(float(altura)) if altura not in (None, "") else None
+        if coluna not in COLUNAS:
+            return {"erro": "falta a altura (ou a coluna) para escolher a coluna da tabela"}
+        bloco, ci = idx[0], COLUNAS.index(coluna)
+        celulas = [(m, cs[bloco * 6 + ci]) for m, cs in t["medidas"].items()]
+        titulo, bloco_rot, col_rot = t["titulo"], t["divisoes"][bloco], NOMES_COLUNA[coluna]
+        notas_fonte = t.get("notas", [])
+    esp, gerais = separa_notas(notas_fonte)
+    linhas, citadas = [], []
+    for m, c in celulas:
+        ns = re.findall(r"\d+", c) if c != "-" else []
+        for n in ns:
+            if n not in citadas:
+                citadas.append(n)
+        linhas.append({"medida": NOMES_MEDIDA.get(m, m), "celula": c,
+                       "situacao": "nao" if c == "-" else ("nota" if ns else "x"), "notas": ns})
+    nome_fonte = "Decreto 51.803/2014, Anexo B" if fonte == "b" else "RT 05 Parte 07/2025, Anexo A"
+    return {"fonte": fonte, "fonte_nome": nome_fonte, "tabela": tabela, "titulo": titulo, "divisao": bloco_rot,
+            "coluna": col_rot, "linhas": linhas,
+            "notas": {n: esp.get(n, "(texto desta nota não está na transcrição: conferir no PDF)") for n in sorted(citadas, key=int)},
+            "gerais": gerais}
+
+
 def cmd_rota(indice, a):
     fkey, expl = fonte_por_situacao(a.situacao)
     print("FONTE")

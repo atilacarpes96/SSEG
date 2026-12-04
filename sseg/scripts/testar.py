@@ -58,6 +58,18 @@ def main():
     # 3. tabela 6I.1
     rc, out = rodar([os.path.join(AQUI, "tabelas.py"), "linha", "--fonte", "rt05", "--tabela", "6I.1", "--divisao", "I-1", "--coluna", "H<=6"])
     caso("tabela 6I.1 I-1 H<=6", rc == 0 and "TOTAL DE CELULAS MARCADAS: 8" in out and "X1" in out and "20 metros" in out, out[-300:])
+    # 3a. (04/12/2026) bloco sseg-tabela do SSEG.exe: a coluna do caso e o texto das notas saem da transcrição conferida
+    import tabelas as _tb
+    _r = _tb.dados_linha("b", "6F.3", "F-6", None, 15)
+    _sit = {l["medida"]: (l["celula"], l["situacao"]) for l in _r.get("linhas", [])}
+    _r5 = _tb.dados_linha("b", "5", "F-6")
+    _e6b, _ = _tb.separa_notas(_tb.carrega_arquivo("tab-b-B.json")["tabelas"]["6B"]["notas"])
+    caso("sseg-tabela: 6F.3 F-6 12<H<=23 célula a célula, nota 4 com texto, Tabela 5 pela coluna do grupo, nota 10 da 6B",
+         _r.get("coluna") == "12 < H ≤ 23 m" and _sit.get("Chuveiros automáticos") == ("X4", "nota")
+         and _sit.get("Compartimentação vertical") == ("X2", "nota") and _r["notas"].get("4") == "Obrigatório somente para a Divisão F-6."
+         and _r5.get("divisao") == "F-5 e F-6" and _e6b.get("10") == "Acima de 60 metros de altura."
+         and "erro" in _tb.dados_linha("b", "6F.3", "Z-9", None, 3) and "erro" in _tb.dados_linha("b", "6F.3", "F-6"),
+         json.dumps(_r, ensure_ascii=False)[:400])
     # 3b. (04/12/2026) processo de atualização de PPCI (IN 058, Art. 3º § 1º): norma antiga vira pergunta, não "notificar"
     import pre_analise as _pa
     with tempfile.TemporaryDirectory() as _d:
@@ -951,9 +963,9 @@ def main():
             return True
         except ValueError:
             return False
-    caso("chat: os 8 blocos visuais ensinados ao Claude são JSON válido",
+    caso("chat: os 9 blocos visuais ensinados ao Claude são JSON válido",
          {t for t, _ in blocos} == {"sseg-status", "sseg-dados", "sseg-definidora", "sseg-perguntas", "sseg-exigencia", "sseg-norma", "sseg-revisao",
-                                    "sseg-palpites"}
+                                    "sseg-palpites", "sseg-tabela"}
          and all(_json_ok(b) for _, b in blocos), str([t for t, b in blocos if not _json_ok(b)]))
     # 15b. planilha "Distribuição Análise" → <código>/distribuicao.json → estado na caixa (2.1.13)
     import distribuicao as dist, datetime as _dt, io, zipfile as _zp

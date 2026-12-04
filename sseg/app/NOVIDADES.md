@@ -4,6 +4,12 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.19.0
+
+- **Tabela de exigências desenhada no chat.** Quando o Claude mostra a tabela de uma divisão (Tabela 5 ou 6X, do Decreto ou da RT 05 Parte 07), o programa desenha a coluna do caso como na norma: medida por medida, exigida, exigida com nota ou não exigida, com a contagem em cima. As células saem da transcrição conferida, nunca do Claude.
+- **Nota ao passar o mouse.** Na célula "Exigida · nota 4", passe o mouse para ler o texto da nota. A nota decide se a medida entra na contagem, e aplicá-la continua sendo do analista. Embaixo da tabela, as notas gerais e o botão PDF da tabela.
+- **Notificação do Claude corrigível no próprio chat.** O cartão de notificação ganhou o botão **Editar**: corrija a medida, o fundamento e o texto ali mesmo. Se o texto já está na coluna CIA, **Salvar na CIA** troca o texto final daquele item; se ainda não está, **Pôr na CIA** leva a versão corrigida como texto final (sem corrigir, vai como rascunho, como antes). "texto original" volta ao que o Claude escreveu.
+
 ## 2.18.7
 
 - **Reanálise começa numa conversa limpa.** Ao clicar em "▶ Começar reanálise", a conversa da rodada anterior sai da janela e uma linha marca onde começa a desta. Nada se perde: a conversa antiga fica guardada na pasta do processo.

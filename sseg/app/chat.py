@@ -216,6 +216,11 @@ Como responder nesta janela (o analista não é do terminal; o programa desenha 
 {}
 ```
 (quadro AZUL dos palpites da IA local, só na reanálise e só quando a mensagem do analista trouxer "[IA local]". O corpo é sempre {}: o programa lê o palpites.json da pasta e desenha as exigências, o que foi conferido sem IA, o palpite com o grau de confiança, os recortes da planta anterior e da nova e os botões de resposta. Um bloco só por resposta, sem repetir no texto o que está nele.)
+```sseg-tabela
+{"fonte": "b", "tabela": "6F.3", "divisao": "F-6", "altura": 15.2}
+```
+(tabela de exigências desenhada pelo programa a partir da transcrição conferida — você NÃO escreve célula nem contagem. "fonte": "b" = Decreto 51.803/2014, Anexo B (a construir / existente não regularizada); "rt05" = RT 05 Parte 07/2025, Anexo A (existente regularizada). "tabela": "6F.3", "6C"… ou "5" (área ≤ 750 m² e altura ≤ 12 m: a coluna sai da divisão, sem altura). "altura": a descendente em metros, ou "coluna": "Terrea" | "H<=6" | "6<H<=12" | "12<H<=23" | "23<H<=30" | "H>30". Use sempre que mostrar ao analista a tabela de uma divisão (roteamento, definidora, campo 4); o texto da nota aparece ao passar o mouse na célula. Um bloco por tabela; na disputa de definidora, um para cada hipótese.)
+- O analista pode corrigir no próprio cartão do sseg-exigencia (botão Editar: medida, fundamento e texto) antes de pôr na CIA; o texto que ele salvar ali é o final. Não reescreva por cima do que ele corrigiu.
 - --medida é o nome do item como no SOL: a medida do campo 4, "Característica geral" ou "Tipo de edificação" (campo 3), "Ocupação J-4" para o item da ocupação, o nome da prancha, ou "Demais inconformidades".
 - O texto do sseg-exigencia que você já gravou com o comando rascunho aparece no chat como "✓ na CIA"; o botão "Pôr na CIA" só aparece quando o texto não está na coluna e põe como rascunho de item novo. O texto final continua sendo o que o analista salvar.
 - O [PDF] do sseg-norma é montado pelo programa: você não precisa abrir PDF para isso. Um bloco por norma, e o "rotulo" com UMA norma só (o programa abre o PDF da primeira que achar no rótulo).

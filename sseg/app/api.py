@@ -1126,6 +1126,20 @@ class Api:
             out.append(st)
         return out
 
+    def tabela_exigencias(self, pedido):
+        """Bloco sseg-tabela (2.19.0): a coluna do caso lida da transcrição conferida (scripts/dados/tabelas/), com o
+        texto das notas. O Claude só diz qual tabela, divisão e altura; as células vêm daqui, nunca do modelo."""
+        try:
+            (m,) = self._scripts_do_clone("tabelas")
+        except ImportError:
+            raise RuntimeError("O SSEG desta pasta está atrás do programa (falta o tabelas.py): clique em Sincronizar com o GitHub.")
+        if not hasattr(m, "dados_linha"):
+            raise RuntimeError("O tabelas.py desta pasta é antigo: clique em Sincronizar com o GitHub.")
+        p = pedido or {}
+        fonte = str(p.get("fonte") or "b").lower()
+        fonte = "rt05" if fonte.startswith("rt") else "b"
+        return m.dados_linha(fonte, p.get("tabela"), p.get("divisao"), p.get("coluna"), p.get("altura"))
+
     def processo_atualizar(self, codigo, colecao, id_, campos):
         """O programa muda resposta/feita da pendência e final/fundamento da exigência. Rascunho não."""
         livres = {"pendencias": {"resposta", "feita", "enviada"}, "exigencias": {"final", "fundamento", "medida", "achado", "pedido", "pranchas"}}[colecao]
