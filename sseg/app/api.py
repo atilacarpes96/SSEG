@@ -1152,8 +1152,10 @@ class Api:
         mudou palavra a palavra. O texto do modelo vem do arquivo do banco, nunca do Claude."""
         try:
             (m,) = self._scripts_do_clone("banco_modelo")
-        except ImportError:
-            raise RuntimeError("O SSEG desta pasta está atrás do programa (falta o banco_modelo.py): clique em Sincronizar com o GitHub.")
+        except ImportError as e:
+            if not os.path.exists(os.path.join(self._clone(), "sseg", "scripts", "banco_modelo.py")):
+                raise RuntimeError("O SSEG desta pasta está atrás do programa (falta o banco_modelo.py): clique em Sincronizar com o GitHub.")
+            raise RuntimeError("banco_modelo.py não carregou no programa: %s" % e)
         return m.modelo(trecho or "", texto or None)
 
     def tabela_exigencias(self, pedido):
