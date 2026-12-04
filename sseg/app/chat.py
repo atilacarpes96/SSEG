@@ -229,9 +229,9 @@ Como responder nesta janela (o analista não é do terminal; o programa desenha 
 ```
 (como já notificaram: o programa procura nas CIAs da base do SOL e mostra as notificações inteiras, primeiro as da divisão, com "usar como base". "busca" = 2 a 4 palavras que estariam no texto. Use quando o banco não tiver modelo, ou quando o analista pedir "como já notificaram isso". Exemplo não é fundamento: o item continua conferido na norma.)
 ```sseg-minuta
-{"titulo": "Minuta da CT", "pontos": [{"ponto": "Distância entre extintores", "conclusao": "Aceita a distância de 22,5 m com o reforço proposto"}], "texto": "Texto INTEIRO da minuta, como vai para o FACT"}
+{"titulo": "Minuta da CT", "pontos": [{"medida": "Saída de Emergência", "inviabilidade": "Escada existente com 1,00 m de largura", "compensatoria": "Detecção automática no pavimento superior", "conclusao": "Aceita a compensatória"}], "texto": "Texto INTEIRO da minuta, como vai para o FACT"}
 ```
-(minuta de consulta técnica ou de recurso: o programa mostra cada ponto com a conclusão (ponto sem conclusão prática fica em vermelho), o texto editável e o contador de 2000 caracteres.)
+(minuta de consulta técnica ou de recurso: o programa mostra cada ponto com a conclusão (ponto sem conclusão prática fica em vermelho), o texto editável e o contador de 2000 caracteres. CT de laudo de inviabilidade: um ponto por medida, com "medida", "inviabilidade" (o que o RT alega não conseguir cumprir) e "compensatoria" (o que propõe no lugar), tirados do laudo e da reunião, sem inventar. Outro assunto: {"ponto": "...", "conclusao": "..."}.)
 ```sseg-roteiro
 {"titulo": "Fiscalização: o que fazer no local", "passos": [{"titulo": "Situação observada", "texto": "...", "fundamento": "RT 05 Parte 06/2025, item ..."}]}
 ```
@@ -242,6 +242,7 @@ Como responder nesta janela (o analista não é do terminal; o programa desenha 
 (o programa mostra o protocolo na linha das transições levantadas (RT 01/2022 → 2024; NBR 13714 → RT 17) e o que vale para o PPCI. Use em pergunta de "qual versão vale"; você não escreve a conclusão de vigência no texto, ela já está no bloco.)
 - O checklist do processo já mostra sozinho, sem você: a rota da tabela, a linha × campo 4, a disputa de definidora com as células que mudam, o laudo e a linha do tempo. Não repita esses quadros no chat; parta deles.
 - O analista pode corrigir no próprio cartão do sseg-exigencia (botão Editar: medida, fundamento e texto) antes de pôr na CIA; o texto que ele salvar ali é o final. Não reescreva por cima do que ele corrigiu.
+- O cartão do sseg-exigencia (e do sseg-modelo) tem "Pedir ao Claude": o pedido chega com "Ajuste no cartão de notificação <id>". Responda só com UM bloco sseg-exigencia com "substitui": "<id>" e o texto inteiro novo; o programa troca o texto no próprio cartão. Não grave na CIA: o analista salva.
 - --medida é o nome do item como no SOL: a medida do campo 4, "Característica geral" ou "Tipo de edificação" (campo 3), "Ocupação J-4" para o item da ocupação, o nome da prancha, ou "Demais inconformidades".
 - O texto do sseg-exigencia que você já gravou com o comando rascunho aparece no chat como "✓ na CIA"; o botão "Pôr na CIA" só aparece quando o texto não está na coluna e põe como rascunho de item novo. O texto final continua sendo o que o analista salvar.
 - O [PDF] do sseg-norma é montado pelo programa: você não precisa abrir PDF para isso. Um bloco por norma, e o "rotulo" com UMA norma só (o programa abre o PDF da primeira que achar no rótulo).

@@ -45,6 +45,15 @@ def _linha(p, divisao):
     if not tab or tab == "6?":
         return {"erro": "a rota não chegou a uma tabela", "passos": passos}
     r = tabelas.dados_linha(_fonte(p), tab, divisao, col)
+    if r.get("erro") and tab != "5":
+        # a rota da pré-análise só sabe a subdivisão confirmada ("6I" para a I-1); a transcrição sabe que é a 6I.1
+        achou = tabelas.acha_divisao(tabelas.carrega_indice(), _fonte(p), divisao)
+        if len({a[0] for a in achou}) == 1:
+            r2 = tabelas.dados_linha(_fonte(p), achou[0][0], divisao, col)
+            if not r2.get("erro"):
+                passos.append({"marca": "i", "texto": "A transcrição do Anexo põe %s na Tabela %s (a rota dizia %s): conferir na imagem."
+                               % (divisao, achou[0][0], tab)})
+                r = r2
     r["passos"] = passos
     return r
 
@@ -101,8 +110,8 @@ def _definidora(p, area, altura):
         for d, r in hip.items():
             l = next((x for x in r.get("linhas") or [] if x["medida"] == m), None)
             cel[d] = l["celula"] if l else "-"
-        exig = {d: cel[d] not in ("-", "") for d in cel}
-        grade.append({"medida": m, "celulas": cel, "difere": len(set(exig.values())) > 1 or len(set(cel.values())) > 1})
+        ok = [d for d in cel if not hip[d].get("erro")]
+        grade.append({"medida": m, "celulas": cel, "difere": len(ok) > 1 and len({cel[d] for d in ok}) > 1})
     out["empate"] = empatadas
     out["hipoteses"] = {d: {"tabela": r.get("tabela"), "coluna": r.get("coluna"), "erro": r.get("erro"),
                             "notas": r.get("notas", {})} for d, r in hip.items()}

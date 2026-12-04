@@ -56,7 +56,8 @@ def achar(trecho):
 
 def diferencas(modelo, texto):
     """[[op, trecho]] com op "=" (igual ao banco), "+" (acrescentado) ou "-" (tirado do banco), por palavra."""
-    a, b = re.findall(r"\S+\s*", modelo or ""), re.findall(r"\S+\s*", texto or "")
+    # palavra e pontuação separadas: "frigoríficas." → "frigoríficas" + "." (senão a palavra inteira aparece trocada)
+    a, b = re.findall(r"\w+\s*|[^\w\s]+\s*", modelo or ""), re.findall(r"\w+\s*|[^\w\s]+\s*", texto or "")
     sm = difflib.SequenceMatcher(None, [x.strip() for x in a], [x.strip() for x in b], autojunk=False)
     out = []
     for op, i1, i2, j1, j2 in sm.get_opcodes():
@@ -75,6 +76,7 @@ def modelo(trecho, texto=None):
     if not m:
         return {"erro": "não achei no banco um modelo que comece com esse trecho"}
     if texto:
+        texto = re.sub(r"^\s*-\s+", "", texto)  # o "\n- " do formato da caixa do SOL não é diferença do modelo
         m["diff"] = diferencas(m["modelo"], texto)
         m["mudou"] = sum(len(t.split()) for op, t in m["diff"] if op != "=")
     return m

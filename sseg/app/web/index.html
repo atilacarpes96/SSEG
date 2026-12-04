@@ -705,6 +705,9 @@ details.fase > summary { cursor: pointer; font-size: 12px; font-weight: 600; col
 .roteiro li.feito::before { content: "✓"; background: var(--ok); color: var(--cartao); }
 .roteiro li.feito > b { text-decoration: line-through; color: var(--suave); }
 .roteiro li > b { cursor: pointer; }
+.bt.mini { padding: 0 5px; font-size: 11px; line-height: 16px; min-height: 0; }
+.nota-cel { white-space: nowrap; }
+.placar { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .cit-itens { font-size: 12px; margin: 2px 0 4px; }
 .cit-itens:empty { display: none; }
 .rev-pedir { display: flex; gap: 8px; align-items: flex-end; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--linha); }
@@ -3462,28 +3465,67 @@ const exigDaCIA = (codigo, texto) => {
   const k = alvo ? ex.findIndex(e => [e.rascunho, e.final].some(t => normCIA(t) === alvo)) : -1;
   return k >= 0 ? { e: ex[k], n: k + 1 } : null;
 };
+// 2.20.0 (pedido do Átila): o ajuste pedido ao Claude volta NO MESMO cartão. O cartão tem um id estável (hash do texto
+// original); o Claude responde com um sseg-exigencia com "substitui": "<id>", que troca o texto aqui em vez de abrir outro.
+const CARTOES = {};
+const idCartao = t => "n" + [...(t || "")].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
 function exigenciaBloco(d, ctx) {
   const processo = ctx && /^A\d{8}/.test(ctx.chave);
   const orig = { medida: d.medida || "", fundamento: d.fundamento || "", texto: d.texto || "" };
-  let cur = { ...orig }, naCIA = processo ? exigDaCIA(ctx.chave, orig.texto) : null, editando = false;
-  const caixa = el("div", { class: "cartao-exig por-cia" });  // por-cia: recarregarRegistro repinta (o Claude gravou pelo script)
-  caixa.pintar = () => { if (!editando && processo) { naCIA = exigDaCIA(ctx.chave, cur.texto); ver(); } };
+  const id = idCartao(orig.medida + "|" + orig.texto);
+  let cur = { ...orig }, naCIA = processo ? exigDaCIA(ctx.chave, orig.texto) : null, item = naCIA, editando = false, quem = "", esperando = false, avisado = orig.texto;
+  const caixa = el("div", { class: "cartao-exig por-cia", "data-cartao": id });  // por-cia: recarregarRegistro repinta (o Claude gravou pelo script)
+  CARTOES[id] = caixa;
+  caixa.pintar = () => { if (!editando && processo) ver(); };
   const conta = t => el("span", { class: "discreto", style: "margin-left:auto;" + (t.length > 1950 ? "color:var(--verm);font-weight:700" : "") }, t.length + " / 2000");
   const editado = () => ["medida", "fundamento", "texto"].some(k => cur[k] !== orig[k]);
+  const avisarMudou = () => { if (cur.texto !== avisado) { avisado = cur.texto; caixa.dispatchEvent(new CustomEvent("mudou", { detail: cur })); } };
+  // o Claude respondeu ao pedido: troca o texto aqui (o analista ainda decide com Salvar/Pôr na CIA)
+  caixa.trocar = novo => {
+    cur = { medida: novo.medida || cur.medida, fundamento: novo.fundamento || cur.fundamento, texto: novo.texto || cur.texto };
+    quem = "claude"; esperando = false; ver();
+  };
+  const salvarNoItem = async (b, novo) => {
+    await api("processo_atualizar", [ctx.chave, "exigencias", item.e.id, { final: novo.texto, medida: novo.medida, fundamento: novo.fundamento }], b);
+    await recarregarRegistro();
+    avisar("✓ Item " + item.n + " da coluna CIA atualizado" + (item.e.lancado ? " — lance de novo no SOL" : "") + ".");
+  };
+  // pedir ajuste ao Claude sem sair do cartão: vai o texto que está aqui agora (com a correção do analista, se houver)
+  const pedidoClaude = base => {
+    if (!ctx) return null;
+    const p = campoCresce("Pedir ajuste ao Claude neste texto (ex.: tirar a parte da planta; citar a RT 11)… Enter manda", "margin-top:6px", () => pedir(), true);
+    const pedir = () => {
+      const t = p.value.trim();
+      if (!t) return avisar("Escreva o que quer mudar.", true);
+      const b = base();
+      esperando = true;
+      chatEnviar(ctx, "Ajuste no cartão de notificação " + id + ". Pedido do analista: " + t + "\n\nTexto atual do cartão" + (b.medida ? " (" + b.medida + (b.fundamento ? " · " + b.fundamento : "") + ")" : "") + ":\n" + b.texto +
+        "\n\nResponda só com UM bloco sseg-exigencia com \"substitui\": \"" + id + "\", a medida, o fundamento e o texto INTEIRO novo, no formato da caixa do SOL. " +
+        "O programa troca o texto no próprio cartão; não repita o texto fora do bloco e não grave nada na CIA.");
+      cur = b; ver();
+    };
+    return el("div", { class: "rev-pedir" }, p, el("button", { class: "bt", on: { click: pedir } }, selo("claude"), "Pedir ao Claude"));
+  };
   const ver = () => {
     editando = false;
+    if (processo) { naCIA = exigDaCIA(ctx.chave, cur.texto); if (naCIA) item = naCIA; }
     const marca = naCIA ? el("span", { class: "ok-tag", title: "O texto já está na coluna CIA" }, "✓ na CIA, item " + naCIA.n)
+      : item ? el("button", { class: "bt p", title: "Troca o texto final do item " + item.n + " da coluna CIA por este", on: { click: ev => salvarNoItem(ev.currentTarget, cur) } }, "Salvar na CIA (item " + item.n + ")")
       : processo ? el("button", { class: "bt", title: editado() ? "Põe o texto corrigido como item novo da coluna CIA (texto final)" : "Põe como rascunho de um item novo da coluna CIA",
           on: { click: async ev => {
             await api("processo_exigencia", [ctx.chave, cur.texto, cur.medida, cur.fundamento, editado() ? "analista" : "claude"], ev.currentTarget);
             await recarregarRegistro();
           } } }, "Pôr na CIA") : null;
-    caixa.replaceChildren(
-      el("div", { class: "discreto" }, [cur.medida, cur.fundamento].filter(Boolean).join(" · "), editado() ? el("span", { class: "editado" }, "  · corrigido por você") : null),
+    const rotulo = !editado() ? null : el("span", { class: "editado" }, quem === "claude" ? "  · ajustado pelo Claude a seu pedido" : "  · corrigido por você");
+    caixa.replaceChildren(...[
+      el("div", { class: "discreto" }, [cur.medida, cur.fundamento].filter(Boolean).join(" · "), rotulo),
       comNormas("div", { class: "txt" }, cur.texto),
       el("div", { class: "rod", style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, marca,
         el("button", { class: "bt", title: "Corrigir medida, fundamento ou texto aqui mesmo", on: { click: editar } }, "Editar"),
-        el("button", { class: "bt", on: { click: () => copiar(cur.texto) } }, "Copiar"), conta(cur.texto)));
+        el("button", { class: "bt", on: { click: () => copiar(cur.texto) } }, "Copiar"),
+        esperando ? el("span", { class: "discreto" }, "aguardando o Claude…") : null, conta(cur.texto)),
+      pedidoClaude(() => cur)].filter(Boolean));
+    avisarMudou();
   };
   const editar = () => {
     if (editando) return;
@@ -3498,22 +3540,19 @@ function exigenciaBloco(d, ctx) {
       const novo = pega();
       if (!novo.texto.trim()) return avisar("O texto ficou vazio.", true);
       if (novo.texto.length > 2000) return avisar("O texto passou de 2000 caracteres: a caixa do SOL não aceita.", true);
-      if (naCIA) {
-        await api("processo_atualizar", [ctx.chave, "exigencias", naCIA.e.id, { final: novo.texto, medida: novo.medida, fundamento: novo.fundamento }], ev.currentTarget);
-        await recarregarRegistro();
-        cur = novo; naCIA = exigDaCIA(ctx.chave, cur.texto) || naCIA;
-        avisar("✓ Item " + naCIA.n + " da coluna CIA atualizado" + (naCIA.e.lancado ? " — lance de novo no SOL" : "") + ".");
-      } else cur = novo;
+      if (item) await salvarNoItem(ev.currentTarget, novo);
+      cur = novo; quem = "analista";
       ver();
     };
-    caixa.replaceChildren(
+    caixa.replaceChildren(...[
       el("div", { class: "ex-campos" }, med, fun), ta,
       el("div", { class: "rod", style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" },
-        el("button", { class: "bt p", title: naCIA ? "Troca o texto final do item " + naCIA.n + " da coluna CIA" : "Guarda a correção neste cartão; depois use Pôr na CIA",
-          on: { click: salvar } }, naCIA ? "Salvar na CIA" : "Pronto"),
+        el("button", { class: "bt p", title: item ? "Troca o texto final do item " + item.n + " da coluna CIA" : "Guarda a correção neste cartão; depois use Pôr na CIA",
+          on: { click: salvar } }, item ? "Salvar na CIA" : "Pronto"),
         el("button", { class: "bt", on: { click: ver } }, "Cancelar"),
         el("button", { class: "bt link", title: "Volta ao texto que o Claude escreveu", on: { click: () => { med.value = orig.medida; fun.value = orig.fundamento; ta.value = orig.texto; ta.dispatchEvent(new Event("input")); } } }, "texto original"),
-        c));
+        c),
+      pedidoClaude(pega)].filter(Boolean));
     requestAnimationFrame(() => { autoAltura(ta); ta.focus(); });
   };
   ver();
@@ -3666,16 +3705,57 @@ function casoBloco() {
         el("b", {}, o.divisao), (o.risco || "").toLowerCase(), o.marcada ? el("small", { class: "discreto" }, "· marcada pelo RT") : null)))];
       if (df.f6) filhos.push(el("div", { class: "discreto" }, "F-6 entre as predominantes: é sempre a definidora (RT 01/2024, 5.1.2.1)."));
       else if (df.empate.length) {
+        // 2.20.0 (pedido do Átila): o analista marca, em cada célula com nota, se a nota se aplica ao caso (conta) ou não;
+        // a contagem do critério (b) sai das marcações dele, gravadas em analise.json (marcas "nota|<hipótese>|<medida>").
         const hs = Object.keys(df.hipoteses), dif = df.grade.filter(g => g.difere).length;
+        const marcas = (PR.reg && PR.reg.marcas) || {}, chaveN = (h, m) => "nota|" + h + "|" + m;
+        const marcarNota = (h, m, v) => {
+          const k = chaveN(h, m), novo = marcas[k] === v ? null : v;
+          if (PR.reg) { PR.reg.marcas = PR.reg.marcas || {}; if (novo) PR.reg.marcas[k] = novo; else delete PR.reg.marcas[k]; }
+          api("processo_marcar", [PR.codigo, "marcas", k, novo]).catch(() => {});
+          pintarChecklist();
+        };
         filhos.push(el("div", { class: "aviso-am" }, "Empate no grau de risco entre " + df.empate.join(" e ") + ": vale a que exigir mais medidas (RT 01/2024, 5.1.2 b). " +
-          "A decisão é sua: as notas das células decidem a contagem."));
-        const t = el("table", { class: "c4 hip" }, el("thead", {}, el("tr", {}, el("th", {}, "Medida"), ...hs.map(h => el("th", {}, h + " · Tab. " + (df.hipoteses[h].tabela || "?"))))),
+          "Nas células com nota, marque se a nota vale para este caso (✓ conta, ✗ não conta): a contagem embaixo sai das suas marcações."));
+        const conta = Object.fromEntries(hs.map(h => [h, { n: 0, falta: 0 }]));
+        const t = el("table", { class: "c4 hip" }, el("thead", {}, el("tr", {}, el("th", {}, "Medida"), ...hs.map(h => el("th", {}, h + " · Tab. " + (df.hipoteses[h].tabela || "?") +
+            (df.hipoteses[h].erro ? " ✗" : ""))))),
           el("tbody", {}, ...df.grade.map(g => el("tr", {}, el("td", {}, g.medida), ...hs.map(h => {
-            const v = g.celulas[h], ns = (v.match(/\d+/g) || []);
-            return el("td", Object.assign({ class: g.difere ? "difere" : "", "data-hip": h }, ns.length && v !== "-" ? { "data-nota": ns.join(", ") } : {}), v === "-" ? "—" : v);
+            const v = g.celulas[h], ns = (v.match(/\d+/g) || []), comNota = ns.length && v !== "-";
+            if (df.hipoteses[h].erro) return el("td", {}, "—");
+            if (v === "-") return el("td", { class: g.difere ? "difere" : "" }, "—");
+            if (!comNota) { conta[h].n++; return el("td", { class: g.difere ? "difere" : "" }, v); }
+            const m = marcas[chaveN(h, g.medida)];
+            if (m === "conta") conta[h].n++; else if (!m) conta[h].falta++;
+            return el("td", { class: (g.difere ? "difere " : "") + "nota-cel" },
+              el("span", { "data-hip": h, "data-nota": ns.join(", ") }, v), " ",
+              el("button", { class: "bt mini" + (m === "conta" ? " p" : ""), title: "a nota vale para este caso: a medida conta", on: { click: () => marcarNota(h, g.medida, "conta") } }, "✓"),
+              el("button", { class: "bt mini" + (m === "nao" ? " p" : ""), title: "a nota não vale para este caso: a medida não conta", on: { click: () => marcarNota(h, g.medida, "nao") } }, "✗"));
           })))));
         dicasNotas(t, a => (df.hipoteses[a.dataset.hip] || {}).notas);
-        filhos.push(el("div", { class: "discreto" }, dif ? dif + " medida(s) mudam entre as hipóteses (em destaque)." : "As hipóteses marcam as mesmas células nesta tabela."), el("div", { class: "tab-exig" }, t));
+        const erros = hs.filter(h => df.hipoteses[h].erro);
+        const pend = hs.reduce((s, h) => s + conta[h].falta, 0);
+        const ord = hs.filter(h => !df.hipoteses[h].erro).sort((a, b) => conta[b].n - conta[a].n);
+        const placar = el("div", { class: "placar" }, ...ord.map(h => el("span", { class: "ocp" }, el("b", {}, h), conta[h].n + " medida(s)" + (conta[h].falta ? " + " + conta[h].falta + " nota(s) a marcar" : ""))));
+        let veredito = null;
+        if (erros.length) veredito = el("div", { class: "aviso-am" }, "Não consegui ler a tabela de " + erros.join(", ") + ": " + erros.map(h => df.hipoteses[h].erro).join("; ") + ". Conferir na imagem.");
+        else if (pend) veredito = el("div", { class: "discreto" }, "Faltam " + pend + " nota(s) para fechar a contagem.");
+        else if (ord.length > 1 && conta[ord[0]].n === conta[ord[1]].n) veredito = el("div", { class: "aviso-am" }, "Pelas suas marcações, o número de medidas também empata (" + conta[ord[0]].n + "). Decida pelo caso.");
+        else if (ord.length > 1) {
+          const esc = marcas["definidora"];
+          veredito = el("div", { class: "linha-bts", style: "flex-wrap:wrap;margin-top:4px" },
+            el("span", {}, "Pelas suas marcações, ", el("b", {}, ord[0]), " exige mais medidas (" + conta[ord[0]].n + " × " + conta[ord[1]].n + ")."),
+            esc === ord[0] ? el("span", { class: "ok-tag" }, "✓ definidora registrada: " + esc)
+              : el("button", { class: "bt p", title: "Grava no registro do processo que a definidora é " + ord[0] + " (decisão sua)", on: { click: () => {
+                  if (PR.reg) { PR.reg.marcas = PR.reg.marcas || {}; PR.reg.marcas.definidora = ord[0]; }
+                  api("processo_marcar", [PR.codigo, "marcas", "definidora", ord[0]]).catch(() => {}); pintarChecklist(); } } }, "Registrar " + ord[0] + " como definidora"),
+            el("button", { class: "bt link", title: "Manda a decisão e a contagem ao Claude (gasta token só ao clicar)", on: { click: () => chatEnviar(ctxDe(PR.codigo, PR.fluxo, ""),
+              "Definidora decidida por mim no checklist (empate no grau de risco, RT 01/2024, 5.1.2 b): " + ord.map(h => h + " exige " + conta[h].n + " medida(s)").join("; ") +
+              ", com as notas aplicadas assim: " + Object.entries(marcas).filter(([k]) => k.startsWith("nota|")).map(([k, v]) => k.slice(5).replace("|", " · ") + ": " + (v === "conta" ? "conta" : "não conta")).join("; ") +
+              ". A definidora é " + ord[0] + ". Siga a partir disso.") } }, selo("claude"), "avisar o Claude"));
+        }
+        filhos.push(el("div", { class: "discreto" }, dif ? dif + " medida(s) mudam entre as hipóteses (em destaque)." : "As hipóteses marcam as mesmas células nesta tabela."),
+          el("div", { class: "tab-exig" }, t), placar, veredito);
       }
       partes.push(sec("Ocupação definidora", df.empate.length && !df.f6 ? el("span", { style: "color:var(--c-analise);font-weight:600" }, "empate") : "", ...filhos));
     }
@@ -3702,20 +3782,22 @@ const COL_DE = { "Térrea": "Terrea", "H ≤ 6 m": "H<=6", "6 < H ≤ 12 m": "6<
 // sseg-modelo: {modelo: "<começo do modelo no banco>", texto, medida, fundamento} → o texto validado ao lado do final,
 // com o que mudou destacado, e embaixo o cartão editável da notificação (o mesmo do sseg-exigencia).
 function modeloBloco(d, ctx) {
-  const caixa = el("div", {}, el("div", { class: "discreto" }, "procurando o modelo no banco…"));
-  const cartao = exigenciaBloco(d, ctx);
-  api("banco_modelo", [d.modelo || "", d.texto || ""]).then(m => {
-    if (!m || m.erro) return caixa.replaceChildren(el("div", { class: "aviso-am", style: "background:var(--am-bg);border:1px solid var(--am-borda);border-radius:6px;padding:5px 8px;font-size:12px" },
-      "Não achei este modelo no banco: o texto abaixo não tem conferência com um modelo validado."), cartao);
+  const cartao = exigenciaBloco(d, ctx), cab = el("div", {}, el("div", { class: "discreto" }, "procurando o modelo no banco…"));
+  const caixa = el("div", {}, cab, cartao);
+  // o texto do cartão mudou (Editar, ou o Claude a pedido): refaz a comparação com o modelo
+  const comparar = texto => api("banco_modelo", [d.modelo || "", texto || ""]).then(m => {
+    if (!m || m.erro) return cab.replaceChildren(el("div", { class: "aviso-am", style: "background:var(--am-bg);border:1px solid var(--am-borda);border-radius:6px;padding:5px 8px;font-size:12px" },
+      "Não achei este modelo no banco: o texto abaixo não tem conferência com um modelo validado."));
     const mud = m.mudou || 0;
-    caixa.replaceChildren(
+    cab.replaceChildren(...[
       el("div", { class: "discreto" }, "Modelo do banco · " + m.secao + " · ", el("b", { style: mud ? "color:var(--c-analise)" : "color:var(--ok)" },
         mud ? mud + " palavra(s) diferentes do texto validado" : "idêntico ao texto validado")),
       el("details", { open: mud > 0 }, el("summary", { class: "discreto" }, "o que mudou em relação ao banco (verde: acrescentado; riscado: tirado)"),
         el("div", { class: "diff-txt" }, ...(m.diff || [["=", m.modelo]]).map(([op, t]) => op === "+" ? el("ins", {}, t) : op === "-" ? el("del", {}, t) : t))),
-      m.ressalva ? el("div", { class: "discreto" }, "Ressalva no banco: " + m.ressalva) : null,
-      cartao);
-  }).catch(() => caixa.replaceChildren(cartao));
+      m.ressalva ? el("div", { class: "discreto" }, "Ressalva no banco: " + m.ressalva) : null].filter(Boolean));
+  }).catch(() => cab.replaceChildren());
+  cartao.addEventListener("mudou", ev => comparar(ev.detail.texto));
+  comparar(d.texto);
   return caixa;
 }
 // sseg-exemplos: {busca, divisao?} → notificações reais das CIAs na base do SOL (servidor), com "usar como base"
@@ -3726,8 +3808,9 @@ function exemplosBloco(d, ctx) {
     const div = (d.divisao || "").toUpperCase();
     if (div) ls = ls.filter(l => (l.divisao || "").toUpperCase() === div).concat(ls.filter(l => (l.divisao || "").toUpperCase() !== div));
     ls = ls.slice(0, +d.n || 5);
-    caixa.replaceChildren(el("b", {}, "Como já notificaram: \"" + (d.busca || "") + "\""),
-      el("div", { class: "discreto" }, (r.total || 0) + " notificação(ões) em " + (r.processos || 0) + " processo(s)" + (div ? "; primeiro as da " + div : "") + ". Exemplo não é fundamento: conferir o item."),
+    caixa.replaceChildren(el("b", {}, "Notificações parecidas já lançadas no SOL: \"" + (d.busca || "") + "\""),
+      el("div", { class: "discreto" }, "Busca nas CIAs já emitidas (base do SOL, todos os analistas): " + (r.total || 0) + " notificação(ões) em " + (r.processos || 0) + " processo(s)" +
+        (div ? "; primeiro as da " + div : "") + ". Serve de ponto de partida para a redação, não de fundamento: o item continua conferido na norma."),
       ...ls.map(l => {
         const t = l.trechos[0], texto = (t.antes + t.achado + t.depois).trim();
         const ex = el("div", { class: "exemplo" },
@@ -3751,8 +3834,17 @@ function minutaBloco(d) {
   const pts = d.pontos || [];
   return el("div", { class: "cartao-exig", style: "border-left-color:var(--c-ct)" },
     el("b", {}, d.titulo || "Minuta"),
-    pts.length ? el("table", { class: "c4", style: "margin:4px 0" }, el("tbody", {}, ...pts.map((p, i) => el("tr", { class: p.conclusao ? "" : "falta" },
-      el("td", {}, (i + 1) + ". " + (p.ponto || "")), el("td", { class: "est " + (p.conclusao ? "ok" : "falta") }, p.conclusao || "sem conclusão prática"))))) : null,
+    // 2.20.0 (pedido do Átila): CT de laudo mostra, por ponto, a medida, a inviabilidade alegada e a compensatória
+    pts.length ? (() => {
+      const inv = pts.some(p => p.medida || p.inviabilidade || p.compensatoria);
+      const cols = inv ? ["Medida", "Inviabilidade alegada", "Compensatória", "Conclusão"] : ["Ponto", "Conclusão"];
+      return el("div", { class: "tab-exig" }, el("table", { class: "c4", style: "margin:4px 0" },
+        el("thead", {}, el("tr", {}, ...cols.map(c => el("th", {}, c)))),
+        el("tbody", {}, ...pts.map((p, i) => el("tr", { class: p.conclusao ? "" : "falta" },
+          ...(inv ? [el("td", {}, el("b", {}, p.medida || p.ponto || "")), el("td", {}, p.inviabilidade || "—"), el("td", {}, p.compensatoria || "—")]
+                  : [el("td", {}, (i + 1) + ". " + (p.ponto || ""))]),
+          el("td", { class: "est " + (p.conclusao ? "ok" : "falta") }, p.conclusao || "sem conclusão prática"))))));
+    })() : null,
     ta, el("div", { class: "rod", style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" },
       el("button", { class: "bt", on: { click: () => copiar(ta.value) } }, "Copiar"), conta));
 }
@@ -3797,7 +3889,10 @@ const BLOCOS = {
     d.norma ? BLOCOS["sseg-norma"](d.norma) : null),
   "sseg-norma": d => el("div", { class: "discreto" }, comNormas("span", {}, d.rotulo || ""),
     " ", el("button", { class: "bt link", title: "Abre o PDF oficial de: " + (d.rotulo || ""), on: { click: ev => api("norma_pdf", [d.rotulo || "", d.consulta || ""], ev.currentTarget) } }, "PDF")),
-  "sseg-exigencia": (d, ctx) => exigenciaBloco(d, ctx),
+  // 2.20.0: resposta a "Pedir ao Claude" no cartão — troca o texto no cartão de origem em vez de abrir outro
+  "sseg-exigencia": (d, ctx) => d && d.substitui && CARTOES[d.substitui] && CARTOES[d.substitui].isConnected
+    ? (CARTOES[d.substitui].trocar(d), el("div", { class: "discreto" }, "✓ texto trocado no cartão acima" + (d.medida ? " (" + d.medida + ")" : "")))
+    : exigenciaBloco(d, ctx),
   "sseg-tabela": d => tabelaBloco(d || {}),
   // 2.6.7 (pedido do Átila): o revisor aponta e sugere; o analista decide em cada uma. Aplicar troca o texto final daquela
   // exigência na coluna CIA (o anterior fica guardado); Ignorar só registra. Nada muda sem o clique.

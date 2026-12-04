@@ -94,7 +94,8 @@ def main():
          and _est.get("Iluminação de emergência") == "falta" and _est.get("Hidrantes e mangotinhos") == "nota_falta"
          and _c["campo4"]["a_mais"] == ["Isolamento de Risco entre Edificações"] and _c["linha"]["normas"][0] == "RT 01/2024"
          and _c2["rota"].get("tabela", "").startswith("6G") and _c2["usado"]["corrigido"] and _c2["rota"].get("coluna") == "12 < H ≤ 23 m"
-         and _c3["definidora"]["empate"] == ["F-8", "I-1"] and any(g["difere"] for g in _c3["definidora"]["grade"])
+         and _c3["definidora"]["empate"] == ["F-8", "I-1"] and _c3["definidora"]["hipoteses"]["I-1"]["tabela"] == "6I.1"
+         and not any(h["erro"] for h in _c3["definidora"]["hipoteses"].values()) and any(g["difere"] for g in _c3["definidora"]["grade"])
          and [n["texto"] for n in _pc.vigencia("2024-12-31")][0] == "RT 01/2022",
          json.dumps([_c["rota"].get("erro"), _est, _c2["rota"].get("tabela"), _c3["definidora"].get("empate")], ensure_ascii=False)[:400])
     _m = _bm.modelo("Na planta baixa do PPCI deverá ser informada a temperatura",
