@@ -4,6 +4,12 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.20.1
+
+- **Campo 4 × tabela mostra a norma citada em cada medida**, com a conferência que a pré-análise já fazia: a norma citada contra o índice, pela data de protocolo. ✓ bate; ! versão diferente ou nenhuma citada, com o motivo embaixo e o botão "conferir norma" (o Claude confere a vigência e, se proceder, redige o "Adequar norma utilizada").
+- **Medidas a mais no campo 4 viram linhas do quadro**, com a norma citada conferida do mesmo jeito (a falta delas não se notifica, mas a norma errada sim).
+- **Modelo do banco no chat voltou a funcionar no programa**: o SSEG.exe não levava uma parte do Python (difflib) que a comparação usava, e aparecia "falta o banco_modelo.py". A anotação "✅ conferido…" do banco não entra mais como texto do modelo.
+
 ## 2.20.0
 
 - **Checklist novo: "O caso" em quadros.** Logo abaixo das pendências, montado pelo programa a partir da pré-análise, sem gastar Claude:

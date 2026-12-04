@@ -996,6 +996,13 @@ def main():
             return True
         except ValueError:
             return False
+    caso("painel do caso: norma citada no campo 4 conferida por medida (versão velha e medida a mais sem norma)",
+         (lambda pc, p: (lambda c: any(x["medida"] == "Extintores" and x["norma"]["estado"] == "atencao" and "RT 14/2016" in x["norma"]["texto"] for x in c["itens"])
+                         and c["a_mais_itens"][0]["norma"]["estado"] == "atencao")(pc._campo4(p, pc._linha(p, "I-1"))))(
+             __import__("painel_caso"),
+             {"situacao_existencia": "a construir", "data_protocolo": "2026-06-01", "area_total_construida": 900.0, "altura_descendente": 4.0,
+              "pavimentos": {"acima": 1, "subsolo": 0}, "ocupacoes": [{"divisao": "I-1", "grau_risco": "MEDIO", "predominante": True, "definidora": True}],
+              "medidas": [{"medida": "Extintores de Incêndio", "norma": "Resolução Técnica nº 14/2009"}, {"medida": "Isolamento de Risco entre Edificações", "norma": ""}]}))
     caso("painel do caso: laudo rotulado (INVIABILIDADE n / COMPENSATÓRIA n) vira quadro com a medida pelo texto",
          (lambda q: len(q) == 2 and q[0]["medida"] == "Hidrantes e Mangotinhos" and q[1]["medida"] == "Saída de Emergência"
           and q[1]["compensatoria"].startswith("Reforço"))(

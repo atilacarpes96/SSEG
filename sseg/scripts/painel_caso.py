@@ -59,12 +59,37 @@ def _linha(p, divisao):
     return r
 
 
+MARCA_NORMA = {"OK": "ok", "!!": "atencao", "XX": "erro", "??": "pergunta", "  ": "info"}
+
+
+def _normas(p):
+    """A conferência que a pré-análise já faz (sseg.confere_normas): a norma citada no campo 4 × o índice, pela data
+    de protocolo. Aqui só se reparte por medida, para o quadro mostrar ao lado de cada uma (pedido do Átila, 04/12/2026)."""
+    por, gerais = {}, []
+    nomes = sorted({m.get("medida") or "" for m in p.get("medidas") or []}, key=len, reverse=True)
+    for marca, texto in sseg.confere_normas(p).linhas:
+        if not texto or texto.startswith("=="):
+            continue
+        nome = next((n for n in nomes if n and texto.startswith(n + " — ")), None)
+        item = {"estado": MARCA_NORMA.get(marca, "info"), "texto": texto[len(nome) + 3:] if nome else texto}
+        if nome:
+            por[sseg.canon_medida(nome) or nome] = item
+        elif not texto.startswith("Data de protocolo"):
+            gerais.append(item)
+    return por, gerais
+
+
 def _campo4(p, linha):
-    presentes = {}
+    presentes, citada = {}, {}
     for m in p.get("medidas") or []:
         c = sseg.canon_medida(m.get("medida"))
         if c:
             presentes[c] = m.get("medida")
+            citada[c] = (m.get("norma") or "").strip()
+    try:
+        normas, gerais = _normas(p)
+    except Exception as e:  # a conferência não pode derrubar o quadro
+        normas, gerais = {}, [{"estado": "pergunta", "texto": "Conferência das normas não rodou: %s" % e}]
     itens, exigidas = [], set()
     for l in linha.get("linhas") or []:
         c = sseg.canon_medida(l["medida"])
@@ -79,9 +104,11 @@ def _campo4(p, linha):
         else:
             estado = "ok" if tem else "falta"
         itens.append({"medida": l["medida"], "celula": l["celula"], "notas": l["notas"], "estado": estado,
-                      "no_campo4": presentes.get(c)})
+                      "no_campo4": presentes.get(c), "citada": citada.get(c, ""), "norma": normas.get(c)})
     a_mais = [nome for c, nome in presentes.items() if c not in exigidas]
-    return {"itens": itens, "a_mais": a_mais}
+    # medida a mais também vai como linha do quadro (não se notifica, mas a norma citada se confere)
+    a_mais_itens = [{"medida": nome, "citada": citada.get(c, ""), "norma": normas.get(c)} for c, nome in presentes.items() if c not in exigidas]
+    return {"itens": itens, "a_mais": a_mais, "a_mais_itens": a_mais_itens, "normas_gerais": gerais}
 
 
 def _definidora(p, area, altura):
