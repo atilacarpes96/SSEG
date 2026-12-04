@@ -550,6 +550,13 @@ def confere_normas(p, s=None):
                   "versoes (ex.: RT 01/2022 x RT 01/2024). Pedir ao usuario.")
     else:
         s.info("Data de protocolo: %s" % protocolo.isoformat())
+    atualizacao = p.get("atualizacao_ppci")
+    if atualizacao:  # (04/12/2026) IN 058/2025, Art. 3º § 1º — ver normas/in-058-2025-atualizacao-novo-ppci.md
+        s.pergunta("O processo se declara ATUALIZACAO DE PPCI (\"%s\"). IN 058/2025, Art. 3o, par. 1o: na "
+                   "atualizacao vale a norma da epoca da APROVACAO do PPCI anterior, entao norma antiga no campo 4 "
+                   "pode estar certa. Antes, confirmar que cabe atualizacao: ampliacao acima de 100%%, segunda "
+                   "ampliacao, ampliacao em F-6, ou mudanca de area, layout, ocupacao, altura, risco ou populacao "
+                   "que acrescente medida e NOVO PPCI, com a norma de hoje (Arts. 4o a 7o)." % atualizacao)
 
     medidas = p.get("medidas", [])
     if not medidas:
@@ -618,6 +625,11 @@ def confere_normas(p, s=None):
             s.pergunta("%s — cita '%s'; o indice espera %s. As datas de transicao entre as versoes "
                        "dessa RT NAO estao registradas no projeto — nao dar como errado sem confirmar."
                        % (nome, citada, alvo))
+        elif atualizacao:
+            s.pergunta("%s — cita '%s'; hoje o indice aponta %s%s. Processo de atualizacao (IN 058, Art. 3o, "
+                       "par. 1o): so notificar 'Adequar norma utilizada' se NAO couber atualizacao ou se a norma "
+                       "citada nao for a da epoca da aprovacao."
+                       % (nome, citada, alvo, " (desde %s)" % vig.isoformat() if vig else ""))
         else:
             s.atencao("%s — cita '%s'; o indice aponta %s como vigente%s. Conferir e, se for o caso, "
                       "notificar 'Adequar norma utilizada'."

@@ -58,6 +58,23 @@ def main():
     # 3. tabela 6I.1
     rc, out = rodar([os.path.join(AQUI, "tabelas.py"), "linha", "--fonte", "rt05", "--tabela", "6I.1", "--divisao", "I-1", "--coluna", "H<=6"])
     caso("tabela 6I.1 I-1 H<=6", rc == 0 and "TOTAL DE CELULAS MARCADAS: 8" in out and "X1" in out and "20 metros" in out, out[-300:])
+    # 3b. (04/12/2026) processo de atualização de PPCI (IN 058, Art. 3º § 1º): norma antiga vira pergunta, não "notificar"
+    import pre_analise as _pa
+    with tempfile.TemporaryDirectory() as _d:
+        with open(os.path.join(_d, "memorial SOL 1.txt"), "w", encoding="utf-8") as _f:
+            _f.write("ATUALIZAÇÃO DE PPCI\nPPCI ANTERIOR n° 11.330/1 - Sisbom\n")
+        _atu = _pa.atualizacao_ppci(_d)
+        with open(os.path.join(FIX, "processo-1a-analise.json"), encoding="utf-8") as _f:
+            _proc = json.load(_f)
+        _proc["atualizacao_ppci"] = _atu
+        _proc["medidas"] = [{"medida": "Iluminação de Emergência", "norma": "ABNT NBR 10898"}]
+        _proc.setdefault("data_protocolo", "2026-12-02")
+        _j = os.path.join(_d, "p.json")
+        with open(_j, "w", encoding="utf-8") as _f:
+            json.dump(_proc, _f, ensure_ascii=False)
+        rc, out = rodar([os.path.join(AQUI, "sseg.py"), "check", "--json", _j])
+    caso("pré-análise: atualização de PPCI (IN 058) troca o 'Adequar norma' por pergunta",
+         _atu.startswith("PPCI ANTERIOR") and "IN 058" in out and "!! Ilumina" not in out and "?? Ilumina" in out, out[-500:])
     # 4. revisar-cia com os erros plantados
     rc, out = rodar([os.path.join(AQUI, "sseg.py"), "revisar-cia", "--cia", os.path.join(FIX, "cia-teste.txt"),
                      "--textos", os.path.join(FIX, "cia-erros-plantados.json"), "--json", os.path.join(FIX, "processo-1a-analise.json")])

@@ -153,9 +153,11 @@ protocolo. As duas regras se encaixam: **atualização → norma da época da ap
 
 ## Reflexo na análise (campo 4 / planta / CIA)
 
-- **Campo 4:** em atualização, a norma citada pode ser a da época da aprovação. O script de
-  pré-análise compara com o índice pela data de protocolo do SOL e acusa "não bate": nesses
-  processos o alerta precisa ser lido à luz do Art. 3º § 1º.
+- **Campo 4:** em atualização, a norma citada pode ser a da época da aprovação. Desde 04/12/2026
+  a pré-análise (`pre_analise.atualizacao_ppci`) procura "ATUALIZAÇÃO DE PPCI" ou "PPCI ANTERIOR"
+  no texto das plantas e do memorial (o SOL não tem campo para isso). Achando, abre a seção de
+  normas com um "??" sobre o Art. 3º § 1º e troca cada "!! … notificar 'Adequar norma utilizada'"
+  por "??": conferir se cabe atualização antes de notificar.
 - **Planta e memorial:** procurar a nota "ATUALIZAÇÃO DE PPCI", o número do PPCI anterior e a
   FACT. Conferir se área, ocupação, altura e população batem com o PPCI aprovado; se não
   baterem e gerarem medida nova, o caso é de novo PPCI.

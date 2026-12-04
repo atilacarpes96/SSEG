@@ -390,6 +390,41 @@ def secao_notas(pasta):
     return "\n".join(L) + "\n\n"
 
 
+_ATUALIZACAO = re.compile(r"ATUALIZA[ÇC][ÃA]O\s+D[EO]\s+PPCI|PPCI\s+ANTERIOR", re.I)
+
+
+def atualizacao_ppci(pasta):
+    """(04/12/2026) Trecho das plantas ou do memorial em que o processo se declara ATUALIZAÇÃO de PPCI
+    (IN 058/2025, Art. 3º). Nesses processos o § 1º manda observar a norma da época da aprovação, e o
+    alerta de "Adequar norma utilizada" do check vira pergunta. O SOL não tem campo para isso: o sinal só
+    existe no texto que o RT escreveu (caso do PPCI 11.330/1 do Sisbom, 03/12/2026). "" = não se declara."""
+    import shutil
+    textos = []
+    mem = sorted(glob.glob(os.path.join(pasta, "memorial*.txt")))
+    for arq in mem:
+        try:
+            with open(arq, encoding="utf-8", errors="replace") as fh:
+                textos.append(fh.read())
+        except OSError:
+            pass
+    if shutil.which("pdftotext"):
+        for pdf in sorted(glob.glob(os.path.join(pasta, "plantas", "*.pdf"))):
+            try:
+                r = subprocess.run(["pdftotext", pdf, "-"], capture_output=True, timeout=60)
+                textos.append(r.stdout.decode("utf-8", "replace"))
+            except (OSError, subprocess.SubprocessError):
+                pass
+    for t in textos:
+        m = _ATUALIZACAO.search(t)
+        if m:
+            trecho = t[max(0, m.start() - 40):m.end() + 80]
+            n = re.search(r"PPCI\s+ANTERIOR[^\n]{0,40}", t, re.I)
+            if n:
+                trecho = n.group(0)
+            return " ".join(trecho.split())[:160]
+    return ""
+
+
 def pre_analisar(codigo, forcar=False):
     """(situação, texto curto). Grava pre-analise.json e pre-analise.txt na pasta do processo."""
     pasta = os.path.join(PROCESSOS, codigo)
@@ -407,7 +442,8 @@ def pre_analisar(codigo, forcar=False):
     anteriores = glob.glob(os.path.join(pasta, "anterior-api-*.json"))  # JSON da análise anterior (2.3.23)
     docs_dir = os.path.join(pasta, "documentos")  # documentos dos envolvidos (documentos.py): refaz quando chegam
     notas_arq = os.path.join(pasta, "notas.json")  # notas da análise técnica do SOL: refaz quando chegam
-    base = max([os.path.getmtime(a) for a in [api_arq, resumo_arq, cia_arq, docs_dir, notas_arq] + anteriores if os.path.exists(a)])
+    plantas_dir = os.path.join(pasta, "plantas")  # (04/12/2026) refaz quando chegam: a nota de atualização de PPCI vem delas
+    base = max([os.path.getmtime(a) for a in [api_arq, resumo_arq, cia_arq, docs_dir, notas_arq, plantas_dir] + anteriores if os.path.exists(a)])
     if not forcar and os.path.exists(saida_txt) and os.path.getmtime(saida_txt) >= base:
         return "em-dia", "já feita"
     with open(api_arq, encoding="utf-8") as fh:
@@ -424,6 +460,9 @@ def pre_analisar(codigo, forcar=False):
         p["data_protocolo"] = marcos["protocolo"]
     if marcos.get("analise"):
         p["analise"] = marcos["analise"]
+    atu = atualizacao_ppci(pasta)
+    if atu:
+        p["atualizacao_ppci"] = atu
     with open(saida_json, "w", encoding="utf-8") as fh:
         json.dump(p, fh, ensure_ascii=False, indent=1)
     r = subprocess.run([sys.executable, SSEG, "check", "--json", saida_json], capture_output=True, text=True,
