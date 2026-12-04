@@ -70,6 +70,38 @@ def main():
          and _r5.get("divisao") == "F-5 e F-6" and _e6b.get("10") == "Acima de 60 metros de altura."
          and "erro" in _tb.dados_linha("b", "6F.3", "Z-9", None, 3) and "erro" in _tb.dados_linha("b", "6F.3", "F-6"),
          json.dumps(_r, ensure_ascii=False)[:400])
+    # 3c. (04/12/2026) quadros do checklist do SSEG.exe 2.20.0 (painel_caso.py): rota da pré-análise, linha × campo 4,
+    # empate de definidora, vigência pelo protocolo; e o bloco sseg-modelo (banco_modelo.py). Processo inventado.
+    import painel_caso as _pc, banco_modelo as _bm
+    with tempfile.TemporaryDirectory() as _d:
+        _p = {"situacao_existencia": "a construir", "area_total_construida": 17.0, "altura_descendente": 0.0, "data_protocolo": "2026-10-23",
+              "pavimentos": {"acima": 1, "subsolo": 0},
+              "ocupacoes": [{"divisao": "G-3", "grau_risco": "MEDIO", "predominante": True, "definidora": True}],
+              "medidas": [{"medida": m, "inviabilidade": "Nao"} for m in ("Saída de Emergência", "Extintores de Incêndio", "Isolamento de Risco entre Edificações")]}
+        with open(os.path.join(_d, "pre-analise.json"), "w", encoding="utf-8") as _f:
+            json.dump(_p, _f)
+        _c = _pc.montar(_d)
+        _est = {i["medida"]: i["estado"] for i in _c["campo4"]["itens"]}
+        _c2 = _pc.montar(_d, area=900, altura=13)
+        _p["ocupacoes"] = [{"divisao": "F-8", "grau_risco": "MEDIO", "predominante": True, "definidora": True},
+                           {"divisao": "I-1", "grau_risco": "MEDIO", "predominante": True}]
+        _p["area_total_construida"], _p["altura_descendente"] = 900.0, 4.0
+        with open(os.path.join(_d, "pre-analise.json"), "w", encoding="utf-8") as _f:
+            json.dump(_p, _f)
+        _c3 = _pc.montar(_d)
+    caso("painel do caso: G-3 na Tabela 5 (coluna A, D, E e G), campo 4 × linha, área corrigida reroteia, empate F-8 × I-1",
+         _c["rota"].get("tabela") == "5" and _c["rota"].get("divisao") == "A, D, E e G" and _est.get("Extintores") == "ok"
+         and _est.get("Iluminação de emergência") == "falta" and _est.get("Hidrantes e mangotinhos") == "nota_falta"
+         and _c["campo4"]["a_mais"] == ["Isolamento de Risco entre Edificações"] and _c["linha"]["normas"][0] == "RT 01/2024"
+         and _c2["rota"].get("tabela", "").startswith("6G") and _c2["usado"]["corrigido"] and _c2["rota"].get("coluna") == "12 < H ≤ 23 m"
+         and _c3["definidora"]["empate"] == ["F-8", "I-1"] and any(g["difere"] for g in _c3["definidora"]["grade"])
+         and [n["texto"] for n in _pc.vigencia("2024-12-31")][0] == "RT 01/2022",
+         json.dumps([_c["rota"].get("erro"), _est, _c2["rota"].get("tabela"), _c3["definidora"].get("empate")], ensure_ascii=False)[:400])
+    _m = _bm.modelo("Na planta baixa do PPCI deverá ser informada a temperatura",
+                    "Na planta baixa do PPCI deverá ser informada a temperatura de operação das 3 câmaras frigoríficas. Observar item 5.5 da RTCBMRS nº 31 de 2025.")
+    caso("sseg-modelo: acha o modelo no banco e marca só a palavra acrescentada",
+         _m.get("secao") == "Demais inconformidades" and _m.get("mudou") == 1 and ["+", "3 "] in _m.get("diff", [])
+         and "erro" in _bm.modelo("isto não está em modelo nenhum do banco de notificações"), json.dumps(_m, ensure_ascii=False)[:300])
     # 3b. (04/12/2026) processo de atualização de PPCI (IN 058, Art. 3º § 1º): norma antiga vira pergunta, não "notificar"
     import pre_analise as _pa
     with tempfile.TemporaryDirectory() as _d:
@@ -963,9 +995,9 @@ def main():
             return True
         except ValueError:
             return False
-    caso("chat: os 9 blocos visuais ensinados ao Claude são JSON válido",
+    caso("chat: os 14 blocos visuais ensinados ao Claude são JSON válido",
          {t for t, _ in blocos} == {"sseg-status", "sseg-dados", "sseg-definidora", "sseg-perguntas", "sseg-exigencia", "sseg-norma", "sseg-revisao",
-                                    "sseg-palpites", "sseg-tabela"}
+                                    "sseg-palpites", "sseg-tabela", "sseg-modelo", "sseg-exemplos", "sseg-minuta", "sseg-roteiro", "sseg-vigencia"}
          and all(_json_ok(b) for _, b in blocos), str([t for t, b in blocos if not _json_ok(b)]))
     # 15b. planilha "Distribuição Análise" → <código>/distribuicao.json → estado na caixa (2.1.13)
     import distribuicao as dist, datetime as _dt, io, zipfile as _zp

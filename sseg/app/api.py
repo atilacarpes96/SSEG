@@ -1126,6 +1126,36 @@ class Api:
             out.append(st)
         return out
 
+    def painel_caso(self, codigo, area=None, altura=None):
+        """Quadros do checklist (2.20.0): rota da tabela, linha × campo 4, definidora, laudo e linha do tempo, todos de
+        dados (pre-analise.json, marcos-resumo.json, transcrição conferida). Área e altura corrigidas pelo analista
+        refazem a rota sem gravar nada; nenhum Claude."""
+        try:
+            (m,) = self._scripts_do_clone("painel_caso")
+        except ImportError:
+            raise RuntimeError("O SSEG desta pasta está atrás do programa (falta o painel_caso.py): clique em Sincronizar com o GitHub.")
+        pasta = self._pasta_proc(codigo)
+        sol_laudo = ""
+        try:
+            sol_laudo = processo.montar(self._clone(), pasta).get("laudo") or ""
+        except Exception:  # sem JSON do SOL: o quadro do laudo fica só com o pre-analise.json
+            pass
+        return m.montar(pasta, area, altura, sol_laudo)
+
+    def vigencia(self, protocolo):
+        """Bloco sseg-vigencia (2.20.0): o que vale pela data de protocolo (painel_caso.TRANSICOES, regra das Instruções)."""
+        (m,) = self._scripts_do_clone("painel_caso")
+        return {"protocolo": protocolo, "normas": m.vigencia(str(protocolo or "")[:10]), "transicoes": m.TRANSICOES}
+
+    def banco_modelo(self, trecho, texto=None):
+        """Bloco sseg-modelo (2.20.0): o modelo validado do banco que começa com o trecho e, com o texto final, o que
+        mudou palavra a palavra. O texto do modelo vem do arquivo do banco, nunca do Claude."""
+        try:
+            (m,) = self._scripts_do_clone("banco_modelo")
+        except ImportError:
+            raise RuntimeError("O SSEG desta pasta está atrás do programa (falta o banco_modelo.py): clique em Sincronizar com o GitHub.")
+        return m.modelo(trecho or "", texto or None)
+
     def tabela_exigencias(self, pedido):
         """Bloco sseg-tabela (2.19.0): a coluna do caso lida da transcrição conferida (scripts/dados/tabelas/), com o
         texto das notas. O Claude só diz qual tabela, divisão e altura; as células vêm daqui, nunca do modelo."""

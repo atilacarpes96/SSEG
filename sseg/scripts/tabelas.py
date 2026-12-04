@@ -262,7 +262,8 @@ def _coluna_tabela5(colunas, divisao):
     grupo = alvo[:1]
     for exato in (True, False):
         for i, rot in enumerate(colunas):
-            partes = [p.replace(" ", "").upper() for p in re.split(r",| e ", sa(rot))]
+            # separa antes do sa(), que põe em minúscula: em "A, D, E e G" o "e" de ligação é minúsculo e a divisão E não
+            partes = [sa(p).replace(" ", "").upper() for p in re.split(r",| e ", str(rot or ""))]
             if (alvo in partes) if exato else (grupo in partes):
                 return i
     return None

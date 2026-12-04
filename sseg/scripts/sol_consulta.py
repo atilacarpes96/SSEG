@@ -184,6 +184,26 @@ def _trechos(texto, busca, termo, n=3, folga=110):
     return out
 
 
+RX_ITEM_CIA = re.compile(r"\b\d{1,2}\. Outros\b|\bCBMRS \d{2}/\d{2}/\d{4}|\bP[aá]gina \d+ de \d+")
+
+
+def _notificacao(texto, busca, termo, n=3):
+    """2.20.0 (bloco sseg-exemplos): a notificação inteira em volta do termo, do "N. Outros" até o próximo item ou rodapé."""
+    t = re.sub(r"\s+", " ", texto or "")
+    out, i = [], 0
+    while len(out) < n:
+        j = busca.find(termo, i)
+        if j < 0:
+            break
+        antes = [m.end() for m in RX_ITEM_CIA.finditer(t, max(0, j - 1500), j)]
+        depois = RX_ITEM_CIA.search(t, j + len(termo), j + 1800)
+        ini = antes[-1] if antes else max(0, j - 300)
+        fim = depois.start() if depois else min(len(t), j + 600)
+        out.append({"antes": t[ini:j].lstrip(" -"), "achado": t[j:j + len(termo)], "depois": t[j + len(termo):fim].rstrip()})
+        i = max(fim, j + len(termo))
+    return out
+
+
 def cias(con, p):
     termo = re.sub(r"\s+", " ", sem_acento(p.get("q") or "")).strip()
     if len(termo) < 3:
@@ -209,7 +229,9 @@ def cias(con, p):
                          "c.analista, c.texto, c.busca %s ORDER BY c.data_conclusao DESC LIMIT %d OFFSET %d"
                          % (base, TAM_CIAS, pagina * TAM_CIAS), a):
         d = dict(r)
-        d["trechos"] = _trechos(d.pop("texto"), d.pop("busca"), termo)
+        # 2.20.0: o bloco sseg-exemplos do chat pede a notificação inteira ("usar como base")
+        tx, bu = d.pop("texto"), d.pop("busca")
+        d["trechos"] = _notificacao(tx, bu, termo, int(p.get("n") or 3)) if p.get("inteira") else _trechos(tx, bu, termo)
         linhas.append(d)
     por_ano = [{"chave": r[0], "n": r[1]} for r in con.execute("SELECT substr(c.data_conclusao, 1, 4), count(*) %s GROUP BY 1 ORDER BY 1" % base, a)]
     return {"total": total, "processos": procs, "por_ano": por_ano, "pagina": pagina, "tamanho": TAM_CIAS, "linhas": linhas}

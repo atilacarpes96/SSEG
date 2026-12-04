@@ -1,0 +1,84 @@
+"""banco_modelo.py — bloco sseg-modelo do SSEG.exe (2.20.0): o texto validado do banco ao lado do que vai para a CIA.
+
+O banco (normas/banco-notificacoes-padrao.md) não marca lacunas: o modelo é texto corrido. Então o programa não
+preenche nada. O Claude diz qual modelo usou (o começo dele) e o texto final; aqui se acha o modelo no banco e se
+compara palavra a palavra, para o analista ver exatamente o que mudou em relação ao texto validado pela chefia.
+
+Uso: python3 banco_modelo.py "<começo do modelo>" ["<texto final>"]
+"""
+import difflib
+import json
+import re
+import sys
+import unicodedata
+
+from conferir_banco_local import ler_banco
+
+# anotação de conferência que o banco põe depois do modelo: " ✅ *Item 5.5 conferido literalmente.*", " ⚠️ *...*"
+RX_ANOT = re.compile(r"\s*(?:✅|⚠️|⚠)\s*\*[^*]*\*\s*$")
+
+
+def _n(s):
+    s = unicodedata.normalize("NFKD", s or "")
+    s = "".join(c for c in s if not unicodedata.combining(c)).lower()
+    return re.sub(r"[^\w]+", " ", s).strip()
+
+
+def limpo(texto):
+    t = texto
+    while True:
+        u = RX_ANOT.sub("", t)
+        if u == t:
+            return t.strip()
+        t = u
+
+
+def achar(trecho):
+    """O modelo do banco que começa com (ou contém) o trecho. Devolve None se não há um claro."""
+    alvo = _n(trecho)
+    if len(alvo) < 15:
+        return None
+    melhor, nota = None, 0.0
+    for secao, texto, ressalva in ler_banco():
+        m = limpo(texto)
+        nm = _n(m)
+        if nm.startswith(alvo) or alvo in nm:
+            s = 1.0 + len(alvo) / max(len(nm), 1)
+        else:
+            s = difflib.SequenceMatcher(None, alvo, nm[:len(alvo) + 40]).ratio()
+        if s > nota:
+            melhor, nota = {"secao": secao, "modelo": m, "ressalva": ressalva}, s
+    if not melhor or nota < 0.8:
+        return None
+    melhor["exato"] = nota >= 1.0
+    return melhor
+
+
+def diferencas(modelo, texto):
+    """[[op, trecho]] com op "=" (igual ao banco), "+" (acrescentado) ou "-" (tirado do banco), por palavra."""
+    a, b = re.findall(r"\S+\s*", modelo or ""), re.findall(r"\S+\s*", texto or "")
+    sm = difflib.SequenceMatcher(None, [x.strip() for x in a], [x.strip() for x in b], autojunk=False)
+    out = []
+    for op, i1, i2, j1, j2 in sm.get_opcodes():
+        if op == "equal":
+            out.append(["=", "".join(b[j1:j2])])
+            continue
+        if i2 > i1:
+            out.append(["-", "".join(a[i1:i2])])
+        if j2 > j1:
+            out.append(["+", "".join(b[j1:j2])])
+    return out
+
+
+def modelo(trecho, texto=None):
+    m = achar(trecho)
+    if not m:
+        return {"erro": "não achei no banco um modelo que comece com esse trecho"}
+    if texto:
+        m["diff"] = diferencas(m["modelo"], texto)
+        m["mudou"] = sum(len(t.split()) for op, t in m["diff"] if op != "=")
+    return m
+
+
+if __name__ == "__main__":
+    print(json.dumps(modelo(*sys.argv[1:3]), ensure_ascii=False, indent=1))

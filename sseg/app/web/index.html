@@ -658,6 +658,53 @@ mark { background: color-mix(in srgb, var(--amarelo, #FCD733) 55%, transparent);
 .dica-nota { position: fixed; z-index: 9999; max-width: 380px; background: var(--cartao); color: var(--texto); border: 1px solid var(--linha);
   border-radius: 8px; box-shadow: var(--sombra); padding: 8px 10px; font-size: 12.5px; line-height: 1.45; pointer-events: none; }
 .dica-nota b { display: block; margin-bottom: 2px; }
+/* 2.20.0: quadros do caso no checklist (dados do script, sem Claude) e blocos novos do chat */
+.caso { display: flex; flex-direction: column; gap: 8px; }
+.caso-sec { border: 1px solid var(--linha); border-radius: 8px; padding: 8px 10px; background: var(--cartao); min-width: 0; }
+.caso-sec > .cab { display: flex; align-items: baseline; gap: 6px 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.caso-sec > .cab b { font-size: 13px; }
+.caso-sec > .cab .resumo { margin-left: auto; font-size: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+.caso [data-nota], .roteiro [data-nota] { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+.tl { display: flex; flex-wrap: wrap; gap: 6px 0; font-size: 12px; }
+.tl .ev { display: flex; flex-direction: column; padding: 1px 10px 1px 7px; border-left: 3px solid var(--linha); min-width: 0; }
+.tl .ev small { color: var(--suave); font-variant-numeric: tabular-nums; }
+.tl .ev.protocolo { border-color: var(--azul); } .tl .ev.cia { border-color: var(--verm); } .tl .ev.ca { border-color: var(--ok); }
+.tl .ev.recurso { border-color: var(--c-ct); }
+.vig { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; }
+.vig span { font-size: 11.5px; padding: 1px 7px; border-radius: 10px; background: var(--azul-bg); color: var(--texto); border: 1px solid var(--az-borda); }
+.rota-ent { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
+.rota-ent label { display: flex; flex-direction: column; font-size: 11px; color: var(--suave); gap: 2px; }
+.rota-ent input { width: 92px; font: inherit; font-size: 13px; padding: 3px 6px; border: 1px solid var(--linha); border-radius: 6px; background: var(--campo); color: var(--texto); }
+.rota-ent input.mudou { border-color: var(--c-analise); box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-analise) 20%, transparent); }
+.rota-ent .fixo { font-size: 13px; padding: 3px 0; }
+.rota-res { font-size: 14px; font-weight: 700; margin: 6px 0 2px; }
+.passos-rota div { font-size: 12px; line-height: 1.45; padding-left: 16px; text-indent: -16px; }
+.passos-rota .m-OK { color: var(--ok); } .passos-rota .m-XX { color: var(--verm); } .passos-rota .m-\!\!, .passos-rota .m-\?\? { color: var(--c-analise); }
+table.c4 { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.c4 td, table.c4 th { padding: 3px 6px; border-bottom: 1px solid var(--linha); vertical-align: top; text-align: left; }
+table.c4 th { font-size: 11px; color: var(--suave); font-weight: 600; }
+table.c4 .est { white-space: nowrap; font-weight: 600; }
+.est.ok { color: var(--ok); } .est.falta { color: var(--verm); } .est.nota_tem, .est.nota_falta, .est.ver { color: var(--c-analise); }
+table.c4 tr.falta td { background: color-mix(in srgb, var(--verm) 8%, transparent); }
+table.c4 td.difere { background: color-mix(in srgb, var(--c-analise) 15%, transparent); font-weight: 600; }
+.caso .aviso-am { background: var(--am-bg); border: 1px solid var(--am-borda); border-radius: 6px; padding: 5px 8px; font-size: 12px; margin: 4px 0; }
+.ocp { display: inline-flex; gap: 4px; align-items: baseline; font-size: 12px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--linha); margin: 0 4px 4px 0; }
+.ocp.marcada { border-color: var(--azul); }
+.fase-bar { height: 4px; border-radius: 2px; background: var(--linha); overflow: hidden; margin: 2px 0 4px; }
+.fase-bar i { display: block; height: 100%; background: var(--ok); }
+details.fase > summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--suave); margin: 6px 0 0; }
+.diff-txt { white-space: pre-wrap; font-size: 13px; margin: 4px 0; line-height: 1.5; }
+.diff-txt ins { background: color-mix(in srgb, var(--ok) 20%, transparent); text-decoration: none; border-radius: 3px; }
+.diff-txt del { color: var(--verm); text-decoration: line-through; }
+.exemplo { border: 1px solid var(--linha); border-radius: 8px; padding: 6px 9px; margin-top: 6px; font-size: 12.5px; }
+.exemplo mark { background: var(--am-bg); color: inherit; outline: 1px solid var(--am-borda); border-radius: 2px; }
+.roteiro ol { margin: 6px 0 0; padding-left: 0; list-style: none; counter-reset: passo; }
+.roteiro li { counter-increment: passo; display: grid; grid-template-columns: 22px 1fr; gap: 2px 8px; padding: 5px 0; border-top: 1px solid var(--linha); }
+.roteiro li::before { content: counter(passo); grid-row: span 3; width: 20px; height: 20px; border-radius: 50%; background: var(--linha); font-size: 11px;
+  display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.roteiro li.feito::before { content: "✓"; background: var(--ok); color: var(--cartao); }
+.roteiro li.feito > b { text-decoration: line-through; color: var(--suave); }
+.roteiro li > b { cursor: pointer; }
 .cit-itens { font-size: 12px; margin: 2px 0 4px; }
 .cit-itens:empty { display: none; }
 .rev-pedir { display: flex; gap: 8px; align-items: flex-end; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--linha); }
@@ -3521,7 +3568,9 @@ function dicasNotas(caixa, notas) {
     const alvo = ev.target.closest && ev.target.closest("[data-nota]");
     if (!alvo || !caixa.contains(alvo)) return esconder();
     if (!_dicaNota) { _dicaNota = el("div", { class: "dica-nota", role: "tooltip" }); document.body.append(_dicaNota); }
-    _dicaNota.replaceChildren(...alvo.dataset.nota.split(/,\s*/).map(k => el("div", {}, el("b", {}, "Nota " + k), notas[k] || "(sem texto)")));
+    // 2.20.0: notas pode ser uma função do elemento (no quadro da definidora, cada hipótese tem as suas notas)
+    const mapa = typeof notas === "function" ? notas(alvo) || {} : notas;
+    _dicaNota.replaceChildren(...alvo.dataset.nota.split(/,\s*/).map(k => el("div", {}, el("b", {}, "Nota " + k), mapa[k] || "(sem texto)")));
     _dicaNota.hidden = false;
     const q = alvo.getBoundingClientRect(), w = Math.min(380, innerWidth - 24);
     _dicaNota.style.left = Math.max(12, Math.min(q.left, innerWidth - w - 12)) + "px";
@@ -3546,7 +3595,195 @@ function tabelaBloco(d) {
   return caixa;
 }
 
+// ---- 2.20.0 (pedido do Átila, 04/12/2026: "remake do checklist, com uma apresentação melhor"): quadros do caso.
+// Tudo vem do painel_caso.py (pre-analise.json, marcos-resumo.json e a transcrição conferida): nenhum token. A rota é
+// a mesma da pré-análise (sseg.rota_tabela); área e altura corrigidas aqui só refazem a conta na tela, não gravam nada.
+const dataBRc = s => s ? s.slice(0, 10).split("-").reverse().join("/") : "";  // dd/mm/aaaa (o dataBR de cima é dd/mm)
+const EST_C4 = { ok: "✓ no campo 4", falta: "✗ falta no campo 4", nota_tem: "⚑ nota · está no campo 4", nota_falta: "⚑ nota · não está no campo 4", ver: "? nome não reconhecido" };
+function linhaTempo(lt) {
+  return el("div", {},
+    el("div", { class: "tl" }, ...(lt.eventos || []).map(e => el("div", { class: "ev " + e.tipo }, el("small", {}, dataBRc(e.data)), e.texto))),
+    (lt.normas || []).length ? el("div", { class: "vig", title: "Pela data de protocolo para a 1ª análise (Instruções, \"Vigência por data de protocolo\")" },
+      ...lt.normas.map(n => el("span", {}, n))) : null);
+}
+function casoBloco() {
+  const sec = (titulo, resumo, ...filhos) => el("div", { class: "caso-sec" }, el("div", { class: "cab" }, el("b", {}, titulo), resumo ? el("span", { class: "resumo" }, ...[].concat(resumo)) : null), ...filhos);
+  const caixa = el("div", { class: "bloco caso" }, el("b", {}, "O caso"), el("p", { class: "sub" }, "lendo a pré-análise…"));
+  const pa = PR.dados && PR.dados.pre_analise;
+  if (!pa) return null;
+  const chave = PR.codigo + ":" + pa.data;
+  const c = PR.caso && PR.caso.chave === chave ? PR.caso : (PR.caso = { chave, area: null, altura: null, dados: null });
+  const desenhar = d => {
+    if (d.erro) return caixa.replaceChildren(el("b", {}, "O caso"), el("p", { class: "sub" }, d.erro));
+    const r = d.rota || {}, partes = [el("b", {}, "O caso")];
+    // linha do tempo
+    if ((d.linha.eventos || []).length) partes.push(sec("Linha do tempo", d.linha.analise ? d.linha.analise + "ª análise" : "", linhaTempo(d.linha)));
+    // rota da tabela
+    const entrada = (rot, k, unid) => {
+      const i = el("input", { type: "number", step: "0.01", min: "0", "aria-label": rot });
+      i.value = c[k] != null ? c[k] : d.declarado[k] ?? "";
+      if (c[k] != null) i.classList.add("mudou");
+      i.addEventListener("change", () => { const v = i.value.trim(); c[k] = v === "" || +v === +d.declarado[k] ? null : +v; c.dados = null; pintarChecklist(); });
+      return el("label", {}, rot + " (" + unid + ")", i);
+    };
+    const res = r.erro ? el("div", { class: "rota-res", style: "color:var(--verm)" }, r.erro)
+      : el("div", { class: "rota-res" }, (r.fonte === "rt05" ? "RT 05 P07, Anexo A" : "Decreto 51.803, Anexo B") + " · Tabela " + r.tabela + " · " +
+          (r.tabela === "5" ? r.divisao : r.coluna) + " · divisão " + d.divisao);
+    partes.push(sec("Por que esta tabela", d.usado.corrigido ? el("span", { style: "color:var(--c-analise);font-weight:600" }, "com os seus números — nada foi gravado") : "o que o RT declarou",
+      el("div", { class: "rota-ent" },
+        el("label", {}, "Situação", el("span", { class: "fixo" }, d.declarado.situacao || "—")),
+        entrada("Área total construída", "area", "m²"), entrada("Altura descendente", "altura", "m"),
+        d.usado.corrigido ? el("button", { class: "bt link", on: { click: () => { c.area = c.altura = null; c.dados = null; pintarChecklist(); } } }, "voltar ao declarado") : null),
+      res,
+      el("details", {}, el("summary", { class: "discreto" }, "por quê (a mesma rota da pré-análise)"),
+        el("div", { class: "passos-rota" }, ...(r.passos || []).map(p => el("div", { class: "m-" + p.marca }, (p.marca === "i" ? "· " : p.marca + " ") + p.texto)))),
+      r.erro ? null : el("button", { class: "bt link", on: { click: () => modal("Tabela " + r.tabela, "Transcrição conferida; a nota aparece ao passar o mouse.",
+        tabelaBloco({ fonte: r.fonte, tabela: r.tabela, divisao: d.divisao, coluna: r.tabela === "5" ? null : COL_DE[r.coluna] || null, altura: d.usado.altura }), [["Fechar", fechar]]) } }, "ver a tabela inteira")));
+    // campo 4 × tabela
+    if (d.campo4) {
+      const it = d.campo4.itens, n = e => it.filter(x => x.estado === e).length;
+      const notasR = r.notas || {};
+      const t = el("table", { class: "c4" }, el("thead", {}, el("tr", {}, el("th", {}, "Medida exigida pela linha"), el("th", {}, "Célula"), el("th", {}, "Campo 4"), el("th", {}, ""))),
+        el("tbody", {}, ...it.map(x => el("tr", { class: x.estado },
+          el("td", {}, x.medida),
+          el("td", x.notas.length ? { "data-nota": x.notas.join(", ") } : {}, x.celula),
+          el("td", { class: "est " + x.estado }, EST_C4[x.estado]),
+          el("td", {}, x.estado === "falta" || x.estado === "nota_falta" ? el("button", { class: "bt link", title: "Pede ao Claude a notificação (banco primeiro). Gasta token só ao clicar.",
+            on: { click: () => chatEnviar(ctxDe(PR.codigo, PR.fluxo, ""), "Campo 4 × tabela (quadro do checklist): " + x.medida + " está marcada na " +
+              (r.fonte === "rt05" ? "RT 05 Parte 07/2025, Anexo A" : "Decreto 51.803/2014, Anexo B") + ", Tabela " + r.tabela + " (" + (r.tabela === "5" ? r.divisao : r.coluna) + ", divisão " + d.divisao +
+              "), célula " + x.celula + ", e não está no campo 4." + (x.notas.length ? " A célula tem nota (" + x.notas.map(k => "nota " + k + ": " + (notasR[k] || "?")).join("; ") + "): aplicar a nota ao caso é meu; pergunte antes de redigir se ela tirar a exigência." : "") +
+              " Redija a notificação num bloco sseg-modelo se houver modelo no banco, ou sseg-exigencia se não houver.") } }, selo("claude"), "notificar") : null)))));
+      dicasNotas(t, notasR);
+      partes.push(sec("Campo 4 × tabela", [el("span", { class: "est ok" }, n("ok") + " ok"), n("falta") ? el("span", { class: "est falta" }, n("falta") + " falta") : null,
+        n("nota_tem") + n("nota_falta") ? el("span", { class: "est nota_tem" }, (n("nota_tem") + n("nota_falta")) + " com nota") : null].filter(Boolean),
+        el("div", { class: "tab-exig" }, t),
+        d.campo4.a_mais.length ? el("div", { class: "discreto", style: "margin-top:4px" }, "A mais no campo 4 (não se notifica): " + d.campo4.a_mais.join(", ")) : null));
+    }
+    // definidora
+    const df = d.definidora;
+    if (df.predominantes.length > 1) {
+      const filhos = [el("div", {}, ...df.predominantes.map(o => el("span", { class: "ocp" + (o.marcada ? " marcada" : ""), title: o.descricao || "" },
+        el("b", {}, o.divisao), (o.risco || "").toLowerCase(), o.marcada ? el("small", { class: "discreto" }, "· marcada pelo RT") : null)))];
+      if (df.f6) filhos.push(el("div", { class: "discreto" }, "F-6 entre as predominantes: é sempre a definidora (RT 01/2024, 5.1.2.1)."));
+      else if (df.empate.length) {
+        const hs = Object.keys(df.hipoteses), dif = df.grade.filter(g => g.difere).length;
+        filhos.push(el("div", { class: "aviso-am" }, "Empate no grau de risco entre " + df.empate.join(" e ") + ": vale a que exigir mais medidas (RT 01/2024, 5.1.2 b). " +
+          "A decisão é sua: as notas das células decidem a contagem."));
+        const t = el("table", { class: "c4 hip" }, el("thead", {}, el("tr", {}, el("th", {}, "Medida"), ...hs.map(h => el("th", {}, h + " · Tab. " + (df.hipoteses[h].tabela || "?"))))),
+          el("tbody", {}, ...df.grade.map(g => el("tr", {}, el("td", {}, g.medida), ...hs.map(h => {
+            const v = g.celulas[h], ns = (v.match(/\d+/g) || []);
+            return el("td", Object.assign({ class: g.difere ? "difere" : "", "data-hip": h }, ns.length && v !== "-" ? { "data-nota": ns.join(", ") } : {}), v === "-" ? "—" : v);
+          })))));
+        dicasNotas(t, a => (df.hipoteses[a.dataset.hip] || {}).notas);
+        filhos.push(el("div", { class: "discreto" }, dif ? dif + " medida(s) mudam entre as hipóteses (em destaque)." : "As hipóteses marcam as mesmas células nesta tabela."), el("div", { class: "tab-exig" }, t));
+      }
+      partes.push(sec("Ocupação definidora", df.empate.length && !df.f6 ? el("span", { style: "color:var(--c-analise);font-weight:600" }, "empate") : "", ...filhos));
+    }
+    // laudo
+    const la = d.laudo;
+    if (la.presente || la.marcadas.length) {
+      const txt = PR.dados.laudo || "";
+      partes.push(sec("Laudo de inviabilidade", la.marcadas.length + " medida(s) marcada(s)",
+        el("div", {}, ...la.marcadas.map(m => el("span", { class: "ocp" }, el("b", {}, m.medida), (m.tipo || "").toLowerCase()))),
+        ...la.avisos.map(a => el("div", { class: "aviso-am" }, a)),
+        el("div", { class: "discreto" }, "A compensatória do laudo deferido tem de estar no campo 4 e em planta; o que o laudo dispensa não vira exigência."),
+        txt ? el("details", {}, el("summary", { class: "discreto" }, "texto do laudo"), el("div", { class: "txt", style: "white-space:pre-wrap;font-size:12.5px" }, txt)) : null));
+    }
+    caixa.replaceChildren(...partes);
+  };
+  if (c.dados) desenhar(c.dados);
+  else api("painel_caso", [PR.codigo, c.area, c.altura]).then(d => { if (PR.caso === c) { c.dados = d; desenhar(d); } })
+    .catch(e => caixa.replaceChildren(el("b", {}, "O caso"), el("p", { class: "sub" }, "✗ " + (e && e.message || e))));
+  return caixa;
+}
+const COL_DE = { "Térrea": "Terrea", "H ≤ 6 m": "H<=6", "6 < H ≤ 12 m": "6<H<=12", "12 < H ≤ 23 m": "12<H<=23", "23 < H ≤ 30 m": "23<H<=30", "H > 30 m": "H>30" };
+
+// ---- 2.20.0: blocos novos do chat. O texto validado e os dados vêm do programa; o Claude manda só o mínimo.
+// sseg-modelo: {modelo: "<começo do modelo no banco>", texto, medida, fundamento} → o texto validado ao lado do final,
+// com o que mudou destacado, e embaixo o cartão editável da notificação (o mesmo do sseg-exigencia).
+function modeloBloco(d, ctx) {
+  const caixa = el("div", {}, el("div", { class: "discreto" }, "procurando o modelo no banco…"));
+  const cartao = exigenciaBloco(d, ctx);
+  api("banco_modelo", [d.modelo || "", d.texto || ""]).then(m => {
+    if (!m || m.erro) return caixa.replaceChildren(el("div", { class: "aviso-am", style: "background:var(--am-bg);border:1px solid var(--am-borda);border-radius:6px;padding:5px 8px;font-size:12px" },
+      "Não achei este modelo no banco: o texto abaixo não tem conferência com um modelo validado."), cartao);
+    const mud = m.mudou || 0;
+    caixa.replaceChildren(
+      el("div", { class: "discreto" }, "Modelo do banco · " + m.secao + " · ", el("b", { style: mud ? "color:var(--c-analise)" : "color:var(--ok)" },
+        mud ? mud + " palavra(s) diferentes do texto validado" : "idêntico ao texto validado")),
+      el("details", { open: mud > 0 }, el("summary", { class: "discreto" }, "o que mudou em relação ao banco (verde: acrescentado; riscado: tirado)"),
+        el("div", { class: "diff-txt" }, ...(m.diff || [["=", m.modelo]]).map(([op, t]) => op === "+" ? el("ins", {}, t) : op === "-" ? el("del", {}, t) : t))),
+      m.ressalva ? el("div", { class: "discreto" }, "Ressalva no banco: " + m.ressalva) : null,
+      cartao);
+  }).catch(() => caixa.replaceChildren(cartao));
+  return caixa;
+}
+// sseg-exemplos: {busca, divisao?} → notificações reais das CIAs na base do SOL (servidor), com "usar como base"
+function exemplosBloco(d, ctx) {
+  const caixa = el("div", {}, el("div", { class: "discreto" }, "procurando nas CIAs da base do SOL…"));
+  api("banco_sol", ["cias", { q: d.busca || "", inteira: 1, n: 1 }]).then(r => {
+    let ls = (r.linhas || []).filter(l => (l.trechos || []).length);
+    const div = (d.divisao || "").toUpperCase();
+    if (div) ls = ls.filter(l => (l.divisao || "").toUpperCase() === div).concat(ls.filter(l => (l.divisao || "").toUpperCase() !== div));
+    ls = ls.slice(0, +d.n || 5);
+    caixa.replaceChildren(el("b", {}, "Como já notificaram: \"" + (d.busca || "") + "\""),
+      el("div", { class: "discreto" }, (r.total || 0) + " notificação(ões) em " + (r.processos || 0) + " processo(s)" + (div ? "; primeiro as da " + div : "") + ". Exemplo não é fundamento: conferir o item."),
+      ...ls.map(l => {
+        const t = l.trechos[0], texto = (t.antes + t.achado + t.depois).trim();
+        const ex = el("div", { class: "exemplo" },
+          el("div", { class: "discreto" }, [l.divisao, dataBRc(l.data_conclusao), l.numero].filter(Boolean).join(" · ")),
+          el("div", { style: "white-space:pre-wrap;margin:3px 0" }, t.antes, el("mark", {}, t.achado), t.depois),
+          el("div", { class: "linha-bts" }, el("button", { class: "bt", on: { click: ev => { ev.currentTarget.disabled = true; ex.after(exigenciaBloco({ texto, medida: d.medida || "", fundamento: "" }, ctx)); } } }, "usar como base"),
+            el("button", { class: "bt link", on: { click: () => copiar(texto) } }, "copiar")));
+        return ex;
+      }));
+  }).catch(e => caixa.replaceChildren(el("div", { class: "discreto" }, "✗ " + ((e && e.message) || "Não consegui consultar a base do SOL."))));
+  return caixa;
+}
+// sseg-minuta: {titulo, texto, pontos: [{ponto, conclusao}]} → o texto editável com o limite de 2000 e cada ponto com a
+// sua conclusão (ponto sem conclusão prática fica marcado; skill ppci-minuta-despacho)
+function minutaBloco(d) {
+  const ta = el("textarea", { class: "rev-sug", "aria-label": "Texto da minuta" }); ta.value = d.texto || "";
+  const conta = el("span", { class: "discreto", style: "margin-left:auto" });
+  const atual = () => { conta.textContent = ta.value.length + " / 2000"; conta.style.color = ta.value.length > 2000 ? "var(--verm)" : ""; conta.style.fontWeight = ta.value.length > 2000 ? "700" : ""; };
+  ta.addEventListener("input", () => { atual(); autoAltura(ta); }); atual();
+  requestAnimationFrame(() => autoAltura(ta));
+  const pts = d.pontos || [];
+  return el("div", { class: "cartao-exig", style: "border-left-color:var(--c-ct)" },
+    el("b", {}, d.titulo || "Minuta"),
+    pts.length ? el("table", { class: "c4", style: "margin:4px 0" }, el("tbody", {}, ...pts.map((p, i) => el("tr", { class: p.conclusao ? "" : "falta" },
+      el("td", {}, (i + 1) + ". " + (p.ponto || "")), el("td", { class: "est " + (p.conclusao ? "ok" : "falta") }, p.conclusao || "sem conclusão prática"))))) : null,
+    ta, el("div", { class: "rod", style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" },
+      el("button", { class: "bt", on: { click: () => copiar(ta.value) } }, "Copiar"), conta));
+}
+// sseg-roteiro: {titulo, passos: [{titulo, texto, fundamento}]} → passo a passo (fiscalização, IN 058...); marcar é só na tela
+function roteiroBloco(d) {
+  return el("div", { class: "roteiro" }, el("b", {}, d.titulo || "Passo a passo"),
+    el("ol", {}, ...(d.passos || []).map(p => {
+      const li = el("li", {}, el("b", { title: "clique para marcar como feito", on: { click: () => li.classList.toggle("feito") } }, p.titulo || ""),
+        p.texto ? comNormas("div", { style: "font-size:12.5px" }, p.texto) : null,
+        p.fundamento ? BLOCOS["sseg-norma"]({ rotulo: p.fundamento, consulta: "" }) : null);
+      return li;
+    })));
+}
+// sseg-vigencia: {protocolo: "AAAA-MM-DD"} → o que vale pela data de protocolo (regra das Instruções, painel_caso.py)
+function vigenciaBloco(d) {
+  const caixa = el("div", {}, el("div", { class: "discreto" }, "…"));
+  api("vigencia", [d.protocolo || ""]).then(r => {
+    const ev = [{ data: r.protocolo, tipo: "protocolo", texto: "Protocolo deste PPCI" }].concat(r.transicoes.map(t => ({ data: t.data, tipo: "marco", texto: t.depois + " (" + t.fonte + ")" })))
+      .filter(e => e.data).sort((a, b) => a.data < b.data ? -1 : 1);
+    caixa.replaceChildren(el("b", {}, "Vigência pela data de protocolo"), linhaTempo({ eventos: ev, normas: r.normas.map(n => n.texto) }),
+      el("div", { class: "discreto" }, "Só as transições levantadas nas Instruções; para as demais RTs, conferir a data na fonte."));
+  }).catch(() => caixa.replaceChildren(el("div", { class: "discreto" }, "✗ Não consegui calcular.")));
+  return caixa;
+}
+
 const BLOCOS = {
+  "sseg-modelo": (d, ctx) => modeloBloco(d || {}, ctx),
+  "sseg-exemplos": (d, ctx) => exemplosBloco(d || {}, ctx),
+  "sseg-minuta": d => minutaBloco(d || {}),
+  "sseg-roteiro": d => roteiroBloco(d || {}),
+  "sseg-vigencia": d => vigenciaBloco(d || {}),
   "sseg-status": d => el("div", {}, el("span", { class: "selo " + ({ parado: "parado", concluido: "concluido", aguardando: "aguardando" }[d.estado] || "aguardando") }, d.texto || d.estado),
     el("span", { class: "selo-sub" }, [d.processo, d.criterio].filter(Boolean).join(" · "))),
   "sseg-dados": d => el("div", { class: "metricas" }, ...(d.itens || []).map(x => el("div", { class: "metrica" }, el("small", {}, x.rotulo), el("b", {}, String(x.valor))))),
@@ -4143,6 +4380,9 @@ function pintarChecklist() {
   pend.append(nova);
   pend.append(el("button", { class: "bt p", id: "mandar-resp", style: "margin-top:6px;display:none", on: { click: enviarRespostas } }));
   out.push(pend);
+  // 2.20.0: o caso em quadros (linha do tempo, rota da tabela, campo 4 × tabela, definidora, laudo), sem Claude
+  const caso = casoBloco();
+  if (caso) out.push(caso);
   // pré-análise documental (2.3.8): o que o script já leu, para não refazer
   const auto = d.auto || {};
   const refazerPre = el("button", { class: "bt link", title: "Roda o script de novo agora (sem Claude): use depois de pôr arquivos na pasta ou de o SOL mudar",
@@ -4269,19 +4509,31 @@ function pintarChecklist() {
   // fluxo
   const feitos = new Set([...Object.keys(r.passos), ...Object.keys(auto)]);
   const fluxo = el("div", { class: "bloco" }, el("b", {}, "Fluxo (" + d.passos.filter(p => feitos.has(String(p.n))).length + " de " + d.passos.length + ")"));
-  let fase = null;
+  // 2.20.0: uma fase por vez — barra de progresso, e a fase já concluída fica recolhida
+  PR.fasesAbertas = PR.fasesAbertas || {};
+  let fase = null, alvoFase = fluxo;
   for (const p of d.passos) {
-    if (p.fase !== fase) { fase = p.fase; fluxo.append(el("div", { class: "sub", style: "margin:6px 0 2px;font-weight:600" }, fase)); }
+    if (p.fase !== fase) {
+      fase = p.fase;
+      const da = d.passos.filter(x => x.fase === fase), ok = da.filter(x => feitos.has(String(x.n))).length, chaveF = PR.codigo + "|" + fase;
+      alvoFase = el("details", { class: "fase" }, el("summary", {}, fase + " · " + ok + "/" + da.length),
+        el("div", { class: "fase-bar" }, el("i", { style: "width:" + Math.round(100 * ok / da.length) + "%" })));
+      alvoFase.open = chaveF in PR.fasesAbertas ? PR.fasesAbertas[chaveF] : ok < da.length;
+      alvoFase.addEventListener("toggle", (k => ev => { PR.fasesAbertas[k] = ev.currentTarget.open; })(chaveF));
+      fluxo.append(alvoFase);
+    }
     const porScript = auto[String(p.n)] && !r.passos[String(p.n)];
     const feito = !!r.passos[String(p.n)] || !!porScript;
     // div, não label: só o quadradinho marca — clicar na linha marcava sem querer (2.3.11)
-    fluxo.append(el("div", { class: "ck" + (feito ? " feito" : ""), title: porScript ? "Feito por script: " + porScript : "" },
+    alvoFase.append(el("div", { class: "ck" + (feito ? " feito" : ""), title: porScript ? "Feito por script: " + porScript : "" },
       el("input", { type: "checkbox", checked: feito, disabled: !!porScript, on: { change: ev => api("processo_marcar", [PR.codigo, "passos", String(p.n), ev.target.checked || null]).then(recarregarRegistro) } }),
       el("span", {}, p.n + ". " + p.t, porScript ? el("span", { class: "ok-tag", style: "margin-left:4px;font-size:10.5px" }, "auto") : null, vistoTag(vistos["passo:" + p.n]), p.marca ? el("span", { class: "marca-tag" }, p.marca === "seu" ? "seu" : p.marca === "para" ? "para e pergunta" : p.marca === "subagente" ? "subagente" : "conversa nova") : null, el("small", {}, p.d))));
   }
   out.push(fluxo);
   // medidas
-  const med = el("div", { class: "bloco" }, el("b", {}, "Medidas, na ordem do SOL"));
+  const totItens = d.medidas.reduce((s, m) => s + m.itens.length, 0), vistosItens = d.medidas.reduce((s, m) => s + m.itens.filter(i => r.itens[m.nome + "|" + i]).length, 0);
+  const med = el("div", { class: "bloco" }, el("b", {}, "Medidas, na ordem do SOL" + (totItens ? " · " + vistosItens + "/" + totItens + " itens" : "")),
+    totItens ? el("div", { class: "fase-bar" }, el("i", { style: "width:" + Math.round(100 * vistosItens / totItens) + "%" })) : null);
   if (!d.medidas.length) med.append(el("p", { class: "sub" }, "Sem o JSON do SOL na pasta do processo, não há medidas para listar."));
   else if (Object.keys(vistos).length) med.append(el("p", { class: "sub", style: "margin:0 0 6px" },
     "Faixa colorida = o que o Claude conferiu no chat (ou o script da pré-análise, etiqueta \"script\"): verde conforme, vermelho vira exigência, amarelo falta ver, azul depende de um palpite da IA local. Passe o mouse para ver o porquê; o seu ✓/✗ manda."));

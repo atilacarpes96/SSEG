@@ -4,6 +4,20 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.20.0
+
+- **Checklist novo: "O caso" em quadros.** Logo abaixo das pendências, montado pelo programa a partir da pré-análise, sem gastar Claude:
+  - **Linha do tempo**: protocolo, CIAs, aprovação e recursos, com a RT 01 e a norma de hidrantes que valem pela data de protocolo.
+  - **Por que esta tabela**: situação, área e altura levam à tabela e à coluna, com a mesma rota da pré-análise. Corrija a área ou a altura ali mesmo e a rota é refeita na hora; nada é gravado, e "voltar ao declarado" desfaz.
+  - **Campo 4 × tabela**: cada medida da linha com ✓ no campo 4, ✗ falta ou ⚑ nota (o texto aparece ao passar o mouse). Na que falta, "notificar" pede a notificação ao Claude. Medida a mais no campo 4 aparece embaixo, como "não se notifica".
+  - **Ocupação definidora**: as predominantes com o grau de risco. Se houver empate, as tabelas das hipóteses lado a lado, com as medidas que mudam em destaque. A escolha continua sendo do analista.
+  - **Laudo de inviabilidade**: as medidas marcadas, o aviso quando laudo e campo 4 não batem, e o texto do laudo.
+- **Fluxo por fase**, com barra de progresso; a fase concluída fica recolhida. As medidas ganharam a contagem de itens vistos.
+- **Notificação tirada do banco mostra o que mudou.** Quando o Claude parte de um modelo validado, o programa põe o texto do banco ao lado do texto final: verde é o que foi acrescentado, riscado é o que saiu. Embaixo vem o mesmo cartão editável, com "Pôr na CIA".
+- **"Como já notificaram"**: o Claude pode trazer, das CIAs da base do SOL, notificações reais sobre o mesmo assunto, primeiro as da mesma divisão, cada uma com "usar como base".
+- **Minuta de CT ou de recurso** com cada ponto e a sua conclusão (ponto sem conclusão em vermelho), texto editável e contador de 2000.
+- **Passo a passo** (fiscalização, atualização de PPCI) com o fundamento de cada passo, e **vigência pela data de protocolo** desenhada numa linha do tempo.
+
 ## 2.19.0
 
 - **Tabela de exigências desenhada no chat.** Quando o Claude mostra a tabela de uma divisão (Tabela 5 ou 6X, do Decreto ou da RT 05 Parte 07), o programa desenha a coluna do caso como na norma: medida por medida, exigida, exigida com nota ou não exigida, com a contagem em cima. As células saem da transcrição conferida, nunca do Claude.

@@ -1,0 +1,193 @@
+"""painel_caso.py — os quadros do checklist do SSEG.exe (2.20.0), montados só de dados, sem Claude.
+
+Entrada: o pre-analise.json do processo (o que o RT declarou no SOL) e o marcos-resumo.json. Saída: um dicionário
+que o index.html desenha. Nenhuma regra nova aqui: a rota é a rota_tabela do sseg.py, a comparação com o campo 4
+usa a canon_medida do sseg.py e as células saem de tabelas.dados_linha (transcrição conferida).
+
+Quadros:
+  rota       por que esta tabela: área, altura, situação → tabela e coluna (o analista pode corrigir área e altura)
+  campo4     cada medida da linha × campo 4: ok / falta / nota (analista decide) / a mais (não se notifica)
+  definidora predominantes e grau de risco; empate → as linhas de cada hipótese, com as medidas que mudam
+  laudo      medidas marcadas com inviabilidade e o texto do laudo
+  linha      protocolo, análises, CIAs, recursos; a RT 01 e a norma de hidrantes que valem pela data de protocolo
+
+Uso: python3 painel_caso.py <pasta do processo> [--area N] [--altura N]
+"""
+import json
+import os
+import sys
+
+import sseg
+import tabelas
+
+RISCO = {"BAIXO": 1, "MEDIO": 2, "ALTO": 3}
+
+
+def _ler(pasta, nome):
+    try:
+        with open(os.path.join(pasta, nome), encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return None
+
+
+def _fonte(p):
+    sit = sseg._norm(p.get("situacao_existencia"))
+    return "rt05" if ("regularizada" in sit and "nao" not in sit) else "b"
+
+
+def _linha(p, divisao):
+    """Tabela, coluna e células da divisão, pela rota da pré-análise."""
+    q = dict(p)
+    q["ocupacoes"] = [dict(o, definidora=(o.get("divisao") == divisao)) for o in p.get("ocupacoes") or []]
+    tab, col, s = sseg.rota_tabela(q, sseg.Saida())
+    passos = [{"marca": m.strip() or "i", "texto": t} for m, t in s.linhas if t.strip() and not t.startswith("==")]
+    if not tab or tab == "6?":
+        return {"erro": "a rota não chegou a uma tabela", "passos": passos}
+    r = tabelas.dados_linha(_fonte(p), tab, divisao, col)
+    r["passos"] = passos
+    return r
+
+
+def _campo4(p, linha):
+    presentes = {}
+    for m in p.get("medidas") or []:
+        c = sseg.canon_medida(m.get("medida"))
+        if c:
+            presentes[c] = m.get("medida")
+    itens, exigidas = [], set()
+    for l in linha.get("linhas") or []:
+        c = sseg.canon_medida(l["medida"])
+        if l["situacao"] == "nao":
+            continue
+        exigidas.add(c)
+        tem = c in presentes
+        if c is None:
+            estado = "ver"            # nome que o check não reconhece
+        elif l["situacao"] == "nota":
+            estado = "nota_tem" if tem else "nota_falta"
+        else:
+            estado = "ok" if tem else "falta"
+        itens.append({"medida": l["medida"], "celula": l["celula"], "notas": l["notas"], "estado": estado,
+                      "no_campo4": presentes.get(c)})
+    a_mais = [nome for c, nome in presentes.items() if c not in exigidas]
+    return {"itens": itens, "a_mais": a_mais}
+
+
+def _definidora(p, area, altura):
+    preds = [o for o in p.get("ocupacoes") or [] if o.get("predominante") and o.get("divisao")]
+    marcada = next((o["divisao"] for o in preds if o.get("definidora")), None)
+    out = {"predominantes": [{"divisao": o["divisao"], "descricao": o.get("descricao"), "risco": o.get("grau_risco"),
+                              "marcada": bool(o.get("definidora"))} for o in preds],
+           "marcada": marcada, "empate": [], "f6": any(o["divisao"].strip().upper() == "F-6" for o in preds)}
+    if len(preds) < 2:
+        return out
+    topo = max(RISCO.get((o.get("grau_risco") or "").upper(), 0) for o in preds)
+    empatadas = [o["divisao"] for o in preds if RISCO.get((o.get("grau_risco") or "").upper(), 0) == topo]
+    if len(empatadas) < 2 or out["f6"]:
+        return out
+    # empate (5.1.2 b): mostra as linhas lado a lado; a decisão é do analista (Instruções, "Ocupação definidora")
+    hip = {}
+    for d in dict.fromkeys(empatadas):
+        hip[d] = _linha(dict(p, area_total_construida=area, altura_descendente=altura), d)
+    medidas = []
+    for d, r in hip.items():
+        for l in r.get("linhas") or []:
+            if l["medida"] not in medidas:
+                medidas.append(l["medida"])
+    grade = []
+    for m in medidas:
+        cel = {}
+        for d, r in hip.items():
+            l = next((x for x in r.get("linhas") or [] if x["medida"] == m), None)
+            cel[d] = l["celula"] if l else "-"
+        exig = {d: cel[d] not in ("-", "") for d in cel}
+        grade.append({"medida": m, "celulas": cel, "difere": len(set(exig.values())) > 1 or len(set(cel.values())) > 1})
+    out["empate"] = empatadas
+    out["hipoteses"] = {d: {"tabela": r.get("tabela"), "coluna": r.get("coluna"), "erro": r.get("erro"),
+                            "notas": r.get("notas", {})} for d, r in hip.items()}
+    out["grade"] = grade
+    return out
+
+
+def _laudo(p, sol_laudo=""):
+    marcadas = [{"medida": m.get("medida"), "tipo": m.get("inviabilidade")} for m in p.get("medidas") or []
+                if (m.get("inviabilidade") or "Nao") not in ("Nao", "NAO_POSSUI")]
+    li = p.get("laudo_inviabilidade") or {}
+    avisos = []
+    if li.get("presente") and not marcadas:
+        avisos.append("Há laudo de inviabilidade, mas nenhuma medida do campo 4 está marcada com inviabilidade.")
+    if marcadas and not li.get("presente") and not sol_laudo:
+        avisos.append("Medida marcada com inviabilidade e sem texto de laudo no SOL.")
+    return {"presente": bool(li.get("presente") or sol_laudo), "marcadas": marcadas,
+            "compensatorias": li.get("medidas_compensatorias") or [], "avisos": avisos}
+
+
+def _linha_tempo(p, marcos):
+    ev = []
+    prot = (marcos or {}).get("protocolo") or p.get("data_protocolo")
+    if prot:
+        ev.append({"data": prot, "tipo": "protocolo", "texto": "Protocolo (1ª análise)"})
+    for a in (marcos or {}).get("analises") or []:
+        ev.append({"data": a.get("data"), "tipo": (a.get("resultado") or "").lower(),
+                   "texto": {"CIA": "CIA emitida", "CA": "Aprovado (CA)"}.get(a.get("resultado"), a.get("resultado") or "Análise")})
+    for r in (marcos or {}).get("recursos") or []:
+        ev.append({"data": r.get("data"), "tipo": "recurso", "texto": "Recurso" + (": " + r["descricao"] if r.get("descricao") else "")})
+    for n in (marcos or {}).get("novos") or []:
+        ev.append({"data": n.get("data"), "tipo": "marco", "texto": n.get("descricao") or ""})
+    ev = sorted([e for e in ev if e.get("data")], key=lambda e: e["data"])
+    return {"protocolo": prot, "analise": (marcos or {}).get("analise") or p.get("analise"), "eventos": ev,
+            "normas": [n["texto"] for n in vigencia(prot)]}
+
+
+# Instruções do projeto, "Vigência por data de protocolo" (só as transições que lá estão levantadas):
+# RT 01/2024 desde 01/01/2025 (Art. 2º), revogando a RT 01/2022; RT 17 Parte 01/2025 desde 01/01/2027 (Art. 2º), antes
+# a NBR 13714 pela Tabela 2 da RT 01/2024 (RT 17 facultativa desde a publicação). As demais RTs: conferir na fonte.
+TRANSICOES = [
+    {"data": "2025-01-01", "antes": "RT 01/2022", "depois": "RT 01/2024", "fonte": "RT 01/2024, Art. 2º"},
+    {"data": "2027-01-01", "antes": "hidrantes: NBR 13714 ou RT 17 Parte 01/2025 (facultativa); nenhuma das duas é pendência",
+     "depois": "hidrantes: RT 17 Parte 01/2025", "fonte": "RT 17 Parte 01/2025, Art. 2º; RT 01/2024, Tabela 2"},
+]
+
+
+def vigencia(prot):
+    """[{texto, fonte, transicao}] — o que vale para o PPCI pela data de protocolo para a 1ª análise (AAAA-MM-DD)."""
+    if not prot:
+        return []
+    return [{"texto": t["depois"] if prot >= t["data"] else t["antes"], "fonte": t["fonte"], "transicao": t["data"]}
+            for t in TRANSICOES]
+
+
+def montar(pasta, area=None, altura=None, sol_laudo=""):
+    p = _ler(pasta, "pre-analise.json")
+    if not p:
+        return {"erro": "sem pre-analise.json: rode a pré-análise"}
+    decl = {"area": p.get("area_total_construida"), "altura": p.get("altura_descendente"),
+            "situacao": p.get("situacao_existencia")}
+    if area not in (None, ""):
+        p["area_total_construida"] = float(area)
+    if altura not in (None, ""):
+        p["altura_descendente"] = float(altura)
+    defi = next((o.get("divisao") for o in p.get("ocupacoes") or [] if o.get("definidora")), None) or \
+        next((o.get("divisao") for o in p.get("ocupacoes") or [] if o.get("predominante")), None)
+    rota = _linha(p, defi) if defi else {"erro": "nenhuma ocupação predominante no cadastro"}
+    return {
+        "declarado": decl,
+        "usado": {"area": p.get("area_total_construida"), "altura": p.get("altura_descendente"),
+                  "corrigido": area not in (None, "") or altura not in (None, "")},
+        "divisao": defi,
+        "rota": rota,
+        "campo4": _campo4(p, rota) if not rota.get("erro") else None,
+        "definidora": _definidora(p, p.get("area_total_construida"), p.get("altura_descendente")),
+        "laudo": _laudo(p, sol_laudo),
+        "linha": _linha_tempo(p, _ler(pasta, "marcos-resumo.json")),
+    }
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    kw = {}
+    for chave in ("--area", "--altura"):
+        if chave in a:
+            kw[chave[2:]] = a[a.index(chave) + 1]
+    print(json.dumps(montar(a[0], **kw), ensure_ascii=False, indent=1))
