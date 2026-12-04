@@ -14,6 +14,7 @@ Quadros:
 Uso: python3 painel_caso.py <pasta do processo> [--area N] [--altura N]
 """
 import json
+import re
 import os
 import sys
 
@@ -129,7 +130,46 @@ def _laudo(p, sol_laudo=""):
     if marcadas and not li.get("presente") and not sol_laudo:
         avisos.append("Medida marcada com inviabilidade e sem texto de laudo no SOL.")
     return {"presente": bool(li.get("presente") or sol_laudo), "marcadas": marcadas,
-            "compensatorias": li.get("medidas_compensatorias") or [], "avisos": avisos}
+            "compensatorias": li.get("medidas_compensatorias") or [], "avisos": avisos,
+            "quadro": quadro_laudo(sol_laudo, marcadas)}
+
+
+# 2.20.0 (pedido do Átila): o laudo já deferido em quadro prático para quem analisa (medida · o que é inviável ·
+# compensatória). Só quando o texto do SOL vem rotulado ("INVIABILIDADE 1 >>> ... COMPENSATÓRIA 1 >>> ..."); laudo em
+# texto corrido não se parte por script: o quadro sai do Claude (bloco sseg-laudo) e fica gravado no registro.
+RX_LAUDO = re.compile(r"(INVIABILIDADE|COMPENSAT[ÓO]RIA)S?\s*(\d+)\s*[-–:>.]*\s*", re.I)
+PALAVRAS_MEDIDA = [("Hidrantes e Mangotinhos", ("hidrante", "mangotinho", "reservat")),
+                   ("Saída de Emergência", ("escada", "saída", "saida", "degrau", "rampa", "corrimão", "guarda-corpo", "porta", "largura", "descarga")),
+                   ("Chuveiros Automáticos", ("chuveiro", "sprinkler")),
+                   ("Compartimentação", ("compartimenta",)),
+                   ("Acesso de Viatura", ("viatura",)),
+                   ("Segurança Estrutural", ("estrutural", "trrf"))]
+
+
+def _medida_do_texto(t, marcadas):
+    low = (t or "").lower()
+    nomes = [m["medida"] for m in marcadas if m.get("medida")]
+    for nome, pal in PALAVRAS_MEDIDA:
+        if any(x in low for x in pal):
+            alvo = next((n for n in nomes if sseg.canon_medida(n) == sseg.canon_medida(nome)), None)
+            return alvo or nome
+    return nomes[0] if len(nomes) == 1 else ""
+
+
+def quadro_laudo(texto, marcadas=()):
+    partes = RX_LAUDO.split(texto or "")
+    if len(partes) < 4:
+        return []
+    linhas = {}
+    for i in range(1, len(partes) - 2, 3):
+        tipo, n, corpo = partes[i].upper()[:3], int(partes[i + 1]), " ".join(partes[i + 2].split())
+        linhas.setdefault(n, {"n": n, "inviabilidade": "", "compensatoria": ""})["inviabilidade" if tipo == "INV" else "compensatoria"] = corpo
+    out = []
+    for n in sorted(linhas):
+        l = linhas[n]
+        l["medida"] = _medida_do_texto(l["inviabilidade"], list(marcadas))
+        out.append(l)
+    return out if any(l["inviabilidade"] for l in out) else []
 
 
 def _linha_tempo(p, marcos):

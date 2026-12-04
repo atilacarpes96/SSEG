@@ -11,12 +11,12 @@ analista: o que muda na tela e no dia a dia, sem nome de função.
   - **Por que esta tabela**: situação, área e altura levam à tabela e à coluna, com a mesma rota da pré-análise. Corrija a área ou a altura ali mesmo e a rota é refeita na hora; nada é gravado, e "voltar ao declarado" desfaz.
   - **Campo 4 × tabela**: cada medida da linha com ✓ no campo 4, ✗ falta ou ⚑ nota (o texto aparece ao passar o mouse). Na que falta, "notificar" pede a notificação ao Claude. Medida a mais no campo 4 aparece embaixo, como "não se notifica".
   - **Ocupação definidora**: as predominantes com o grau de risco. Se houver empate, as tabelas das hipóteses lado a lado, com as medidas que mudam em destaque. Em cada célula com nota, marque ✓ (a nota vale para o caso, a medida conta) ou ✗ (não conta): a contagem do critério (b) sai das suas marcações, e "Registrar como definidora" grava a decisão no registro do processo.
-  - **Laudo de inviabilidade**: as medidas marcadas, o aviso quando laudo e campo 4 não batem, e o texto do laudo.
+  - **Laudo de inviabilidade** deferido em quadro prático: medida · o que é inviável · compensatória a conferir em planta e no campo 4. Laudo com rótulos ("INVIABILIDADE 1 >>> / COMPENSATÓRIA 1 >>>") é partido pelo programa; laudo em texto corrido tem o botão "montar o quadro" (o Claude monta uma vez, com trechos do laudo, e o quadro fica gravado no processo). Continua o aviso quando laudo e campo 4 não batem.
 - **Fluxo por fase**, com barra de progresso; a fase concluída fica recolhida. As medidas ganharam a contagem de itens vistos.
 - **Notificação tirada do banco mostra o que mudou.** Quando o Claude parte de um modelo validado, o programa põe o texto do banco ao lado do texto final: verde é o que foi acrescentado, riscado é o que saiu. Embaixo vem o mesmo cartão editável, com "Pôr na CIA".
 - **"Pedir ao Claude" no cartão da notificação**: escreva o ajuste ali mesmo e a resposta troca o texto no próprio cartão (marcado "ajustado pelo Claude a seu pedido"), em vez de abrir outro. Quem salva na CIA continua sendo você.
 - **"Notificações parecidas já lançadas no SOL"**: o Claude pode trazer, das CIAs já emitidas (base do SOL, todos os analistas), notificações reais sobre o mesmo assunto, primeiro as da mesma divisão, cada uma com "usar como base".
-- **Minuta de CT ou de recurso** com cada ponto e a sua conclusão; na CT de laudo, cada linha mostra a medida, a inviabilidade alegada e a compensatória proposta (ponto sem conclusão em vermelho), texto editável e contador de 2000.
+- **Minuta de CT ou de recurso** com cada ponto e a sua conclusão (ponto sem conclusão em vermelho), texto editável e contador de 2000.
 - **Passo a passo** (fiscalização, atualização de PPCI) com o fundamento de cada passo, e **vigência pela data de protocolo** desenhada numa linha do tempo.
 
 ## 2.19.0

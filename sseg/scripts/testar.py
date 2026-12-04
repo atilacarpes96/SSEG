@@ -996,9 +996,16 @@ def main():
             return True
         except ValueError:
             return False
-    caso("chat: os 14 blocos visuais ensinados ao Claude são JSON válido",
+    caso("painel do caso: laudo rotulado (INVIABILIDADE n / COMPENSATÓRIA n) vira quadro com a medida pelo texto",
+         (lambda q: len(q) == 2 and q[0]["medida"] == "Hidrantes e Mangotinhos" and q[1]["medida"] == "Saída de Emergência"
+          and q[1]["compensatoria"].startswith("Reforço"))(
+             __import__("painel_caso").quadro_laudo("INVIABILIDADE 1 >>> Sem espaço para o reservatório.\nCOMPENSATÓRIA 1>>> Extintores adicionais.\n"
+                 "INVIABILIDADE 2 >>> Escada em leque (texto inventado).\nCOMPENSATÓRIA 2 >>> Reforço de iluminação.",
+                 [{"medida": "Hidrantes e Mangotinhos"}, {"medida": "Saída de Emergência"}]))
+         and __import__("painel_caso").quadro_laudo("laudo em texto corrido, sem rótulo") == [])
+    caso("chat: os 15 blocos visuais ensinados ao Claude são JSON válido",
          {t for t, _ in blocos} == {"sseg-status", "sseg-dados", "sseg-definidora", "sseg-perguntas", "sseg-exigencia", "sseg-norma", "sseg-revisao",
-                                    "sseg-palpites", "sseg-tabela", "sseg-modelo", "sseg-exemplos", "sseg-minuta", "sseg-roteiro", "sseg-vigencia"}
+                                    "sseg-palpites", "sseg-tabela", "sseg-modelo", "sseg-exemplos", "sseg-minuta", "sseg-roteiro", "sseg-vigencia", "sseg-laudo"}
          and all(_json_ok(b) for _, b in blocos), str([t for t, b in blocos if not _json_ok(b)]))
     # 15b. planilha "Distribuição Análise" → <código>/distribuicao.json → estado na caixa (2.1.13)
     import distribuicao as dist, datetime as _dt, io, zipfile as _zp

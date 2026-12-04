@@ -236,6 +236,10 @@ Como responder nesta janela (o analista não é do terminal; o programa desenha 
 {"titulo": "Fiscalização: o que fazer no local", "passos": [{"titulo": "Situação observada", "texto": "...", "fundamento": "RT 05 Parte 06/2025, item ..."}]}
 ```
 (passo a passo: fiscalização, atualização de PPCI (IN 058), procedimento. Cada passo com o fundamento conferido; passo sem fundamento conferido vai sem "fundamento".)
+```sseg-laudo
+{"linhas": [{"medida": "Hidrantes e Mangotinhos", "inviabilidade": "Terreno todo ocupado, sem espaço para o reservatório", "compensatoria": "Extintores adicionais, um por sala comercial"}]}
+```
+(laudo de inviabilidade em quadro, para o checklist: só quando o analista pedir "montar o quadro". Uma linha por inviabilidade, medida como no campo 4, trechos curtos tirados do próprio laudo, sem acrescentar. O programa grava o quadro no processo; não repita a tabela no texto.)
 ```sseg-vigencia
 {"protocolo": "2024-11-03"}
 ```

@@ -3738,6 +3738,7 @@ function casoBloco() {
         const ord = hs.filter(h => !df.hipoteses[h].erro).sort((a, b) => conta[b].n - conta[a].n);
         const placar = el("div", { class: "placar" }, ...ord.map(h => el("span", { class: "ocp" }, el("b", {}, h), conta[h].n + " medida(s)" + (conta[h].falta ? " + " + conta[h].falta + " nota(s) a marcar" : ""))));
         let veredito = null;
+        const semNota = !df.grade.some(g => hs.some(h => !df.hipoteses[h].erro && /\d/.test(g.celulas[h] || "") && g.celulas[h] !== "-"));
         if (erros.length) veredito = el("div", { class: "aviso-am" }, "Não consegui ler a tabela de " + erros.join(", ") + ": " + erros.map(h => df.hipoteses[h].erro).join("; ") + ". Conferir na imagem.");
         else if (pend) veredito = el("div", { class: "discreto" }, "Faltam " + pend + " nota(s) para fechar a contagem.");
         else if (ord.length > 1 && conta[ord[0]].n === conta[ord[1]].n) veredito = el("div", { class: "aviso-am" }, "Pelas suas marcações, o número de medidas também empata (" + conta[ord[0]].n + "). Decida pelo caso.");
@@ -3755,18 +3756,29 @@ function casoBloco() {
               ". A definidora é " + ord[0] + ". Siga a partir disso.") } }, selo("claude"), "avisar o Claude"));
         }
         filhos.push(el("div", { class: "discreto" }, dif ? dif + " medida(s) mudam entre as hipóteses (em destaque)." : "As hipóteses marcam as mesmas células nesta tabela."),
-          el("div", { class: "tab-exig" }, t), placar, veredito);
+          el("div", { class: "tab-exig" }, t), semNota && !erros.length ? el("div", { class: "discreto" }, "Nenhuma célula com nota nestas colunas: não há o que marcar, a contagem é direta.") : null, placar, veredito);
       }
       partes.push(sec("Ocupação definidora", df.empate.length && !df.f6 ? el("span", { style: "color:var(--c-analise);font-weight:600" }, "empate") : "", ...filhos));
     }
-    // laudo
+    // laudo: o deferido em quadro prático (medida · o que é inviável · compensatória a conferir em planta e no campo 4).
+    // Rotulado no SOL ("INVIABILIDADE 1 >>> / COMPENSATÓRIA 1 >>>"): o script parte. Texto corrido: o quadro vem do Claude
+    // (bloco sseg-laudo) uma vez e fica gravado no registro (marcas.laudo_quadro); depois disso, nenhum token.
     const la = d.laudo;
     if (la.presente || la.marcadas.length) {
-      const txt = PR.dados.laudo || "";
+      const txt = PR.dados.laudo || "", salvo = ((PR.reg && PR.reg.marcas) || {}).laudo_quadro;
+      const q = (la.quadro && la.quadro.length) ? { linhas: la.quadro, origem: "partido pelo script nos rótulos do laudo" }
+        : salvo && salvo.linhas ? { linhas: salvo.linhas, origem: "montado pelo Claude a partir do laudo" } : null;
       partes.push(sec("Laudo de inviabilidade", la.marcadas.length + " medida(s) marcada(s)",
-        el("div", {}, ...la.marcadas.map(m => el("span", { class: "ocp" }, el("b", {}, m.medida), (m.tipo || "").toLowerCase()))),
+        el("div", {}, ...la.marcadas.map(m => el("span", { class: "ocp" }, el("b", {}, m.medida), (m.tipo || "").toLowerCase().replace("possui_", "")))),
         ...la.avisos.map(a => el("div", { class: "aviso-am" }, a)),
-        el("div", { class: "discreto" }, "A compensatória do laudo deferido tem de estar no campo 4 e em planta; o que o laudo dispensa não vira exigência."),
+        q ? quadroLaudo(q.linhas, q.origem)
+          : txt ? el("div", { class: "linha-bts", style: "flex-wrap:wrap" }, el("span", { class: "discreto" }, "O laudo é texto corrido: o script não separa inviabilidade e compensatória."),
+              el("button", { class: "bt", title: "Pede ao Claude o quadro, com trechos literais do laudo. Gasta token uma vez; o quadro fica gravado no processo.",
+                on: { click: () => chatEnviar(ctxDe(PR.codigo, PR.fluxo, ""), "Monte o quadro do laudo de inviabilidade deste processo para o checklist: responda só com UM bloco sseg-laudo, " +
+                  "uma linha por inviabilidade, com a medida (como no campo 4), o que o RT diz ser inviável e a compensatória proposta, em trechos curtos tirados do próprio laudo, sem acrescentar nada. " +
+                  "Medidas marcadas no campo 4: " + la.marcadas.map(m => m.medida + " (" + (m.tipo || "") + ")").join("; ") + ".\n\nTexto do laudo:\n" + txt) } }, selo("claude"), "montar o quadro"))
+          : null,
+        el("div", { class: "discreto" }, "Laudo deferido: o que ele dispensa não vira exigência; a compensatória tem de estar no campo 4 e em planta."),
         txt ? el("details", {}, el("summary", { class: "discreto" }, "texto do laudo"), el("div", { class: "txt", style: "white-space:pre-wrap;font-size:12.5px" }, txt)) : null));
     }
     caixa.replaceChildren(...partes);
@@ -3778,6 +3790,23 @@ function casoBloco() {
 }
 const COL_DE = { "Térrea": "Terrea", "H ≤ 6 m": "H<=6", "6 < H ≤ 12 m": "6<H<=12", "12 < H ≤ 23 m": "12<H<=23", "23 < H ≤ 30 m": "23<H<=30", "H > 30 m": "H>30" };
 
+// quadro do laudo (checklist e bloco sseg-laudo): uma linha por inviabilidade
+function quadroLaudo(linhas, origem) {
+  return el("div", {}, el("div", { class: "tab-exig" }, el("table", { class: "c4" },
+    el("thead", {}, el("tr", {}, el("th", {}, "Medida"), el("th", {}, "Inviável (alegado e deferido)"), el("th", {}, "Compensatória: conferir em planta e no campo 4"))),
+    el("tbody", {}, ...linhas.map(l => el("tr", {}, el("td", {}, el("b", {}, l.medida || "—")), el("td", {}, l.inviabilidade || "—"), el("td", {}, l.compensatoria || "—")))))),
+    origem ? el("div", { class: "discreto" }, origem + "; na dúvida, vale o texto do laudo.") : null);
+}
+// sseg-laudo: {linhas: [{medida, inviabilidade, compensatoria}]} → o quadro; num processo, fica gravado para o checklist
+function laudoBloco(d, ctx) {
+  const linhas = (d.linhas || []).filter(l => l && (l.inviabilidade || l.compensatoria));
+  if (ctx && /^A\d{8}/.test(ctx.chave) && linhas.length && PR.codigo === ctx.chave) {
+    const v = { linhas, data: new Date().toISOString().slice(0, 10) };
+    if (PR.reg) { PR.reg.marcas = PR.reg.marcas || {}; PR.reg.marcas.laudo_quadro = v; }
+    api("processo_marcar", [ctx.chave, "marcas", "laudo_quadro", v]).then(() => { try { pintarChecklist(); } catch (e) {} }).catch(() => {});
+  }
+  return el("div", {}, el("b", {}, "Laudo de inviabilidade"), quadroLaudo(linhas, "montado pelo Claude a partir do laudo; gravado no checklist do processo"));
+}
 // ---- 2.20.0: blocos novos do chat. O texto validado e os dados vêm do programa; o Claude manda só o mínimo.
 // sseg-modelo: {modelo: "<começo do modelo no banco>", texto, medida, fundamento} → o texto validado ao lado do final,
 // com o que mudou destacado, e embaixo o cartão editável da notificação (o mesmo do sseg-exigencia).
@@ -3875,6 +3904,7 @@ const BLOCOS = {
   "sseg-exemplos": (d, ctx) => exemplosBloco(d || {}, ctx),
   "sseg-minuta": d => minutaBloco(d || {}),
   "sseg-roteiro": d => roteiroBloco(d || {}),
+  "sseg-laudo": (d, ctx) => laudoBloco(d, ctx),
   "sseg-vigencia": d => vigenciaBloco(d || {}),
   "sseg-status": d => el("div", {}, el("span", { class: "selo " + ({ parado: "parado", concluido: "concluido", aguardando: "aguardando" }[d.estado] || "aguardando") }, d.texto || d.estado),
     el("span", { class: "selo-sub" }, [d.processo, d.criterio].filter(Boolean).join(" · "))),
