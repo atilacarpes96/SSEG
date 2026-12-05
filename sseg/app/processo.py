@@ -132,10 +132,18 @@ def montar(clone, pasta):
     passos = _ler_json(os.path.join(wf, "checklist-analise.json"))["passos"]
     anexo = _ler_json(os.path.join(wf, "anexo-l.json"))
     arq, sol = json_do_sol(pasta)
-    medidas, laudo, elementos = [], "", []
+    medidas, laudo, elementos, riscos = [], "", [], []
     if sol:
         # pranchas ativas, com o nome que o SOL mostra (o mesmo de sol_lancar.itens): a exigência aponta onde está o erro
         elementos = [" ".join(str(e.get("descricao") or "").split()) for e in sol.get("elemGraficos") or [] if e.get("situacao") == "ATIVO"]
+        # riscos específicos e isolamento de risco, com o nome do item no SOL (sol_lancar.itens), para a lista da exigência
+        if (sol.get("localizacao") or {}).get("isolamentoRisco"):
+            riscos.append("Isolamento de risco")
+        for r in sol.get("especsRiscos") or []:
+            t = r.get("risco") or r.get("tipo") or {}
+            nome = (t.get("descricao") or t.get("nome")) if isinstance(t, dict) else t
+            if nome and nome not in riscos:
+                riscos.append(nome)
         esp = sol["especSeguranca"]
         laudo = texto_do_html((esp.get("laudo") or {}).get("txtClob") or "")
         for m in esp.get("medidas") or []:  # na ordem do SOL
@@ -172,5 +180,5 @@ def montar(clone, pasta):
             with open(ri, encoding="utf-8") as fh:
                 pre["resumo_ia"] = fh.read()
     return {"auto": auto, "auto_itens": auto_itens, "pre_analise": pre,"codigo": os.path.basename(os.path.normpath(pasta)), "pasta": pasta, "json_sol": arq and os.path.basename(arq),
-            "passos": passos, "medidas": medidas, "elementos": elementos, "envolvidos": envolvidos(sol), "laudo": laudo, "compensatoria": anexo.get("compensatoria", ""),
+            "passos": passos, "medidas": medidas, "elementos": elementos, "riscos": riscos, "envolvidos": envolvidos(sol), "laudo": laudo, "compensatoria": anexo.get("compensatoria", ""),
             "cias": [a for a in arquivos if re.match(r"CIA \d+", a)], "analise": reg.ler(pasta), "sol": links_sol(sol, sc.get("id_analise"))}

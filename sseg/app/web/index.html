@@ -4929,6 +4929,17 @@ function revisaoPerguntas(d, ctx, ok, resto, atual) {
 }
 // itens do SOL que não são medida, para a exigência escolher (2.6.15): o campo 3 e o texto livre; as pranchas vêm do JSON
 const ITENS_SOL_FIXOS = ["Característica geral", "Tipo de edificação", "Demais inconformidades"];
+// pranchas que o texto da exigência cita (2.20.2): "planta baixa" → PLANTA BAIXA; "corte" → CORTE AA;
+// "implantação", "planta de situação/localização" → SITUAÇÃO/LOCALIZAÇÃO; "fachada" → FACHADA. "situação" e "localização"
+// soltas não contam: "nesta situação", "localização dos extintores"
+const PRANCHA_PALAVRAS = [[/plantas?\s+baixas?/, /planta\s*baixa/], [/\bcortes?\b/, /\bcorte/],
+  [/implanta[cç][aã]o|(planta|prancha)s?\s+de\s+(situa[cç][aã]o|localiza[cç][aã]o)/, /implanta|situa|localiza/], [/fachadas?/, /fachada/]];
+function pranchasDoTexto(texto, elems) {
+  const t = (texto || "").toLowerCase(), out = [];
+  for (const [noTexto, naPrancha] of PRANCHA_PALAVRAS)
+    if (noTexto.test(t)) for (const p of elems) if (naPrancha.test(p.toLowerCase()) && !out.includes(p)) out.push(p);
+  return out;
+}
 // seção 1 do SOL (10/11/2026): "RT: <nome>" para ART/RRT; RU/Proprietário só com procurador (procuração). Sem o JSON do SOL,
 // o nome genérico — o lançador casa "Responsável Técnico" com o RT quando há um só.
 function envolvidosSOL() {
@@ -4958,13 +4969,21 @@ function pintarCIA() {
     if (PR.sujos[kS] != null && normCIA(PR.sujos[kS]) === normCIA(doSrv)) { delete PR.sujos[kS]; delete PR.sujosBase[kS]; }
     ta.value = PR.sujos[kS] != null ? PR.sujos[kS] : doSrv;
     const sel = el("select", { style: "font-size:12px;padding:3px;border:1px solid var(--linha);border-radius:5px;background:var(--campo);color:var(--texto);max-width:100%" },
-      el("option", { value: "" }, "— medida —"), ...[...new Set([...medidas, ...envolvidosSOL(), ...ITENS_SOL_FIXOS,...(PR.dados && PR.dados.elementos || []), e.medida].filter(Boolean))].map(m => el("option", { value: m, selected: m === e.medida }, m)));
+      el("option", { value: "" }, "— medida —"), ...[...new Set([...medidas, ...envolvidosSOL(), ...ITENS_SOL_FIXOS, ...(PR.dados && PR.dados.riscos || []), ...(PR.dados && PR.dados.elementos || []), e.medida].filter(Boolean))].map(m => el("option", { value: m, selected: m === e.medida }, m)));
     sel.addEventListener("change", () => api("processo_atualizar", [PR.codigo, "exigencias", e.id, { medida: sel.value }]).then(recarregarRegistro));
     // prancha onde está o erro (2.6.12, pedido do Átila): ao lançar, ela leva "Inconformidades já citadas acima"
-    const elems = (PR.dados && PR.dados.elementos || []).filter(p => p !== e.medida), marcadas = e.pranchas || [];
+    const elems = (PR.dados && PR.dados.elementos || []).filter(p => p !== e.medida);
+    // 2.20.2 (pedido do Átila): texto que fala em planta baixa / corte / implantação marca a prancha sozinho, uma vez; depois
+    // de mexer na caixa (pranchas gravadas, mesmo vazias) vale a marcação do analista
+    if (e.pranchas == null && temFinal) {
+      const auto = pranchasDoTexto(e.final, elems);
+      if (auto.length) { e.pranchas = auto; e.pranchasAuto = true; api("processo_atualizar", [PR.codigo, "exigencias", e.id, { pranchas: auto }]).catch(() => {}); }
+    }
+    const marcadas = e.pranchas || [];
     const pranchas = elems.length ? el("div", { class: "pranchas", title: "Marque a prancha em que o RT vai achar o erro: no lançamento ela é reprovada com \"- Inconformidades já citadas acima.\"" },
       el("span", { class: "discreto" }, "erro na prancha:"), ...elems.map(p => el("label", {}, el("input", { type: "checkbox", checked: marcadas.includes(p),
-        on: { change: ev => api("processo_atualizar", [PR.codigo, "exigencias", e.id, { pranchas: ev.target.checked ? [...marcadas, p] : marcadas.filter(x => x !== p) }]).then(recarregarRegistro) } }), p))) : null;
+        on: { change: ev => api("processo_atualizar", [PR.codigo, "exigencias", e.id, { pranchas: ev.target.checked ? [...marcadas, p] : marcadas.filter(x => x !== p) }]).then(recarregarRegistro) } }), p)),
+      e.pranchasAuto ? el("span", { class: "discreto", title: "O texto cita a prancha. Desmarque se não for o caso." }, "(marcada pelo texto)") : null) : null;
     const fund = el("input", { class: "fund", value: e.fundamento || "", placeholder: "fundamento (ex.: RT 11/2016, item 5.4.2)" });
     let cit = itensCitados([ta.value, fund.value]), citT = 0;
     const refazCit = () => { clearTimeout(citT); citT = setTimeout(() => { const n = itensCitados([ta.value, fund.value]); cit.replaceWith(n); cit = n; }, 400); };

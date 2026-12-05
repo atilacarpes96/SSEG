@@ -4,6 +4,11 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.20.3
+
+- **Riscos específicos na lista do item da exigência**: os riscos do processo (GLP, líquidos inflamáveis, caldeiras…) e o isolamento de risco, quando marcado, aparecem com o nome do SOL.
+- **A prancha se marca sozinha** quando o texto da exigência fala em planta baixa, corte, implantação, planta de situação/localização ou fachada ("marcada pelo texto"). Desmarcando, vale a sua marcação.
+
 ## 2.20.2
 
 - **Definidora com depósito "J-1 a J-4" agora mostra a coluna do J**: o SOL não diz a divisão exata do depósito, só o grau de risco. O quadro lê pelo risco (alto → J-4, médio → J-3, baixo → J-2) e avisa para conferir a carga de incêndio antes de contar.
