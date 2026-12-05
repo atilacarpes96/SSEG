@@ -98,6 +98,15 @@ def main():
          and not any(h["erro"] for h in _c3["definidora"]["hipoteses"].values()) and any(g["difere"] for g in _c3["definidora"]["grade"])
          and [n["texto"] for n in _pc.vigencia("2024-12-31")][0] == "RT 01/2022",
          json.dumps([_c["rota"].get("erro"), _est, _c2["rota"].get("tabela"), _c3["definidora"].get("empate")], ensure_ascii=False)[:400])
+    # o SOL lança o depósito como "J-1 a J-4" + grau de risco (05/12/2026): a tabela só conhece J-1…J-4
+    _pj = {"situacao_existencia": "a construir", "area_total_construida": 2000.0, "altura_descendente": 4.0,
+           "ocupacoes": [{"divisao": "I-3", "grau_risco": "ALTO", "predominante": True, "definidora": True},
+                         {"divisao": "J-1 a J-4", "grau_risco": "ALTO", "predominante": True}]}
+    _dj = _pc._definidora(_pj, 2000.0, 4.0)
+    caso("painel do caso: 'J-1 a J-4' de risco alto vira J-4 na Tabela 6J.2, com aviso de conferir a carga",
+         _dj["hipoteses"]["J-1 a J-4"]["tabela"] == "6J.2" and not _dj["hipoteses"]["J-1 a J-4"]["erro"]
+         and any("lido como J-4" in x["texto"] for x in _pc._linha(_pj, "J-1 a J-4")["passos"]),
+         json.dumps(_dj.get("hipoteses"), ensure_ascii=False)[:400])
     _m = _bm.modelo("Na planta baixa do PPCI deverá ser informada a temperatura",
                     "Na planta baixa do PPCI deverá ser informada a temperatura de operação das 3 câmaras frigoríficas. Observar item 5.5 da RTCBMRS nº 31 de 2025.")
     caso("sseg-modelo: acha o modelo no banco e marca só a palavra acrescentada",

@@ -37,6 +37,24 @@ def _fonte(p):
     return "rt05" if ("regularizada" in sit and "nao" not in sit) else "b"
 
 
+# O SOL lança o depósito como "J-1 a J-4" e põe o grau de risco ao lado; a tabela (6J.1 / 6J.2) só conhece J-1…J-4.
+# Pelo grau de risco: ALTO → J-4, MEDIO → J-3, BAIXO → J-2 (J-1, material incombustível, também cai na 6J.1).
+# É leitura do campo do SOL, não enquadramento: o passo manda conferir a carga de incêndio (A00046913AA002, 05/12/2026).
+J_POR_RISCO = {"ALTO": "J-4", "MEDIO": "J-3", "BAIXO": "J-2"}
+
+
+def _divisao_tabela(p, divisao):
+    """Código que a tabela conhece para a divisão do SOL, e o passo que explica a troca (ou None)."""
+    if not re.match(r"^\s*J-1\s*a\s*J-4\s*$", divisao or "", re.I):
+        return divisao, None
+    risco = next(((o.get("grau_risco") or "").upper() for o in p.get("ocupacoes") or [] if o.get("divisao") == divisao), "")
+    d = J_POR_RISCO.get(risco)
+    if not d:
+        return divisao, None
+    return d, ("O SOL lança o depósito como 'J-1 a J-4' com risco %s: lido como %s. Conferir a carga de incêndio "
+               "do depósito antes de contar (J-1 incombustível, J-2 baixa, J-3 média, J-4 alta)." % (risco.lower(), d))
+
+
 def _linha(p, divisao):
     """Tabela, coluna e células da divisão, pela rota da pré-análise."""
     q = dict(p)
@@ -45,6 +63,9 @@ def _linha(p, divisao):
     passos = [{"marca": m.strip() or "i", "texto": t} for m, t in s.linhas if t.strip() and not t.startswith("==")]
     if not tab or tab == "6?":
         return {"erro": "a rota não chegou a uma tabela", "passos": passos}
+    divisao, troca = _divisao_tabela(p, divisao)
+    if troca:
+        passos.append({"marca": "!!", "texto": troca})
     r = tabelas.dados_linha(_fonte(p), tab, divisao, col)
     if r.get("erro") and tab != "5":
         # a rota da pré-análise só sabe a subdivisão confirmada ("6I" para a I-1); a transcrição sabe que é a 6I.1
