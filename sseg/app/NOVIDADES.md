@@ -4,6 +4,11 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.20.2
+
+- **Definidora com depósito "J-1 a J-4" agora mostra a coluna do J**: o SOL não diz a divisão exata do depósito, só o grau de risco. O quadro lê pelo risco (alto → J-4, médio → J-3, baixo → J-2) e avisa para conferir a carga de incêndio antes de contar.
+- **Reabrir o processo refaz o quadro "O caso"**: antes ele ficava guardado enquanto o programa estava aberto, e uma correção que chegava pelo GitHub só aparecia fechando o programa.
+
 ## 2.20.1
 
 - **Campo 4 × tabela mostra a norma citada em cada medida**, com a conferência que a pré-análise já fazia: a norma citada contra o índice, pela data de protocolo. ✓ bate; ! versão diferente ou nenhuma citada, com o motivo embaixo e o botão "conferir norma" (o Claude confere a vigência e, se proceder, redige o "Adequar norma utilizada").

@@ -4409,6 +4409,7 @@ async function linhaIALocal(codigo) {
 
 async function abrirProcesso(codigo) {
   const d = await api("processo_abrir", [codigo]);
+  PR.caso = null;  // abrir o processo refaz o quadro "O caso": correção do script pelo git aparece sem fechar o programa
   renderProcesso(d);
   const ctxP = ctxDe(codigo, PR.fluxo, "O Claude espera o seu pedido. Exemplos: \"roda o check\", \"lê o laudo\", \"qual a data de protocolo?\"");
   mostrarCtx("#pr-slot", ctxP);
