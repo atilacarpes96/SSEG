@@ -236,6 +236,10 @@ def notificados_cia(cia_txt):
         if recuo < 4 and (re.match(r"^(Demais inconformidades|Medidas de Seguran|Riscos Espec|Caracter|Envolvidos|Localiza)", t, re.I)
                           or t.startswith("O ")):
             break
+        # o fecho vem recuado no PDF ("        O   PPCI deverá ser encaminhado..."): sem isto, o prazo, a cidade e a
+        # autenticação viravam "notificado na CIA, sem elemento com esse nome" (06/12/2026)
+        if re.match(r"^O\s+PPCI\s+dever[aá]\b|^Autentica[cç][aã]o Digital$", t, re.I):
+            break
         if recuo < 4:
             atual = t
             out.setdefault(atual, [])

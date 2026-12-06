@@ -664,6 +664,11 @@ def main():
     caso("pré-análise: planta notificada na última CIA e não trocada aparece; a trocada vira nova + substituída; rodapé não é título",
          _pa.notificados_cia(cia_f) == {"PLANTA BAIXA": "Corrigir a escada.", "CORTE": "Cotar o pé-direito."}
          and pl == {("mantido-notificado", "Planta baixa"), ("novo", "corte"), ("substituido", "CORTE")}, str(pl))
+    cia_fecho = ("Elementos Gráficos\n\nPLANTA BAIXA\n\n           1. Outros\n              Corrigir a escada.\n\n"
+                 "        O   PPCI deverá ser encaminhado para nova análise no prazo de 30\n(trinta) dias corridos, sob pena\n\n"
+                 "                     RIO PARDO, RS, 31 de julho de 2026\n\nAutenticação Digital\nEste documento pode ser validado\n")
+    caso("pré-análise: o fecho recuado da CIA (prazo, cidade, autenticação) não vira elemento notificado",
+         _pa.notificados_cia(cia_fecho) == {"PLANTA BAIXA": "Corrigir a escada."}, str(_pa.notificados_cia(cia_fecho)))
     caso("sincronizar: o print do memorial é gerado (vale o do servidor)", sc.gerado("A1/memorial SOL 3.pdf") and not sc.gerado("A1/memorial 3.pdf"))
     # 11b3c. Lançar no SOL (2.6.5): corpo igual ao do botão Reprovar, o que já estava fica, Outros substituído, confere
     import sol_lancar as _sl
