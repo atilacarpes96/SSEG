@@ -4043,8 +4043,10 @@ const BLOCOS = {
       chatEnviar(ctx, "Respostas" + (d.titulo ? " (" + d.titulo + ")" : "") + ":\n" + r.map(([q, v]) => "- " + q.texto + " → " + v).join("\n")
         + (o ? (r.length ? "\n" : "") + "Observação: " + o : "") + "\nSiga.");
     };
+    const estadoPerguntas = {};
     const linhas = qs.flatMap((q, i) => {
-      const rot = el("label", {}, (i + 1) + ". " + q.texto);
+      // 06/12/2026: o item citado na pergunta ("5.4.1.3.1 da RT 12") também abre o PDF, como no texto corrido
+      const rot = comNormas("label", {}, (i + 1) + ". " + q.texto, estadoPerguntas);
       const comp = campoCresce(q.opcoes ? "complemento (opcional)" : (q.dica || "sua resposta"), "", () => mandar());
       comp.addEventListener("input", () => { if (q.opcoes) extra[i] = comp.value.trim(); else resp[i] = comp.value.trim(); });
       if (!q.opcoes) return [rot, comp];

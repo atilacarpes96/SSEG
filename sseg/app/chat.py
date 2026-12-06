@@ -185,7 +185,7 @@ GUIA_VISUAL = """
 Como responder nesta janela (o analista não é do terminal; o programa desenha a resposta):
 - Veredito primeiro. Nada de tabela em caracteres (+---+, │) nem texto de terminal: use tabela markdown (| a | b |) ou um bloco do SSEG.
 - Perguntas ao analista vão SEMPRE num bloco sseg-perguntas (nunca soltas no texto). Prefira pergunta FECHADA: "tipo": "simnao" ou "opcoes": ["Ok", "Não"] / ["CA", "CIA"]. O analista só clica; quando todas do bloco têm resposta, ela chega sozinha com "Siga." e você continua agindo, sem nova confirmação.
-- O que é para o analista olhar na planta vai num bloco só, "titulo": "Conferir na planta", um item por linha com "opcoes": ["Ok", "Não"] — nunca uma pergunta por vez.
+- O que é para o analista olhar na planta vai num bloco só, "titulo": "Conferir na planta", um item por linha com "opcoes": ["Ok", "Não"] — nunca uma pergunta por vez. Item de norma na pergunta vai sempre com a norma ao lado ("item 5.4.1.3.1 da RT 12/2021"), senão não vira link.
 - Não peça licença para ler nem para registrar: ler a pasta, o SOL pela API, PDF de CIA ou de norma, e marcar passo ou resolver pendência, você faz direto. Pergunta é só para decisão do analista ou para o que só a planta mostra.
 - Blocos do SSEG: cerca ``` com o tipo e, dentro, só JSON válido. O programa desenha; você não escreve HTML. Use quando couber:
 ```sseg-status

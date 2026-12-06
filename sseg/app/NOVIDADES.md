@@ -4,6 +4,10 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.20.4
+
+- **Item de norma no "Conferir na planta" vira link**: "item 5.4.1.3.1 da RT 12/2021" na pergunta abre o PDF na página, como no texto da conversa. O Claude passa a escrever a norma ao lado do item nessas perguntas.
+
 ## 2.20.3
 
 - **Riscos específicos na lista do item da exigência**: os riscos do processo (GLP, líquidos inflamáveis, caldeiras…) e o isolamento de risco, quando marcado, aparecem com o nome do SOL.
