@@ -21,6 +21,7 @@ Roda no servidor, no fim do preparar_caixa.py (Ollama do PC de casa). Pede Pillo
 """
 import base64
 import io
+import hashlib
 import json
 import math
 import os
@@ -343,6 +344,8 @@ def dossie(pasta, it, exig):
     obs = []
     for el in procurar:
         locs = [dict(r, origem="recorte pelo termo") for r in (it.get("recortes") or [])][:3]
+        if locs and it.get("par"):  # 06/12/2026: a outra vista que a exigência manda comparar
+            locs.append(dict(it["par"], origem="vista para comparar: " + (it["par"].get("vista") or "")))
         if not locs:
             locs = pelas_palavras(pasta, novas, el) or []
         if not locs:
@@ -369,13 +372,23 @@ def dossie(pasta, it, exig):
             "observado": obs, "passos": log, "segundos": round(time.time() - t0)}
 
 
+def onde(it):
+    """Assinatura de onde o dossiê olhou (recortes e vista comparada): mudou, o dossiê refaz (06/12/2026 — no
+    A00020975AA002 o recorte foi corrigido para a fachada certa e o dossiê velho, da fachada errada, ficava)."""
+    base = [[r.get("pdf"), r.get("pagina"), r.get("caixa")] for r in it.get("recortes") or []]
+    if it.get("par"):
+        base.append([it["par"].get("pdf"), it["par"].get("pagina"), it["par"].get("caixa")])
+    return hashlib.sha1(json.dumps(base, ensure_ascii=False).encode()).hexdigest()[:12]
+
+
 def pendentes(d, de_novo=False):
     out = []
     for it in d.get("itens") or []:
         if it.get("tipo") in FORA:
             continue
         ja = it.get("ia_local") or {}
-        if ja.get("versao") == VERSAO and ja.get("modelo") == pl.MODELO and not de_novo:
+        if (ja.get("versao") == VERSAO and ja.get("modelo") == pl.MODELO and ja.get("onde", onde(it)) == onde(it)
+                and not de_novo):
             if not ja.get("erro") or ja.get("tentativas", 1) >= TENTATIVAS:
                 continue
         out.append(it["n"])
@@ -405,7 +418,7 @@ def rodar(pasta, so=None, de_novo=False, aviso=print):
             r = dossie(pasta, it, exig)
         except Exception as e:  # noqa: BLE001 — uma exigência que falha não para as outras
             r = {"erro": str(e)[:200], "tentativas": antes + 1}
-        r.update(versao=VERSAO, modelo=pl.MODELO, feito_em=time.strftime("%Y-%m-%dT%H:%M:%S"))
+        r.update(versao=VERSAO, modelo=pl.MODELO, feito_em=time.strftime("%Y-%m-%dT%H:%M:%S"), onde=onde(it))
 
         def gravar(dd, n=n, r=r):
             x = pl._item(dd, n)

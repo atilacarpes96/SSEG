@@ -444,6 +444,135 @@ def _dentro(ws, caixa, folga=0):
     return [w for w in ws if x0 - folga <= w[1] <= x1 + folga and y0 - folga <= w[2] <= y1 + folga]
 
 
+# ------------------------------------------------------------------ vista do desenho (06/12/2026)
+# No A00020975AA002 a exigência era da FACHADA PRINCIPAL e o termo "ABERTURAS" levou o recorte à FACHADA FUNDOS; o
+# dossiê saiu "cumpriu (alta)" sobre o desenho errado. Agora: a vista pedida na exigência (fachada principal, corte AA,
+# térreo…) restringe onde o termo vale, e todo recorte diz em que vista caiu. Título de vista = linha em letra maior
+# que a mediana da página começando por PLANTA/FACHADA/CORTE/… (o "Escala" embaixo muitas vezes vira desenho no PDF).
+_VISTA_INI = re.compile(r"^(PLANTA|FACHADA|CORTE|VISTA|ELEVACAO|SITUACAO|LOCALIZACAO|IMPLANTACAO|DETALHE|PAVIMENTO|"
+                        r"TERREO|COBERTURA|SUBSOLO|MEZANINO|MESANINO|\d+\W{0,2}\s*PAV)")
+VISTAS_PEDIDAS = [  # (regex na exigência sem acento, minúscula) → formas compactas aceitas no título
+    (r"fachada (principal|frontal)", ("FACHADAPRINCIPAL", "FACHADAFRONTAL")),
+    (r"fachada (dos )?fundos|fachada posterior", ("FACHADAFUNDOS", "FACHADAPOSTERIOR")),
+    (r"fachada (lateral )?direita", ("FACHADADIREITA", "FACHADALATERALDIREITA")),
+    (r"fachada (lateral )?esquerda", ("FACHADAESQUERDA", "FACHADALATERALESQUERDA")),
+    (r"fachada (norte|sul|leste|oeste|nordeste|noroeste|sudeste|sudoeste)\b", None),
+    (r"corte ([a-z])\W?\1\b", None),
+    (r"\bterreo\b", ("TERREO",)), (r"\bcobertura\b", ("COBERTURA",)), (r"\bsubsolo\b", ("SUBSOLO",)),
+    (r"\bme[sz]anino\b", ("MEZANINO", "MESANINO")), (r"pavimento tipo", ("PAVIMENTOTIPO",)),
+    (r"(\d+)\W{0,2}\s*pavimento", None),
+]
+
+
+def _compacto(t):
+    return re.sub(r"[^A-Z0-9]", "", sem_acento(t).upper())
+
+
+def vista_pedida(texto):
+    """Primeira vista nomeada no texto → (rótulo, formas compactas aceitas) ou None."""
+    s = sem_acento(texto or "").lower()
+    achados = []
+    for rx, formas in VISTAS_PEDIDAS:
+        m = re.search(rx, s)
+        if not m:
+            continue
+        if formas is None:
+            g = m.group(1)
+            if rx.startswith("fachada"):
+                formas = ("FACHADA" + g.upper(),)
+            elif rx.startswith("corte"):
+                formas = ("CORTE" + g.upper() + g.upper(), "CORTE" + g.upper())
+            else:
+                formas = (g + "PAV",)
+        achados.append((m.start(), m.group(0), formas))
+    if not achados:
+        return None
+    _p, rot, formas = min(achados)
+    return rot, formas
+
+
+def titulos_vista(ws):
+    """[(texto, cx, y_topo, x0)] dos títulos de vista de uma página."""
+    if not ws:
+        return []
+    hs = sorted(w[4] - w[2] for w in ws)
+    med = hs[len(hs) // 2] or 1
+    s = sorted(ws, key=lambda w: (round(w[2] / 4.0), w[1]))
+    linhas, at = [], None
+    for w in s:
+        if at and abs(w[2] - at[-1][2]) <= 4 and w[1] - at[-1][3] <= 14 and abs((w[4] - w[2]) - (at[-1][4] - at[-1][2])) < 2:
+            at.append(w)
+        else:
+            at = [w]
+            linhas.append(at)
+    out = []
+    for g in linhas:
+        t = " ".join(v[5] for v in g)
+        h = max(v[4] for v in g) - min(v[2] for v in g)
+        if (not _VISTA_INI.match(sem_acento(t).upper()) or len(t.split()) > 8 or t == t.lower()
+                or re.search(r"=|m²|m2\b", t) or not 1.35 * med <= h < 6 * med):
+            continue
+        out.append((t, (g[0][1] + g[-1][3]) / 2, min(v[2] for v in g), g[0][1]))
+    return out
+
+
+def vista_do_ponto(titulos, x, y):
+    """O título que nomeia o desenho em (x, y): o mais próximo ABAIXO do ponto (convenção das pranchas), senão o mais
+    próximo. None sem títulos."""
+    if not titulos:
+        return None
+    abaixo = [t for t in titulos if t[2] >= y - 15]
+    cand = abaixo or titulos
+    return min(cand, key=lambda t: abs(t[1] - x) + 0.6 * abs(t[2] - y))[0]
+
+
+def casa_vista(titulo, formas):
+    c = _compacto(titulo or "")
+    return any(f in c for f in formas)
+
+
+def _vista_cfg(cfg):
+    """Vista que a curadoria deu ("vista": texto como no título) ou a que a exigência nomeia."""
+    v = (cfg.get("vista") or "").strip()
+    if v:
+        return v, (_compacto(v),)
+    return vista_pedida(cfg.get("exigencia") or "")
+
+
+def caixa_da_vista(ws, titulos, titulo, tam):
+    """Caixa provável do desenho de um título, pela convenção mais comum das pranchas (título embaixo, alinhado à
+    esquerda do desenho): de 60 pt antes do início do título até 3×LADO à direita, e 2,8×LADO para cima. Achar a
+    mancha do desenho pela imagem foi testado em 06/12/2026 e juntou vistas vizinhas; quando a convenção falha
+    (planta girada, título dentro do desenho), o Claude passa a caixa certa na curadoria ("caixa_vista",
+    "comparar_caixa") e a correção vai para o registro de lições da IA local."""
+    t = next((t for t in titulos if t[0] == titulo), None)
+    if not t:
+        return None
+    W, H = tam
+    x0, ty = t[3], t[2]
+    return [round(max(0, x0 - 60)), round(max(0, ty - 2.8 * LADO)), round(min(W, x0 - 60 + 3 * LADO + 60)), round(min(H, ty + 15))]
+
+
+def recorte_da_vista(pasta, todas, texto, caixa=None):
+    """Recorte do desenho cujo título casa com `texto` (ex.: "PLANTA BAIXA COMERCIAL TÉRREO"), nas pranchas novas.
+    `caixa` [x0, y0, x1, y1] em pontos do PDF substitui a caixa provável. None se não achar o título."""
+    alvo = _compacto(texto)
+    if not alvo:
+        return None
+    for p in todas:
+        if p["lado"] != "depois" or not p["tem"]:
+            continue
+        ws, tam = palavras(os.path.join(pasta, SUB, p["arquivo"]))
+        for pag in sorted(ws):
+            for t in titulos_vista(ws[pag]):
+                c = _compacto(t[0])
+                if alvo in c or (c in alvo and len(c) >= 8):
+                    cx = [round(v) for v in caixa] if caixa else caixa_da_vista(ws[pag], titulos_vista(ws[pag]), t[0], tam[pag])
+                    return {"pdf": p["arquivo"], "pagina": pag, "caixa": cx, "prancha": _rotulo_planta(p), "vista": t[0],
+                            "caixa_dada": bool(caixa)}
+    return None
+
+
 def _caixa(cx, cy, tam):
     """Quadrado de 2*LADO em volta do ponto, puxado para dentro da folha."""
     w, h = tam
@@ -654,6 +783,8 @@ def _assinatura(it):
     base = [it["exigencia"], it["tipo"], it.get("esperado"), it.get("termo"), it.get("termo_antes"),
             [[r["pdf"], r["pagina"], r["caixa"], (r.get("antes") or {}).get("pdf"), (r.get("antes") or {}).get("caixa")] for r in it.get("recortes") or []],
             MODELO, list(MARGENS), hashlib.sha1(PROMPT.encode()).hexdigest()[:8]]
+    if it.get("par"):     # 06/12/2026: vista comparada junto
+        base.append([it["par"]["pdf"], it["par"]["pagina"], it["par"]["caixa"], PAR])
     if it.get("cotas"):   # só entra quando há: a assinatura dos itens antigos não muda
         base.append([[c["pdf"], c["pagina"], (c.get("antes") or {}).get("pdf")] for c in it["cotas"]] + [P_COTA])
     if com_numero(it):    # 18/11/2026: exigência com número ganha a conta com a cota lida (refaz o palpite)
@@ -880,6 +1011,35 @@ def _recortes(pasta, cfg, todas):
                     ent, _s, (ox, oy) = mudancas(wa.get(pag_a, []), ws[pag])
                     if alinhou(ent, ws[pag]):
                         pontos += [(p, pag, x + ox, y + oy) for x, y in ocorrencias(wa.get(pag_a, []), cfg["termo_antes"])]
+    # vista pedida (06/12/2026): o termo só vale dentro do desenho que a exigência nomeia
+    vp = _vista_cfg(cfg)
+    tits = {}
+    inteira = None  # (prancha, página, título): o termo não está na vista e o recorte cobre o desenho todo
+
+    def tits_de(p, pag):
+        k = (p["arquivo"], pag)
+        if k not in tits:
+            tits[k] = titulos_vista(palavras(os.path.join(pasta, SUB, p["arquivo"]))[0].get(pag, []))
+        return tits[k]
+    if vp:
+        rot, formas = vp
+        com_vista = [(p, pag) for p in novas if p["tem"] for pag in palavras(os.path.join(pasta, SUB, p["arquivo"]))[0]
+                     if any(casa_vista(t[0], formas) for t in tits_de(p, pag))]
+        if com_vista:
+            dentro = [pt for pt in pontos if casa_vista(vista_do_ponto(tits_de(pt[0], pt[1]), pt[2], pt[3]), formas)]
+            if len(dentro) < len(pontos):
+                fatos.append("A exigência fala da %s: %d lugar(es) do termo em outras vistas ficaram fora do recorte."
+                             % (rot, len(pontos) - len(dentro)))
+            if not dentro:  # termo não está na vista: recorta o próprio desenho, logo acima do título
+                p, pag = com_vista[0]
+                t = next(t for t in tits_de(p, pag) if casa_vista(t[0], formas))
+                dentro = [(p, pag, t[1], t[2] - LADO + 25)]
+                inteira = (p, pag, t[0])
+                fatos.append("O termo não está escrito na %s: o recorte é do desenho logo acima do título \"%s\"." % (rot, t[0]))
+            pontos = dentro
+        else:
+            fatos.append("A exigência fala da %s, mas não achei esse título nas pranchas (pode estar como desenho): "
+                         "confira se o recorte caiu nessa vista." % rot)
     # pontos vizinhos na mesma prancha viram um recorte só, centrado no meio deles (cabem juntos no quadrado de 2*LADO)
     grupos = []  # [prancha, página, x médio, y médio, quantos]
     for p, pag, x, y in pontos:
@@ -907,8 +1067,19 @@ def _recortes(pasta, cfg, todas):
         pdf = os.path.join(pasta, SUB, p["arquivo"])
         ws, tam = palavras(pdf)
         caixa = _caixa(x, y, tam[pag])
+        if inteira and inteira[0] is p and inteira[1] == pag:
+            caixa = ([round(v) for v in cfg["caixa_vista"]] if cfg.get("caixa_vista")
+                     else caixa_da_vista(ws[pag], tits_de(p, pag), inteira[2], tam[pag]) or caixa)
         r = {"pdf": p["arquivo"], "pagina": pag, "caixa": caixa, "prancha": _rotulo_planta(p)}
         onde = ("Recorte %d, prancha %s" % (k, _rotulo_planta(p))) if len(grupos) > 1 else "Prancha " + _rotulo_planta(p)
+        vt = vista_do_ponto(tits_de(p, pag), x, y)
+        if vt:
+            r["vista"] = vt
+            if vp and not casa_vista(vt, vp[1]):
+                r["vista_errada"] = True
+                fatos.append("⚠ %s: o recorte caiu na vista \"%s\", e a exigência fala da %s." % (onde, vt, vp[0]))
+            else:
+                fatos.append("%s: o recorte é da vista \"%s\"." % (onde, vt))
         a = par_anterior(todas, p)
         if p["nao_reenviada"]:
             r["nao_reenviada"] = True
@@ -1481,13 +1652,17 @@ def preparar(pasta, curadoria):
     except Exception:  # noqa: BLE001 — sem os despachos o quadro azul segue com o resto
         despachos, evs = None, []
 
+    licoes = []
+
     def montar(d):
+        del licoes[:]
         antigos = {i["n"]: i for i in d.get("itens") or []}
         mesmas_plantas = sorted(p["id"] for p in d.get("plantas") or [] if p["lado"] == "depois") == \
             sorted(p["id"] for p in todas if p["lado"] == "depois")
         itens, campo4 = [], ""
         for n, (secao, sub, texto) in enumerate(ex, 1):
-            c = cur.get(n) or {k: antigos[n][k] for k in ("tipo", "esperado", "termo", "termo_antes", "prancha", "motivo")
+            c = cur.get(n) or {k: antigos[n][k] for k in ("tipo", "esperado", "termo", "termo_antes", "prancha", "motivo",
+                                                            "vista", "comparar_com", "caixa_vista", "comparar_caixa")
                                if n in antigos and antigos[n].get("exigencia") == texto and antigos[n].get(k)}
             f4 = ""
             if not c.get("tipo"):
@@ -1498,15 +1673,35 @@ def preparar(pasta, curadoria):
                   "esperado": (c.get("esperado") or "").strip(), "termo": (c.get("termo") or "").strip(),
                   "termo_antes": (c.get("termo_antes") or "").strip(), "prancha": (c.get("prancha") or "").strip(),
                   "motivo": (c.get("motivo") or "").strip(), "fatos": [], "recortes": [], "estado": "sem_palpite"}
+            for k in ("vista", "comparar_com"):  # 06/12/2026: vista onde o termo vale; vista que a IA compara junto
+                if (c.get(k) or "").strip():
+                    it[k] = c[k].strip()
+            for k in ("caixa_vista", "comparar_caixa"):  # caixa em pontos do PDF dada pelo Claude quando a convenção erra
+                if isinstance(c.get(k), list) and len(c[k]) == 4:
+                    it[k] = [round(float(v)) for v in c[k]]
             if not it["tipo"]:
                 it["motivo"] = "Esta exigência não foi preparada para a IA local."
             elif it["tipo"] in COM_RECORTE:
                 motivo = it["motivo"]  # sem termo: fica o motivo dado na classificação
-                if it["termo"] or it["termo_antes"]:
+                if it["termo"] or it["termo_antes"] or (it["tipo"] == "desenho" and _vista_cfg(it)):
                     try:
                         it["recortes"], it["fatos"], motivo = _recortes(pasta, it, todas)
                     except (RuntimeError, OSError, subprocess.SubprocessError) as e:
                         motivo = "Não deu para ler a planta (%s)." % str(e)[:160]
+                if (not it.get("comparar_com") and it["recortes"]
+                        and re.search(r"diverg|nao condiz|difere|incompativ|nao confere|nao corresponde", sem_acento(texto).lower())):
+                    it["fatos"].append("A exigência compara duas representações: na curadoria, \"comparar_com\" com o título "
+                                       "da outra vista (ex.: \"PLANTA BAIXA TÉRREO\") manda as duas juntas para a IA.")
+                if it.get("comparar_com") and it["recortes"]:
+                    try:
+                        par = recorte_da_vista(pasta, todas, it["comparar_com"], it.get("comparar_caixa"))
+                    except (RuntimeError, OSError, subprocess.SubprocessError):
+                        par = None
+                    if par:
+                        it["par"] = par
+                        it["fatos"].append("A IA recebe junto a vista \"%s\" para comparar." % par["vista"])
+                    else:
+                        it["fatos"].append("Não achei a vista \"%s\" para comparar: a IA olha só o recorte." % it["comparar_com"])
                 if not it["recortes"]:  # nenhum lugar escrito: a prancha pode ter o texto convertido em desenho
                     try:
                         alvos, fatos_c = _alvos_cotas(pasta, it, todas)
@@ -1551,6 +1746,9 @@ def preparar(pasta, curadoria):
             it["assinatura"] = _assinatura(it)
             velho = antigos.get(n)
             if velho and velho.get("exigencia") == texto:
+                mudou = [k for k in ONDE_OLHAR if (velho.get(k) or "") != (it.get(k) or "")]
+                if mudou and (velho.get("rodadas") or velho.get("ia_local") or velho.get("rotulo")):
+                    licoes.append(_licao(pasta, "onde_olhar", velho, it, mudou))
                 if velho.get("conferencia"):
                     it["conferencia"] = velho["conferencia"]
                 guarda = ("estado", "rodadas", "controle", "leitura", "rotulo", "feito_em", "segunda") + (("recortes",) if it.get("cotas") else ())
@@ -1558,7 +1756,8 @@ def preparar(pasta, curadoria):
                     it.update({k: velho[k] for k in guarda if k in velho})
                 elif ((velho.get("rotulo") or {}).get("por") and velho.get("estado") == "pronto" and mesmas_plantas
                       and (velho.get("termo") or "") == (it.get("termo") or "")
-                      and (velho.get("prancha") or "") == (it.get("prancha") or "")):
+                      and (velho.get("prancha") or "") == (it.get("prancha") or "")
+                      and all(velho.get(k) == it.get(k) for k in ("vista", "comparar_com", "caixa_vista", "comparar_caixa"))):
                     # 06/12/2026: termo ou prancha trocados = mandar olhar em outro lugar (no A00020975AA002 a IA tinha
                     # recortado a fachada fundos no lugar da principal); aí a rodada velha não pode sobreviver
                     # 30/11/2026: veredito do Claude/analista (palpite veredito) sobrevive a preparar de novo com as mesmas
@@ -1570,7 +1769,10 @@ def preparar(pasta, curadoria):
                   "plantas": [{k: p[k] for k in ("lado", "id", "arquivo", "nome", "tipo", "descricao", "nao_reenviada")} for p in todas],
                   "modelo": MODELO, "preparado_em": time.strftime("%Y-%m-%dT%H:%M:%S"), "avisos": avisos, "itens": itens})
         return dict(d)
-    return _atualizar(pasta, montar)
+    out = _atualizar(pasta, montar)
+    for li in licoes:
+        gravar_licao(pasta, li)
+    return out
 
 
 def valido(pasta, d=None):
@@ -1610,11 +1812,18 @@ def ia_local():
     return True, ""
 
 
-def perguntar(texto, onde, png):
+PAR = ("\nA Imagem 2 é o desenho da vista \"{vista}\", da documentação nova, para comparar com a Imagem 1: "
+       "a exigência pede que as duas vistas mostrem o mesmo (as mesmas aberturas, elementos e medidas). Compare elemento "
+       "por elemento e copie em \"evidencia\" o que cada imagem mostra.")
+
+
+def perguntar(texto, onde, png, par=None):
+    """par: (bytes da imagem, título da vista) — 06/12/2026, exigência que compara duas vistas."""
     t0 = time.time()
+    imgs = [base64.b64encode(png).decode()] + ([base64.b64encode(par[0]).decode()] if par else [])
     r = _ollama("/api/chat", {
-        "model": MODELO, "messages": [{"role": "user", "content": PROMPT.format(pergunta=texto, onde=onde),
-                                       "images": [base64.b64encode(png).decode()]}],
+        "model": MODELO, "messages": [{"role": "user", "content": PROMPT.format(pergunta=texto, onde=onde)
+                                       + (PAR.format(vista=par[1]) if par else ""), "images": imgs}],
         "format": ESQUEMA, "stream": False, "think": False, "keep_alive": "30m",
         "options": {"temperature": 0, "seed": 0, "num_ctx": NUM_CTX, "num_predict": NUM_PREDICT}})
     bruto = (r.get("message") or {}).get("content", "")
@@ -1640,11 +1849,24 @@ def agregar(partes):
     return "nao_cumpriu" if "nao_cumpriu" in vs else "cumpriu" if "cumpriu" in vs else "nao_sei"
 
 
-def _rodada(pasta, it, recs, margem, perg, lugar="recorte da prancha em volta do elemento citado"):
+def imagem_par(pasta, it):
+    """(bytes, vista) da vista que a exigência manda comparar, ~1600 px no lado maior; None sem par."""
+    par = it.get("par")
+    if not par:
+        return None
+    cx = par["caixa"]
+    dpi = max(40, min(200, round(1600 * 72.0 / max(cx[2] - cx[0], cx[3] - cx[1]))))
+    return recorte(os.path.join(pasta, SUB, par["pdf"]), par["pagina"], cx, 0, dpi=dpi), par.get("vista") or ""
+
+
+def _rodada(pasta, it, recs, margem, perg, lugar="recorte da prancha em volta do elemento citado", com_par=False):
     partes = []
+    par = imagem_par(pasta, it) if com_par else None
     for k, r in enumerate(recs, 1):
         onde = ("recorte %d de %d: " % (k, len(recs)) if len(recs) > 1 else "") + lugar
-        p = perguntar(perg, onde, recorte(os.path.join(pasta, SUB, r["pdf"]), r["pagina"], r["caixa"], margem))
+        if r.get("vista"):
+            onde += " (vista \"%s\")" % r["vista"]
+        p = perguntar(perg, onde, recorte(os.path.join(pasta, SUB, r["pdf"]), r["pagina"], r["caixa"], margem), *([par] if par else []))
         p["onde"] = onde
         partes.append(p)
     ev = " | ".join(("[recorte %d] " % k if len(partes) > 1 else "") + p["evidencia"] for k, p in enumerate(partes, 1) if p["veredito"] != "nao_sei") \
@@ -1922,7 +2144,7 @@ def rodar(pasta, de_novo=False, aviso=print):
                     perg = pergunta(it)
                     for m in MARGENS:
                         os.utime(marca)
-                        res["rodadas"].append(dict(_rodada(pasta, it, novos, m, perg), margem=m))
+                        res["rodadas"].append(dict(_rodada(pasta, it, novos, m, perg, com_par=True), margem=m))
                     if antes:
                         os.utime(marca)
                         res["controle"] = _rodada(pasta, it, antes, MARGENS[0], perg)
@@ -1941,6 +2163,13 @@ def rodar(pasta, de_novo=False, aviso=print):
                                              titulo="Palpite fraco (%s): quem escolheu onde olhar foi a IA local" % NOME[rot["veredito"]],
                                              explicacao=rot["titulo"] + ". " + rot["explicacao"] + " Fraco porque quem escolheu onde olhar "
                                              "foi a IA local, ainda em teste.")
+                    # 06/12/2026: recorte em outra vista que não a da exigência nunca sai verde
+                    rot = res["rotulo"]
+                    if rot.get("classe") == "verde" and any(r.get("vista_errada") for r in novos):
+                        res["rotulo"] = dict(rot, classe="ambar", motivo=rot.get("motivo", "") + "+vista_errada",
+                                             titulo="Conferir: o recorte caiu em outra vista",
+                                             explicacao=rot["titulo"] + ". " + rot["explicacao"] + " Mas o recorte não é da "
+                                             "vista que a exigência cita: ver os fatos.")
             except Exception as e:  # noqa: BLE001 — um item com problema não derruba os outros; nunca vira "não sei"
                 res = {"estado": "falhou", "erro": "%s: %s" % (type(e).__name__, str(e)[:300]), "feito_em": res["feito_em"]}
             def gravar(x, n=n, ass=ass, res=res):
@@ -2256,6 +2485,56 @@ def automatico(pasta, aviso=print):
 CLASSES = {"verde": "cumpriu", "ambar": "", "vermelho": "nao_cumpriu"}
 
 
+# ------------------------------------------------------------------ lições da IA local (06/12/2026)
+# Pedido do Átila: "ajuda ela por enquanto, mas sempre que conseguir já deixa um parâmetro a mais pra ir melhorando".
+# Cada vez que o Claude corrige ONDE a IA olhou (termo, prancha, vista, caixa) ou dá um veredito diferente do palpite
+# dela, a correção vai para processos/ia-local-licoes.jsonl (fora do Git: tem texto de CIA). É o conjunto de casos para
+# medir a próxima mudança do recorte/prompt e virar teste. `palpite_local.py --pasta <p> licoes` resume.
+ONDE_OLHAR = ("termo", "termo_antes", "prancha", "vista", "comparar_com", "caixa_vista", "comparar_caixa")
+
+
+def arquivo_licoes(pasta):
+    return os.path.join(os.path.dirname(os.path.abspath(pasta)), "ia-local-licoes.jsonl")
+
+
+def _licao(pasta, tipo, velho, novo, mudou):
+    olhou = lambda it: [{k: r.get(k) for k in ("pdf", "pagina", "caixa", "vista", "vista_errada") if r.get(k) is not None}
+                        for r in it.get("recortes") or []]
+    return {"data": time.strftime("%Y-%m-%dT%H:%M:%S"), "tipo": tipo, "processo": os.path.basename(os.path.abspath(pasta)),
+            "n": novo.get("n"), "exigencia": (novo.get("exigencia") or "")[:400], "tipo_exigencia": novo.get("tipo"),
+            "mudou": mudou, "antes": {k: velho.get(k) for k in ONDE_OLHAR if velho.get(k)},
+            "depois": {k: novo.get(k) for k in ONDE_OLHAR if novo.get(k)}, "olhou_antes": olhou(velho),
+            "ia_dizia": (velho.get("rotulo") or {}).get("titulo") or (velho.get("ia_local") or {}).get("veredito")}
+
+
+def gravar_licao(pasta, li):
+    try:
+        with open(arquivo_licoes(pasta), "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(li, ensure_ascii=False) + "\n")
+    except OSError:
+        pass  # registro é ajuda, nunca derruba o preparo
+
+
+def texto_licoes(pasta):
+    try:
+        with open(arquivo_licoes(pasta), encoding="utf-8") as fh:
+            L = [json.loads(x) for x in fh if x.strip()]
+    except (OSError, ValueError):
+        L = []
+    if not L:
+        return "Nenhuma lição registrada ainda (%s)." % arquivo_licoes(pasta)
+    from collections import Counter
+    c = Counter(x["tipo"] for x in L)
+    m = Counter(k for x in L if x["tipo"] == "onde_olhar" for k in x.get("mudou") or [])
+    out = ["%d lição(ões): %s" % (len(L), ", ".join("%s %d" % kv for kv in c.items())),
+           "o que o Claude mais corrige em onde olhar: " + (", ".join("%s %d" % kv for kv in m.most_common()) or "-")]
+    for x in L[-10:]:
+        out.append("- %s %s nº %s [%s] %s → %s" % (x["data"][:10], x["processo"], x["n"], x["tipo"],
+                                                  json.dumps(x.get("antes"), ensure_ascii=False)[:120] if x["tipo"] == "onde_olhar" else x.get("ia_dizia"),
+                                                  json.dumps(x.get("depois"), ensure_ascii=False)[:160] if x["tipo"] == "onde_olhar" else x.get("classe")))
+    return "\n".join(out)
+
+
 def veredito(pasta, n, classe, titulo, explicacao="", por="Claude"):
     """30/11/2026: quem julga a exigência quando a IA local não rodou (ou para corrigir ela) é o Claude do chat, e o
     julgamento vai para o quadro azul, não para pergunta amarela. Mantém os fatos; marca quem julgou."""
@@ -2271,6 +2550,13 @@ def veredito(pasta, n, classe, titulo, explicacao="", por="Claude"):
     if not ler(pasta).get("itens"):  # sem classificação: monta o quadro só com o texto de cada exigência
         preparar(pasta, [])
     agora = time.strftime("%Y-%m-%dT%H:%M:%S")
+
+    antes = _item(ler(pasta), n) or {}
+    ia = (antes.get("rotulo") or {}) if not (antes.get("rotulo") or {}).get("por") else {}
+    dos = antes.get("ia_local") or {}
+    if (ia.get("classe") and ia["classe"] != classe) or (dos.get("veredito") and dos["veredito"] != CLASSES[classe]):
+        gravar_licao(pasta, dict(_licao(pasta, "veredito", antes, antes, []), por=por, classe=classe, titulo=titulo.strip(),
+                                 ia_palpite=ia.get("classe"), ia_dossie=dos.get("veredito"), ia_dossie_conf=dos.get("confianca")))
 
     def gravar(d):
         it = _item(d, n)
@@ -2322,6 +2608,7 @@ def args_parser(sp):
     p.add_argument("titulo", help="uma linha: o que se concluiu")
     p.add_argument("explicacao", nargs="?", default="", help="o fato que sustenta (antes × depois, prancha)")
     sub.add_parser("situacao", help="JSON: quantos itens verdes, âmbar, vermelhos e sem cor (etiqueta da lista)")
+    sub.add_parser("licoes", help="resumo das correções do Claude à IA local (onde olhar, veredito diferente)")
 
 
 def principal(args):
@@ -2363,6 +2650,8 @@ def principal(args):
         print("Gravado no quadro azul: exigência %d em %s. Responda com o bloco sseg-palpites para o analista ver." % (args.n, args.classe))
     elif args.acao == "situacao":
         print(json.dumps(situacao(pasta), ensure_ascii=False))
+    elif args.acao == "licoes":
+        print(texto_licoes(pasta))
     elif args.acao == "auto":
         n, motivo = automatico(pasta)
         print(motivo or "%d item(ns) rodado(s)." % n)

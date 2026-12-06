@@ -2052,6 +2052,23 @@ def main():
              and [e["id"] for e in _d["exigencias"]] == ["e2"] and [p["id"] for p in _d["pendencias"]] == ["p3"]
              and _d["arquivo_cia"][0]["exigencias"][0]["final"] == "velha" and len(_d["arquivo_cia"][0]["pendencias"]) == 2
              and "exigencias|1000.0" in _d["removidos"] and "pendencias|1100.0" in _d["removidos"], str(_r) + str(_d))
+    # 06/12/2026: recorte na vista que a exigência cita (o termo levou a IA à fachada fundos no lugar da principal)
+    import palpite_local as _pv
+    caso("vista: a exigência nomeia a vista (fachada principal, corte AA, térreo), e 'corte' solto não é vista",
+         _pv.vista_pedida("Aberturas representadas na fachada principal divergem da planta baixa")[0] == "fachada principal"
+         and "CORTEAA" in _pv.vista_pedida("No corte AA, cotar o pé-direito")[1]
+         and _pv.vista_pedida("Indicar a escada no pavimento térreo")[1] == ("TERREO",)
+         and _pv.vista_pedida("Apresentar corte da escada") is None)
+    _w = lambda t, x, y, h=10: [(_pv.sem_acento(p).lower(), x + 60 * k, y, x + 60 * k + 50, y + h, p) for k, p in enumerate(t.split())]
+    _ws = (_w("PLANTA FACHADA PRINCIPAL", 1300, 722, 11) + _w("PLANTA FACHADA FUNDOS", 1850, 791, 11)
+           + [w for k in range(30) for w in _w("1,2", 1000 + 30 * k, 300 + 10 * k, 5)] + _w("ABERTURAS", 1900, 500, 5))
+    _ts = _pv.titulos_vista(_ws)
+    caso("vista: títulos pela letra maior, e o termo cai na vista do título logo abaixo dele",
+         [t[0] for t in _ts] == ["PLANTA FACHADA PRINCIPAL", "PLANTA FACHADA FUNDOS"]
+         and _pv.vista_do_ponto(_ts, 1900, 500) == "PLANTA FACHADA FUNDOS"
+         and _pv.vista_do_ponto(_ts, 1350, 500) == "PLANTA FACHADA PRINCIPAL"
+         and _pv.casa_vista("PLANTA FACHADA PRINCIPAL", ("FACHADAPRINCIPAL",)) and not _pv.casa_vista("PLANTA FACHADA FUNDOS", ("FACHADAPRINCIPAL",)),
+         str(_ts))
     print(f"testar.py: {oks} ok, {len(falhas)} falha(s)")
     for f in falhas:
         print("FALHA", f)

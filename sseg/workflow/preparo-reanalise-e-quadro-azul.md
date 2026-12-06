@@ -34,6 +34,20 @@ O que o código faz está no cabeçalho de `scripts/palpite_local.py` e `scripts
   refazer: achar um token único dentro do desenho certo (ver `plantas/*.bbox.json` ou `procurar`) e rodar `preparar`
   com novo `termo`/`prancha`/`esperado` dizendo qual vista olhar. Desde 06/12/2026 o `preparar` descarta a rodada
   velha quando termo ou prancha mudam (antes o veredito do Claude fazia a rodada velha sobreviver).
+- **Vista certa (desde 06/12/2026, automático).** Exigência que nomeia vista (fachada principal/fundos/direita,
+  corte AA, térreo, cobertura, mezanino, Nº pavimento) só aceita o termo dentro do desenho daquela vista: o título
+  (letra maior que a mediana, começando por PLANTA/FACHADA/CORTE…) logo abaixo do ponto. Termo fora da vista vira
+  recorte do próprio desenho (convenção: título embaixo, à esquerda). Todo recorte diz em que vista caiu nos fatos;
+  recorte em outra vista nunca sai verde.
+- **Duas vistas juntas.** Exigência de divergência ("fachada diverge da planta baixa"): na curadoria,
+  `"comparar_com": "<título da outra vista>"` manda as duas imagens para a IA e para o dossiê. Quando a convenção do
+  título erra a caixa (planta girada, título dentro do desenho), passar `"caixa_vista"` e/ou `"comparar_caixa"`
+  `[x0, y0, x1, y1]` em pontos do PDF (tirar de `plantas/*.bbox.json` ou de um render em baixa resolução).
+  Exemplo do A00020975AA002 nº 13: `"comparar_com": "PLANTA BAIXA COMERCIAL TÉRREO", "comparar_caixa": [144,690,1420,1110]`.
+- **Lições da IA local.** Corrigir termo/prancha/vista/caixa de item que já rodou, ou dar veredito diferente do
+  palpite dela, grava sozinho em `processos/ia-local-licoes.jsonl` (fora do Git). `palpite_local.py --pasta <p>
+  licoes` resume o que mais se corrige. É o banco de casos para medir a próxima mudança de recorte ou prompt.
+  O dossiê refaz sozinho quando o recorte muda.
 - Estado de cada processo: `palpite_local.py --pasta <p> situacao`.
 
 ## Pré-análise da CIA anterior
