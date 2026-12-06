@@ -1,0 +1,47 @@
+---
+name: preparo-reanalise-e-quadro-azul
+description: Como o Claude prepara reanálises no servidor antes ou depois da distribuição (consulta de licenciamento, IA local, quadro azul, vereditos) e as lições de operação que já custaram retrabalho
+sources: [claude-code]
+---
+
+# Preparo de reanálise e quadro azul — operação
+
+O que o código faz está no cabeçalho de `scripts/palpite_local.py` e `scripts/preparar_caixa.py` e nas entradas de
+`atualizacoes.md`. Aqui fica **como operar**, com o que se aprendeu fazendo (06/12/2026).
+
+## Preparar antes de cair na caixa
+
+- Processo que ainda não foi distribuído pode ser preparado pela **consulta de licenciamento** (`sol_caixa.buscar(aba,
+  "%s/%s" % (sc.LICENCIAMENTO, ident))`), sem esperar a caixa de análise. Quando a distribuição sai, a pasta já está
+  pronta no SSEG.exe.
+- Situação dos processos do analista: cruzar `distribuicao.json` com a situação no SOL (só leitura).
+- Depois de preparar: `pre_analise.pre_analisar(cod, forcar=True)` e sincronizar. O PC do quartel recebe pelo botão
+  "Sincronizar" do SSEG.exe quando o SSH não responde.
+
+## IA local (quadro azul)
+
+- `preparar_caixa.py` e `palpite_local.py rodar` só usam a IA local se **`SSEG_OLLAMA`** estiver exportado:
+  `export SSEG_OLLAMA=$(head -1 ~/sseg-acesso/ollama.txt)`. Sem isso o log diz "IA local não está ligada" mesmo com
+  o PC de casa ligado. Conferir antes: `curl -s -o /dev/null -w "%{http_code}" $SSEG_OLLAMA/api/tags` → 200.
+- **Termo de busca:** termo de várias palavras ("SAÍDA 05") casa em vários lugares da prancha e o `preparar` recusa
+  ("o termo aparece em N lugares"). Usar um token único da cota ou do texto ("220X210") e `termo_antes` com o valor
+  da planta anterior ("200X210").
+- Depois da rodada, o Claude revisa cada palpite e grava o veredito (`palpite_local.py --pasta <p> veredito <n>
+  verde|ambar|vermelho "<título>" "<explicação>"`) e regenera o resumo (`resumo_ia.gravar(pasta)`). Palpite que a IA
+  deu "cumpriu" sem prova legível no recorte fica âmbar, não verde.
+- Estado de cada processo: `palpite_local.py --pasta <p> situacao`.
+
+## Pré-análise da CIA anterior
+
+- O fecho da CIA vem recuado no PDF ("O PPCI deverá ser encaminhado...", cidade e data, "Autenticação Digital") e
+  virava "notificado na CIA, sem elemento com esse nome". Corrigido em `pre_analise.notificados_cia()` com teste
+  (commit 380ff13). Se aparecer de novo um elemento estranho na pré-análise, olhar primeiro o fim do texto da CIA.
+
+## Planilha "Distribuição Análise"
+
+- Processo distribuído fora da rotina (ex.: chefia de férias distribuindo para o Átila) vai na aba ANÁLISE como
+  linha nova, no formato das linhas de cima: A licenciamento, B metragem (número), C ocupação, D análise/reanálise
+  (ANÁLISE, 2º, 3º…), E protocolo (marco "Encaminhamento para análise técnica"), G distribuição (marco
+  "Distribuição de análise técnica"), H nome completo do analista. **F e I são fórmula** — não escrever. J e K
+  ficam para a conclusão. Metragem e ocupação: as do projeto atual no SOL.
+- Escrita pelo conector Google Sheets (ligado em 06/12/2026). Só com pedido do Átila; sempre reler depois.
