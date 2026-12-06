@@ -570,6 +570,18 @@ def recorte_da_vista(pasta, todas, texto, caixa=None):
                     cx = [round(v) for v in caixa] if caixa else caixa_da_vista(ws[pag], titulos_vista(ws[pag]), t[0], tam[pag])
                     return {"pdf": p["arquivo"], "pagina": pag, "caixa": cx, "prancha": _rotulo_planta(p), "vista": t[0],
                             "caixa_dada": bool(caixa)}
+    # sem título com esse nome (prancha com o título convertido em desenho): o texto vale como termo, se for único
+    achou = []
+    for p in todas:
+        if p["lado"] != "depois" or not p["tem"]:
+            continue
+        ws, tam = palavras(os.path.join(pasta, SUB, p["arquivo"]))
+        achou += [(p, pag, x, y, tam[pag]) for pag in sorted(ws) for x, y in ocorrencias(ws[pag], texto)]
+    if len(achou) == 1:
+        p, pag, x, y, tam = achou[0]
+        cx = [round(v) for v in caixa] if caixa else _caixa(x, y, tam)
+        return {"pdf": p["arquivo"], "pagina": pag, "caixa": cx, "prancha": _rotulo_planta(p), "vista": texto,
+                "caixa_dada": bool(caixa)}
     return None
 
 

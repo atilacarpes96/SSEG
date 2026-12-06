@@ -40,7 +40,8 @@ O que o código faz está no cabeçalho de `scripts/palpite_local.py` e `scripts
   recorte do próprio desenho (convenção: título embaixo, à esquerda). Todo recorte diz em que vista caiu nos fatos;
   recorte em outra vista nunca sai verde.
 - **Duas vistas juntas.** Exigência de divergência ("fachada diverge da planta baixa"): na curadoria,
-  `"comparar_com": "<título da outra vista>"` manda as duas imagens para a IA e para o dossiê. Quando a convenção do
+  `"comparar_com": "<título da outra vista>"` manda as duas imagens para a IA e para o dossiê. Prancha com título
+  em desenho (A00007675AB001): `comparar_com` aceita um texto único da outra vista ("LOJA 102"). Quando a convenção do
   título erra a caixa (planta girada, título dentro do desenho), passar `"caixa_vista"` e/ou `"comparar_caixa"`
   `[x0, y0, x1, y1]` em pontos do PDF (tirar de `plantas/*.bbox.json` ou de um render em baixa resolução).
   Exemplo do A00020975AA002 nº 13: `"comparar_com": "PLANTA BAIXA COMERCIAL TÉRREO", "comparar_caixa": [144,690,1420,1110]`.
