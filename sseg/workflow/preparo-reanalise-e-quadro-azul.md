@@ -29,6 +29,11 @@ O que o código faz está no cabeçalho de `scripts/palpite_local.py` e `scripts
 - Depois da rodada, o Claude revisa cada palpite e grava o veredito (`palpite_local.py --pasta <p> veredito <n>
   verde|ambar|vermelho "<título>" "<explicação>"`) e regenera o resumo (`resumo_ia.gravar(pasta)`). Palpite que a IA
   deu "cumpriu" sem prova legível no recorte fica âmbar, não verde.
+- **Conferir ONDE a IA olhou, não só o que ela disse.** No A00020975AA002 a exigência era da fachada principal e o
+  termo "ABERTURAS" levou o recorte à fachada fundos; o dossiê saiu "cumpriu (alta)" sobre o desenho errado. Para
+  refazer: achar um token único dentro do desenho certo (ver `plantas/*.bbox.json` ou `procurar`) e rodar `preparar`
+  com novo `termo`/`prancha`/`esperado` dizendo qual vista olhar. Desde 06/12/2026 o `preparar` descarta a rodada
+  velha quando termo ou prancha mudam (antes o veredito do Claude fazia a rodada velha sobreviver).
 - Estado de cada processo: `palpite_local.py --pasta <p> situacao`.
 
 ## Pré-análise da CIA anterior

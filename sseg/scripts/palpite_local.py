@@ -1556,7 +1556,11 @@ def preparar(pasta, curadoria):
                 guarda = ("estado", "rodadas", "controle", "leitura", "rotulo", "feito_em", "segunda") + (("recortes",) if it.get("cotas") else ())
                 if it["estado"] == "fila" and velho.get("assinatura") == it["assinatura"] and velho.get("estado") == "pronto":
                     it.update({k: velho[k] for k in guarda if k in velho})
-                elif (velho.get("rotulo") or {}).get("por") and velho.get("estado") == "pronto" and mesmas_plantas:
+                elif ((velho.get("rotulo") or {}).get("por") and velho.get("estado") == "pronto" and mesmas_plantas
+                      and (velho.get("termo") or "") == (it.get("termo") or "")
+                      and (velho.get("prancha") or "") == (it.get("prancha") or "")):
+                    # 06/12/2026: termo ou prancha trocados = mandar olhar em outro lugar (no A00020975AA002 a IA tinha
+                    # recortado a fachada fundos no lugar da principal); aí a rodada velha não pode sobreviver
                     # 30/11/2026: veredito do Claude/analista (palpite veredito) sobrevive a preparar de novo com as mesmas
                     # pranchas — antes, a rodada da IA local depois apagava o julgamento feito sem ela
                     it.update({k: velho[k] for k in guarda if k in velho and k != "recortes"})
