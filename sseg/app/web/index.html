@@ -645,6 +645,8 @@ mark { background: color-mix(in srgb, var(--amarelo, #FCD733) 55%, transparent);
 .pal-zoom { position: fixed; inset: 0; z-index: 99; background: rgba(0,0,0,.82); overflow: auto; cursor: zoom-out; padding: 12px; }
 .pal-zoom img { display: block; margin: auto; max-width: none; background: #fff; }
 .cartao-exig { border: 1px solid var(--linha); border-left: 3px solid var(--verm); border-radius: 8px; padding: 8px 10px; background: var(--cartao); }
+.cartao-exig.piscar { animation: destaca 1.6s ease-out; }
+@keyframes destaca { 0%, 30% { box-shadow: 0 0 0 3px var(--azul, #4a90e2); } 100% { box-shadow: 0 0 0 0 transparent; } }
 .cartao-exig .txt { white-space: pre-wrap; font-size: 13px; margin: 4px 0; }
 .cartao-exig textarea.rev-sug { width: 100%; font: inherit; font-size: 13px; margin: 4px 0; resize: vertical; }
 .cartao-exig .ex-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 0; }
@@ -3468,6 +3470,16 @@ const exigDaCIA = (codigo, texto) => {
 // 2.20.0 (pedido do Átila): o ajuste pedido ao Claude volta NO MESMO cartão. O cartão tem um id estável (hash do texto
 // original); o Claude responde com um sseg-exigencia com "substitui": "<id>", que troca o texto aqui em vez de abrir outro.
 const CARTOES = {};
+// 2.20.8: "texto trocado no cartão acima" não dizia onde nem o que mudou (o cartão já tinha rolado para fora da tela).
+// Agora: botão que rola até o cartão e o destaca, e o lembrete de que a coluna CIA só muda com "Salvar na CIA".
+function avisoTroca(cartao, d) {
+  const ir = () => { cartao.scrollIntoView({ behavior: "smooth", block: "center" }); cartao.classList.remove("piscar"); void cartao.offsetWidth; cartao.classList.add("piscar"); };
+  const naCia = !!cartao.querySelector("button.bt.p");
+  return el("div", { class: "discreto", style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" },
+    "✓ O Claude reescreveu o cartão" + (d.medida ? " (" + d.medida + ")" : "") + ".",
+    el("button", { class: "bt", on: { click: ir } }, "Ver o texto novo"),
+    naCia ? "A coluna CIA ainda tem o texto antigo: clique \"Salvar na CIA\" no cartão." : "");
+}
 const idCartao = t => "n" + [...(t || "")].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
 function exigenciaBloco(d, ctx) {
   const processo = ctx && /^A\d{8}/.test(ctx.chave);
@@ -3944,7 +3956,7 @@ const BLOCOS = {
     " ", el("button", { class: "bt link", title: "Abre o PDF oficial de: " + (d.rotulo || ""), on: { click: ev => api("norma_pdf", [d.rotulo || "", d.consulta || ""], ev.currentTarget) } }, "PDF")),
   // 2.20.0: resposta a "Pedir ao Claude" no cartão — troca o texto no cartão de origem em vez de abrir outro
   "sseg-exigencia": (d, ctx) => d && d.substitui && CARTOES[d.substitui] && CARTOES[d.substitui].isConnected
-    ? (CARTOES[d.substitui].trocar(d), el("div", { class: "discreto" }, "✓ texto trocado no cartão acima" + (d.medida ? " (" + d.medida + ")" : "")))
+    ? (CARTOES[d.substitui].trocar(d), avisoTroca(CARTOES[d.substitui], d))
     : exigenciaBloco(d, ctx),
   "sseg-tabela": d => tabelaBloco(d || {}),
   // 2.6.7 (pedido do Átila): o revisor aponta e sugere; o analista decide em cada uma. Aplicar troca o texto final daquela
@@ -5286,6 +5298,10 @@ const chipPdf = nome => el("div", { class: "pdf", title: nome }, "📄 " + nome)
 const ENVIO_LONGO = 1200;
 function msgEu(texto, imgs) {
   const minis = (imgs || []).filter(i => i && (i.pdf || i.mini || i.url));
+  // 2.20.8: pedido de ajuste de cartão — na tela só o que o analista escreveu; a instrução ao Claude abre se clicar
+  const aj = typeof texto === "string" && !minis.length && texto.match(/^Ajuste no cartão de notificação \S+\. Pedido do analista: ([\s\S]*?)\n\nTexto atual do cartão/);
+  if (aj) return el("div", { class: "msg eu curta" }, el("details", {}, el("summary", { title: "O programa mandou ao Claude o texto do cartão junto. Clique para ver." },
+    "✎ Ajuste no cartão: " + aj[1].trim() + " ", el("span", { class: "discreto" }, "(ver o que foi ao Claude)")), el("div", { class: "envio-todo" }, texto)));
   if (typeof texto === "string" && texto.length > ENVIO_LONGO && !minis.length) {
     const cab = texto.split("\n")[0].replace(/\. Leia a pré-análise.*$/, "").slice(0, 110);
     return el("div", { class: "msg eu curta" }, el("details", {}, el("summary", { title: "O programa mandou ao Claude a pré-análise, o resumo e as camadas. Clique para ver." },

@@ -4,6 +4,10 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.20.8
+
+- **Ajuste de cartão mais claro na conversa.** O pedido aparece numa linha ("✎ Ajuste no cartão: …"), sem a instrução inteira que vai ao Claude (abre se clicar). A resposta traz o botão "Ver o texto novo", que rola até o cartão e o destaca. Se o texto já estava na CIA, avisa que a coluna CIA só muda ao clicar "Salvar na CIA".
+
 ## 2.20.7
 
 - **Nº da análise certo na página do processo.** Reanálise que ainda não ganhou linha nova na planilha aparecia como "1ª análise" ao lado do código (A00046913AA002). Agora conta as CIAs que o SOL já tem e mostra "2ª análise", como a lista do Início.
