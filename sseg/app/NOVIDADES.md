@@ -4,6 +4,11 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.20.5
+
+- **Exigência nova na reanálise ganha amparo legal**: quando você decide notificar algo que nenhuma CIA anterior apontou, o Claude fecha o texto com "Exigência não apontada na análise anterior, notificada com base no poder de autotutela da administração pública, conforme o Art. 2º, § 2º, da Portaria CBMRS/DSPCI n.º 010/2018." A revisão final aponta quando falta.
+- **A Portaria 010/2018 abre pelo link**, como as RTs. "Art. 2º, § 2º, da Portaria…" abre o PDF no artigo (o § no meio não troca mais a norma do link).
+
 ## 2.20.4
 
 - **Item de norma no "Conferir na planta" vira link**: "item 5.4.1.3.1 da RT 12/2021" na pergunta abre o PDF na página, como no texto da conversa. O Claude passa a escrever a norma ao lado do item nessas perguntas.

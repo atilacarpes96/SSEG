@@ -142,6 +142,10 @@ Ao citar uma célula específica em CIA, conferir na imagem.
 - **IN 058/2025** — baixa, **atualização de PPCI** (norma da época da aprovação, Art. 3º § 1º), novo PPCI e FAL: [[in-058-2025-atualizacao-novo-ppci]].
 - **IN 067/2025** — Solução Técnica Equivalente: [[in-067-2025-solucao-tecnica-equivalente]].
 
+## Portaria complementar
+
+- **Portaria CBMRS/DSPCI 010/2018** — procedimentos para aplicar esta RT. **Art. 3º, § 2º**: reanálise confere só os itens da NCA (mesma regra do item 6.4.4.2: "Na reanálise, serão verificados somente os itens apontados na NCA"). **Art. 2º, § 2º**: incorreção não apontada antes **deve** ser notificada, por autotutela. Ver [[portaria-010-2018-procedimentos-analise-vistoria]].
+
 ## Notas de uso
 
 Ver também o modelo de notificação sobre organização dos arquivos de elementos gráficos em

@@ -58,7 +58,9 @@ def pdf_citado(texto):
                     (r"\b(?:lc|lei complementar)\s*(?:n\.?\s*o?\.?\s*)?14\.?376", "Lec nº 14.376.pdf"),
                     (r"\bin\s*(?:n\.?\s*o?\.?\s*)?0?(45|66|67)\b", None), (r"\bit\s*37\b", "IT37.pdf"),
                     # "RT de Implantação do SOL-CBMRS" não tem número (2.7.6)
-                    (r"\b(?:rt|resolucao tecnica)\s*(?:cbmrs\s*)?(?:de|da)\s*implantacao\b|\brtisol\b", "RTISOL.pdf")):
+                    (r"\b(?:rt|resolucao tecnica)\s*(?:cbmrs\s*)?(?:de|da)\s*implantacao\b|\brtisol\b", "RTISOL.pdf"),
+                    # Portaria CBMRS/DSPCI n.º 010/2018 (07/12/2026): autotutela na exigência nova da reanálise
+                    (r"\bportaria\s*(?:cbmrs\s*)?(?:/\s*dspci\s*)?(?:n\.?\s*o?\.?\s*)?0*10\b", "PORTARIA10.pdf")):
         for m in re.finditer(rx, t):
             achados.append((m.start(), pdf or "IN%s.pdf" % m.group(1)))
     # IT 25 do CBPMESP (03/11/2026): só a Parte 4 está em normas/pdf. A numeração continua entre as Partes: item 33 a

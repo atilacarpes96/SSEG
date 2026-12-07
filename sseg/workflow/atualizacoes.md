@@ -12,6 +12,17 @@ próprio Claude, dentro do projeto SSEG (Cowork ou Claude Code), e o Claude faz 
 Formato, que o `scripts/painel.py` lê: título `## DD/MM/AAAA — assunto`, o texto do que mudou
 e o subtítulo `### Prompt para atualizar` seguido de um bloco de código com o prompt.
 
+## 07/12/2026 — Portaria 010/2018 na base: exigência nova na reanálise
+
+- **O que mudou:** entrou a Portaria CBMRS/DSPCI n.º 010/2018 (PDF, conversão verificada, transcrição). Na reanálise, quando o analista decide notificar uma incorreção que nenhuma CIA anterior apontou, a exigência fecha com o parágrafo "Exigência não apontada na análise anterior, notificada com base no poder de autotutela da administração pública, conforme o Art. 2º, § 2º, da Portaria CBMRS/DSPCI n.º 010/2018." A revisão final cobra esse parágrafo. Nunca com REITERO nem na 1ª análise. O SSEG.exe 2.20.5 faz isso sozinho e abre o PDF da Portaria pelo link.
+- **Onde:** `sseg/normas/` (pdf, md, base, `portaria-010-2018-procedimentos-analise-vistoria.md`, índice), `scripts/dados/indice_normas.json`, skills `ppci-notificacao-cia` e `ppci-revisao-cia`, `app/chat.py`.
+
+### Prompt para atualizar
+
+```text
+Atualize o meu lado do SSEG para a versão de 07/12/2026 (Portaria 010/2018 e exigência nova na reanálise). No Claude Code, rode git pull e reinstale na conta as skills ppci-notificacao-cia e ppci-revisao-cia a partir de sseg/skills/ (zip com <nome>/SKILL.md, gerado em Python). O campo Instruções não muda. Me diga em uma linha se ficou em dia.
+```
+
 ## 04/12/2026 — IN 058/2025 e IN 068/2025 na base
 
 - **O que mudou:** entraram as IN 058/2025 (baixa, atualização de PPCI, novo PPCI e FAL) e IN 068/2025 (enquadramento em F-5, F-6, F-8, F-11 e F-12), com PDF, conversão verificada e transcrição comentada. Ponto que muda a análise: **processo de atualização de PPCI segue a norma da época da aprovação** (IN 058, Art. 3º § 1º), então "Adequar norma utilizada" não cabe nele, salvo se o caso for de novo PPCI (Arts. 4º a 7º). O campo Instruções não muda.

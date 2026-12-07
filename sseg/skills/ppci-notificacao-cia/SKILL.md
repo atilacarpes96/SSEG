@@ -119,6 +119,20 @@ foi adequadamente corrigida — nunca só porque existe nova análise. Distingui
 - **reiteração** — a exigência continua válida e não foi atendida;
 - **complementação** — novo elemento revelou outro problema.
 
+## Exigência nova na reanálise (Portaria 010/2018)
+
+A reanálise confere só o que a CIA anterior apontou (Art. 3º, § 2º, da Portaria CBMRS/DSPCI n.º 010/2018; RT 05
+P1.1, item 6.4.4.2). Achado novo é apresentado ao analista como observação. Se **ele decidir notificar**, a
+exigência leva o fundamento da medida e, como **último parágrafo, em linha própria**:
+
+> Exigência não apontada na análise anterior, notificada com base no poder de autotutela da administração pública,
+> conforme o Art. 2º, § 2º, da Portaria CBMRS/DSPCI n.º 010/2018.
+
+O Art. 2º, § 2º manda notificar a incorreção não apontada antes ("deverão ser objeto de nova notificação"), e a
+observação tira do RT o argumento de recurso "não foi apontado na análise anterior". Nunca junto com REITERO, nunca na
+1ª análise. Citação errada já lembrada: "art. 1º, inciso VII" (o inciso VII é do Art. 2º e trata das plantas).
+Ver [[portaria-010-2018-procedimentos-analise-vistoria]].
+
 ## Cláusula de salvaguarda
 
 Usar com cautela, quando o projeto está incompleto/ambíguo ou o uso futuro não está claro:
@@ -143,6 +157,7 @@ Nunca só "melhorar o português". Conferir, nesta ordem:
 - [ ] Cortou parágrafo explicativo que não é fundamento da própria exigência?
 - [ ] A versão da norma corresponde à **data de protocolo** do PPCI?
 - [ ] REITERO só foi usado para exigência anterior não atendida?
+- [ ] Exigência nova na reanálise (nenhuma CIA anterior apontou) fecha com a observação do Art. 2º, § 2º, da Portaria 010/2018?
 - [ ] Está proporcional — não exige mais do que a norma determina?
 - [ ] É executável — o RT entende o que apresentar?
 - [ ] É consistente com as demais exigências da mesma CIA e com as análises anteriores?

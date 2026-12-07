@@ -93,6 +93,8 @@ pela data de protocolo, medida exigida pela tabela da divisão x campo 4, REITER
    só o item da RT (ex.: art. 28 do Decreto × itens 5.4.2.3.1 e 5.4.2.3.1.1 da RT 12).
 5. **REITERO, alteração ou complementação:** regra da `ppci-notificacao-cia`. REITERO numa 1ª
    análise é sempre erro.
+   Na reanálise, exigência que nenhuma CIA anterior apontou e não fecha com a observação do Art. 2º, § 2º, da
+   Portaria CBMRS/DSPCI n.º 010/2018 (autotutela) → "corrigir", com o parágrafo na sugestão.
 6. **Forma:** cada caixa abre com quebra de linha e "- "; parágrafo numa linha só.
 7. **Coerência:** nenhuma exigência desfaz outra da mesma CIA.
 8. **Afirmação geral da base** ("não é pendência", "nenhuma tabela tem") que sustente

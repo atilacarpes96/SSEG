@@ -13,6 +13,7 @@ O texto segue a ordem do PDF. Cada página começa com `<!-- pág N -->`, e o n�
 6. Nenhuma página com tinta sem texto (glifo vetorial ou imagem) sem figura no md.
 
 ## Resultado: 20 de 23 passam nas 6 (contagem de 02/10/2026; as entradas abaixo são as incorporadas depois)
+- **Portaria CBMRS/DSPCI 010/2018** (07/12/2026): V1–V3, V5 e V6 sem divergência; V4 acusa 2 parágrafos nas linhas pontilhadas do formulário do Anexo A (Relatório de Análise), sem conteúdo normativo (falha conferida, registrada em `verificacao.json`). Transcrição em `normas/portaria-010-2018-procedimentos-analise-vistoria.md`.
 - **IN 068/2025** (04/12/2026): APROVADO nas 6. Transcrição em `normas/in-068-2025-enquadramento-divisoes-f.md`.
 - **IN 058/2025** (04/12/2026): págs. 1–6 sem divergência; a pág. 7 (Anexo Único, formulário FAL) usa fonte sem mapa de caracteres, e a extração do PDF sai em letras soltas. O texto dela no md foi transcrito à mão da imagem, por isso V1/V4 acusam (falha conferida, registrada em `verificacao.json`). Transcrição em `normas/in-058-2025-atualizacao-novo-ppci.md`.
 - **RT 15 Parte 01** (03/11/2026): APROVADO nas 6. A Tabela 3 do Anexo A é imagem (pág. 11), e o "02" mesclado da Tabela 1 (Básico 1 e Básico 2) aparece só na primeira linha. A transcrição conferida está em `normas/rt-15-parte01-2023-brigada-incendio.md`.
