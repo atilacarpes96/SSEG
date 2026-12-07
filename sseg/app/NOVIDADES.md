@@ -4,6 +4,10 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.20.6
+
+- **Fim do aviso "Failed to remove temporary directory" ao atualizar.** O PDF aberto pelo SSEG (Foxit) iniciava o serviço de IA do Foxit, que prendia um arquivo da pasta temporária do programa. Agora o leitor abre sem essa ligação, e as pastas que sobraram das vezes anteriores são apagadas sozinhas.
+
 ## 2.20.5
 
 - **Exigência nova na reanálise ganha amparo legal**: quando você decide notificar algo que nenhuma CIA anterior apontou, o Claude fecha o texto com "Exigência não apontada na análise anterior, notificada com base no poder de autotutela da administração pública, conforme o Art. 2º, § 2º, da Portaria CBMRS/DSPCI n.º 010/2018." A revisão final aponta quando falta.

@@ -47,7 +47,7 @@ import git_sinc
 import instalar
 import relato
 
-VERSAO = "2.20.5"
+VERSAO = "2.20.6"
 REPO = "atilacarpes96/SSEG"
 REPO_URL = "https://github.com/%s.git" % REPO
 VERSAO_URL = "https://raw.githubusercontent.com/%s/main/sseg/app/VERSION" % REPO
@@ -228,8 +228,9 @@ def atualizar_programa():
               ':abre\r\nstart "" "EXE"\r\ndel "%~f0"\r\n')
     with open(bat, "w", encoding="mbcs" if os.name == "nt" else "utf-8", errors="replace") as fh:
         fh.write(script.replace("NOVO", novo).replace("EXE", exe))
-    subprocess.Popen(["cmd", "/c", bat], creationflags=SEM_JANELA | 0x00000008,  # DETACHED_PROCESS
-                     env=ambiente_limpo())
+    with _SemDllDoPrograma():
+        subprocess.Popen(["cmd", "/c", bat], creationflags=SEM_JANELA | 0x00000008,  # DETACHED_PROCESS
+                         env=ambiente_limpo())
 
 
 def ambiente_limpo():
@@ -285,9 +286,46 @@ def zipar_skills(clone, nomes):
     return destino
 
 
+class _SemDllDoPrograma:
+    """O .exe de arquivo único aponta a busca de DLL para a pasta temporária (_MEI...), e o
+    programa aberto por ele herda isso. O Foxit abria o serviço de IA, que carregava o
+    VCRUNTIME140.dll de lá e segurava a pasta: ao fechar, "Failed to remove temporary
+    directory". Abre o programa externo sem essa pasta e a devolve logo depois."""
+
+    def __enter__(self):
+        self.ativo = os.name == "nt" and getattr(sys, "frozen", False)
+        if self.ativo:
+            import ctypes
+            self.k = ctypes.windll.kernel32
+            self.k.SetDllDirectoryW(None)
+        return self
+
+    def __exit__(self, *_):
+        if self.ativo:
+            self.k.SetDllDirectoryW(getattr(sys, "_MEIPASS", None))
+
+
+def limpar_mei_velhos():
+    """Apaga as pastas _MEI que sobraram de aberturas antigas (só as quase vazias e com mais de
+    um dia: as de um programa aberto agora, este ou outro, têm dezenas de arquivos)."""
+    if os.name != "nt" or not getattr(sys, "frozen", False):
+        return
+    tmp = os.path.dirname(getattr(sys, "_MEIPASS", "")) or os.environ.get("TEMP", "")
+    proprio = os.path.normcase(getattr(sys, "_MEIPASS", ""))
+    for p in pathlib.Path(tmp).glob("_MEI*"):
+        try:
+            if (not p.is_dir() or os.path.normcase(str(p)) == proprio
+                    or time.time() - p.stat().st_mtime < 86400 or sum(1 for _ in p.rglob("*")) > 3):
+                continue
+            shutil.rmtree(p, ignore_errors=True)
+        except OSError:
+            pass
+
+
 def abrir(caminho):
     if os.name == "nt":
-        os.startfile(caminho)  # noqa: pylint (só existe no Windows)
+        with _SemDllDoPrograma():
+            os.startfile(caminho)  # noqa: pylint (só existe no Windows)
     else:
         webbrowser.open("file://" + caminho)
 
@@ -300,9 +338,11 @@ def abrir_pdf(caminho, pagina=1):
         for nav in [os.path.join(b, "Microsoft", "Edge", "Application", "msedge.exe") for b in pf] + \
                    [os.path.join(b, "Google", "Chrome", "Application", "chrome.exe") for b in pf]:
             if os.path.isfile(nav):
-                subprocess.Popen([nav, uri], env=ambiente_limpo())
+                with _SemDllDoPrograma():
+                    subprocess.Popen([nav, uri], env=ambiente_limpo())
                 return
-        os.startfile(caminho)  # noqa: pylint (só existe no Windows)
+        with _SemDllDoPrograma():
+            os.startfile(caminho)  # noqa: pylint (só existe no Windows)
     else:
         webbrowser.open(uri)
 
@@ -1055,6 +1095,7 @@ if __name__ == "__main__":
     elif "--classico" in sys.argv:
         janela()
     else:
+        threading.Thread(target=limpar_mei_velhos, daemon=True).start()
         try:  # 2.0: interface HTML no WebView2; sem ele, a janela clássica
             import web_app
             web_app.principal(recurso)
