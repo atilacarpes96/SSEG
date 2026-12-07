@@ -44,6 +44,39 @@ def negar(motivo):
 
 # ------------------------------------------------------------------ SessionStart
 
+def espelhar_skills():
+    """07/12/2026 (pedido do Átila): as skills de sseg/skills/ viram skills do projeto em .claude/skills/ (fora do Git),
+    refeitas a cada sessão depois do pull. O Claude Code do PC e o do SSEG.exe usam a versão do GitHub sem instalar
+    zip na conta. A skill da conta (anthropic-skills:...) continua valendo para o claude.ai e o Cowork."""
+    fonte, destino, feitas = os.path.join(RAIZ, "sseg", "skills"), os.path.join(RAIZ, ".claude", "skills"), []
+    if not os.path.isdir(fonte):
+        return feitas
+    nomes = {n for n in os.listdir(fonte) if os.path.isfile(os.path.join(fonte, n, "SKILL.md"))}
+    for n in sorted(nomes):
+        with open(os.path.join(fonte, n, "SKILL.md"), "rb") as f:
+            novo = f.read()
+        alvo = os.path.join(destino, n, "SKILL.md")
+        try:
+            with open(alvo, "rb") as f:
+                if f.read() == novo:
+                    continue
+        except OSError:
+            pass
+        os.makedirs(os.path.dirname(alvo), exist_ok=True)
+        with open(alvo, "wb") as f:
+            f.write(novo)
+        open(os.path.join(destino, n, ".espelho-sseg"), "w").close()
+        feitas.append(n)
+    # skill que saiu do repositório sai do espelho (só as que o espelho criou)
+    for n in (os.listdir(destino) if os.path.isdir(destino) else []):
+        d = os.path.join(destino, n)
+        if n not in nomes and os.path.exists(os.path.join(d, ".espelho-sseg")):
+            for f in os.listdir(d):
+                os.remove(os.path.join(d, f))
+            os.rmdir(d)
+    return feitas
+
+
 def inicio(_):
     antes = git("rev-parse", "HEAD")[1]
     # correções mandadas ao servidor (sseg/scripts/correcao.py, 02/12/2026): saem antes do pull e voltam as não conferidas
@@ -65,9 +98,15 @@ def inicio(_):
         skills = sorted({m.split("/")[2] for m in mud if m.startswith("sseg/skills/")})
         if skills:
             linhas.append("Skills alteradas no repositório: " + ", ".join(skills)
-                          + ". Para valerem na conta, rodar a skill sseg-sincronizar-skills (ou instalar o .zip).")
+                          + ". No Claude Code já valem (skills do projeto, sem prefixo); na conta do claude.ai, instalar o .zip.")
         if "sseg/workflow/instrucoes-projeto-espelho.md" in mud:
             linhas.append("O espelho das Instruções mudou: o campo Instruções do projeto no claude.ai precisa receber o texto novo.")
+    try:
+        feitas = espelhar_skills()
+        if feitas and antes == depois:
+            linhas.append("Skills do projeto refeitas a partir de sseg/skills/: " + ", ".join(feitas))
+    except Exception:
+        pass
     try:
         mudou, msg = instalar_gancho()
         if mudou:

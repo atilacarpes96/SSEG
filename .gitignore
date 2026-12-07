@@ -16,3 +16,4 @@ __pycache__/
 
 # .zip das skills gerado pelo hook (05/10/2026)
 .skills-zip/
+.claude/skills/

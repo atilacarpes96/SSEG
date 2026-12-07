@@ -87,7 +87,9 @@ exigência procede — isso fica no agente principal, nunca no subagente leve.
 
 Regras deste arquivo que acontecem sozinhas no Claude Code (`.claude/hooks/sseg_hooks.py`):
 
-- **Ao abrir a sessão:** `git pull`; avisa se vieram skills ou Instruções novas e se há mudança sem commit.
+- **Ao abrir a sessão:** `git pull`; copia `sseg/skills/` para `.claude/skills/` (fora do Git), então no Claude Code
+  as skills do projeto (sem o prefixo `anthropic-skills:`) já são a versão do GitHub; avisa se vieram skills ou
+  Instruções novas e se há mudança sem commit.
 - **Antes de `git commit`:** barra o add forçado e arquivo de processo (`sseg/processos/`, CIA, `textos.json`,
   código A000... no nome) e roda `python3 sseg/scripts/testar.py`; teste falhando, o commit não sai.
 - **Antes de editar o banco de notificações:** barra a alteração do texto de um modelo validado
@@ -161,6 +163,8 @@ No servidor: `correcoes.py fila`, `aplicar <analista> <id>`, `marcar <analista> 
 
 - As skills PPCI vivem em `sseg/skills/<nome>/SKILL.md`. **O repositório é a fonte**; a skill
   instalada na conta de cada analista é cópia.
+- No Claude Code, usar a skill do projeto (`ppci-...`, sem prefixo): o hook de início a refaz de `sseg/skills/` a
+  cada sessão. A da conta (`anthropic-skills:ppci-...`) só vale para o claude.ai e o Cowork, e pode estar atrasada.
 - Ao mudar uma skill: gravar o `SKILL.md` completo em `sseg/skills/<nome>/` **no mesmo passo**
   (fim de linha LF) e lembrar o usuário de dar commit e push. Mudou na conta e não no repo =
   o outro analista não recebe.

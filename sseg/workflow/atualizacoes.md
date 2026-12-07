@@ -12,6 +12,17 @@ próprio Claude, dentro do projeto SSEG (Cowork ou Claude Code), e o Claude faz 
 Formato, que o `scripts/painel.py` lê: título `## DD/MM/AAAA — assunto`, o texto do que mudou
 e o subtítulo `### Prompt para atualizar` seguido de um bloco de código com o prompt.
 
+## 07/12/2026 — Skills atualizadas sozinhas no Claude Code
+
+- **O que mudou:** ao abrir cada sessão do Claude Code (no PC e no SSEG.exe), o hook copia `sseg/skills/` para `.claude/skills/` depois do `git pull`. As skills do projeto (sem o prefixo `anthropic-skills:`) já são a versão do GitHub, sem instalar zip. A skill da conta continua sendo só para o claude.ai e o Cowork.
+- **Onde:** `.claude/hooks/sseg_hooks.py`, `.gitignore`, `CLAUDE.md`.
+
+### Prompt para atualizar
+
+```text
+Atualize o meu lado do SSEG para a versão de 07/12/2026 (skills automáticas no Claude Code). No Claude Code, rode git pull e abra uma sessão nova; confira que as skills ppci-... aparecem sem o prefixo anthropic-skills. Me diga em uma linha se ficou em dia.
+```
+
 ## 07/12/2026 — Portaria 010/2018 na base: exigência nova na reanálise
 
 - **O que mudou:** entrou a Portaria CBMRS/DSPCI n.º 010/2018 (PDF, conversão verificada, transcrição). Na reanálise, quando o analista decide notificar uma incorreção que nenhuma CIA anterior apontou, a exigência fecha com o parágrafo "Exigência não apontada na análise anterior, notificada com base no poder de autotutela da administração pública, conforme o Art. 2º, § 2º, da Portaria CBMRS/DSPCI n.º 010/2018." A revisão final cobra esse parágrafo. Nunca com REITERO nem na 1ª análise. O SSEG.exe 2.20.5 faz isso sozinho e abre o PDF da Portaria pelo link.
