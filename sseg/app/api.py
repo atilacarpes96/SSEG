@@ -129,6 +129,21 @@ def _n_analise(tipo):
     return int(m.group(1)) if m else 0
 
 
+def _tipo_reanalise(e, e2, mr):
+    """2.8.12: a planilha dá como concluído e a caixa do SOL o tem de novo = reanálise antes de a linha nova
+    entrar na planilha; é a análise seguinte (A00026160AA002 aparecia como 1ª sendo a 2ª, 04/11/2026).
+    Não pelo nº dos Marcos: ele conta cada "Distribuição de análise técnica", redistribuição inclusive.
+    2.20.7: vale também para a página do processo (A00046913AA002 aparecia "1ª análise" sendo a 2ª).
+    2.20.7: também quando a linha da planilha nem tem conclusão: na caixa com N análises já concluídas no SOL
+    (Marcos), a atual é no mínimo a N+1."""
+    n = _n_analise(e.get("tipo"))
+    if e2["estado"] != "caixa" or not n:
+        return e2
+    feitas = len(mr.get("analises") or [])
+    novo = max(n, feitas) + 1 if e["estado"] == "concluido" else max(n, feitas + 1)
+    return dict(e2, tipo="%dº" % novo) if novo != n else e2
+
+
 def _saiu_da_caixa(e, pasta, eu=""):
     """2.5.1: o processo estava na caixa e o servidor viu que saiu (CA ou CIA lançados no SOL): sol-caixa.json ganha
     saiu_em e os Marcos dão o resultado. A planilha, quando atualizar, manda por cima (ela já traz o concluído)."""
@@ -673,13 +688,7 @@ class Api:
             if not e.get("tipo"):  # 2.7.8: fora da planilha (processo de outro analista na minha caixa), o nº vem dos Marcos
                 n_an = mr.get("analise")
                 e["tipo"] = ("ANÁLISE" if n_an == 1 else "%dº" % n_an) if isinstance(n_an, int) and n_an > 0 else ""
-            e2 = _na_caixa_do_sol(e, caixa_sol[n], ultima)
-            if e["estado"] == "concluido" and e2["estado"] == "caixa" and _n_analise(e.get("tipo")):
-                # 2.8.12: a planilha dá como concluído e a caixa do SOL o tem de novo = reanálise antes de a linha nova
-                # entrar na planilha; é a análise seguinte (A00026160AA002 aparecia como 1ª sendo a 2ª, 04/11/2026).
-                # Não pelo nº dos Marcos: ele conta cada "Distribuição de análise técnica", redistribuição inclusive.
-                n_an = max(_n_analise(e["tipo"]), len(mr.get("analises") or [])) + 1
-                e2["tipo"] = "%dº" % n_an
+            e2 = _tipo_reanalise(e, _na_caixa_do_sol(e, caixa_sol[n], ultima), mr)
             out.append(dict(e2, meu=meu,
                             **identificacao(p, os.listdir(p), dist),
                             codigo=n, quando=quando, arquivos=len(arqs), analise=os.path.exists(reg),
@@ -998,8 +1007,9 @@ class Api:
         eu = self._cfg().get("analista") or ""
         sc_ = _caixa_minha(_ler(os.path.join(pasta, "sol-caixa.json")), eu)
         dist, _ = _dist_minha(_ler(os.path.join(pasta, "distribuicao.json")), eu, sc_, getattr(self, "_ultima_caixa", ""))
-        d["caixa"] = _na_caixa_do_sol(_saiu_da_caixa(estado_caixa(dist, d["analise"], self._cfg().get("prazo_caixa", 10)), pasta, eu),
-                                      sc_, getattr(self, "_ultima_caixa", ""))
+        e = _saiu_da_caixa(estado_caixa(dist, d["analise"], self._cfg().get("prazo_caixa", 10)), pasta, eu)
+        d["caixa"] = _tipo_reanalise(e, _na_caixa_do_sol(e, sc_, getattr(self, "_ultima_caixa", "")),
+                                     _ler(os.path.join(pasta, "marcos-resumo.json")))
         # cabeçalho enxuto (2.3.13): código, razão social, medidas; CT e recurso só quando existem
         d["razao"] = identificacao(pasta, os.listdir(pasta), dist)["razao"]
         d["cts"] = _ler(os.path.join(pasta, "ct.json")).get("itens") or []
