@@ -3804,7 +3804,7 @@ function casoBloco() {
       const txt = PR.dados.laudo || "", salvo = ((PR.reg && PR.reg.marcas) || {}).laudo_quadro;
       const q = (la.quadro && la.quadro.length) ? { linhas: la.quadro, origem: "partido pelo script nos rótulos do laudo" }
         : salvo && salvo.linhas ? { linhas: salvo.linhas, origem: "montado pelo Claude a partir do laudo" }
-        : (la.quadro_auto && la.quadro_auto.length) ? { linhas: la.quadro_auto, origem: "montado sozinho no servidor a partir do laudo (trechos copiados do texto" +
+        : (la.quadro_auto && la.quadro_auto.length) ? { linhas: la.quadro_auto, origem: "montado sozinho no servidor (Sonnet) a partir do laudo (trechos copiados do texto" +
             (la.quadro_auto.some(l => l.literal === false) ? "; linha com ⚠ tem trecho que não achei igual no laudo" : ", conferidos palavra por palavra") + ")" } : null;
       partes.push(sec("Laudo de inviabilidade", la.marcadas.length + " medida(s) marcada(s)",
         el("div", {}, ...la.marcadas.map(m => el("span", { class: "ocp" }, el("b", {}, m.medida), (m.tipo || "").toLowerCase().replace("possui_", "")))),

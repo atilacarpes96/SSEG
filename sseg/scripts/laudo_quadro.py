@@ -6,7 +6,7 @@ servidor, para o checklist do SSEG.exe já abrir com ele (08/12/2026, pedido do 
 tiver inviabilidade no projeto, atualmente ele só aparece se o usuário apertar no botão").
 
 Só para laudo em texto corrido: o rotulado ("INVIABILIDADE 1 >>> / COMPENSATÓRIA 1 >>>") o painel_caso.py parte sem
-modelo. Aqui é extração, sem escolha normativa: vai ao Haiku (politica-modelo-e-custo.md), com a mesma ordem do botão
+modelo. Aqui vai ao Sonnet (o Haiku errou a ligação compensatória × inviabilidade no teste de 08/12/2026), com a mesma ordem do botão
 "montar o quadro" — trechos curtos tirados do próprio laudo, sem acrescentar nada. Cada trecho é conferido no texto do
 laudo; o que não foi achado literalmente sai marcado ("literal": false) e o checklist avisa.
 
@@ -31,13 +31,15 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 PROCESSOS = os.path.normpath(os.path.join(AQUI, "..", "processos"))
 sys.path.insert(0, AQUI)
 ARQ = "laudo-quadro.json"
-MODELO = "haiku"
+MODELO = "sonnet"  # 08/12/2026: o Haiku pôs DMP em "Controle de Fumaça", deixou compensatória em bloco sem dono e
+#                    pulou inviabilidade (2 de 12 laudos) — ligar compensatória à inviabilidade já é leitura, não cópia
 
 PEDIDO = ("Monte o quadro do laudo de inviabilidade abaixo. Responda só com JSON, sem texto antes ou depois:\n"
           '{"linhas": [{"medida": "...", "inviabilidade": "...", "compensatoria": "..."}]}\n'
           "Uma linha por inviabilidade. \"medida\": uma das medidas marcadas no campo 4 (escreva como está na lista). "
           "\"inviabilidade\": o que o RT diz ser inviável; \"compensatoria\": a medida compensatória proposta (vazio se "
-          "não houver). Use trechos curtos COPIADOS do laudo, palavra por palavra; para juntar dois trechos, use \" … \". "
+          "não houver; se o laudo propõe as compensatórias em bloco, repita em cada linha a que vale para ela). "
+          "Não pule nenhuma inviabilidade. Use trechos curtos COPIADOS do laudo, palavra por palavra; para juntar dois trechos, use \" … \". "
           "Não resuma com palavras suas, não acrescente nada, não julgue se procede.\n\n"
           "Medidas marcadas no campo 4: {marcadas}\n\nTexto do laudo:\n{laudo}")
 

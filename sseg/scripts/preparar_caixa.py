@@ -11,7 +11,7 @@ Roda no fim do sol_caixa.py (8h, 12h e 16h), em segundo plano, nos processos da 
   3. a IA local do PC de casa classifica, monta os fatos e dá a cor (palpite_local.automatico). PC de casa fora:
      fica para a próxima rodada; o analista vê "só pré-análise" e o Claude do chat julga com `palpite veredito`;
   4. o resumo-ia.md (resumo_ia.py), que a 1ª mensagem do chat leva;
-  4b. laudo de inviabilidade em texto corrido: o quadro do checklist (laudo_quadro.py, Haiku, uma vez por laudo);
+  4b. laudo de inviabilidade em texto corrido: o quadro do checklist (laudo_quadro.py, Sonnet, uma vez por laudo);
   5. numa 2ª volta, depois de todos: o 2º palpite da IA local em 4 passos (dossie_local.py), à parte da cor.
 1ª análise (sem CIA anterior, com pre-analise.txt): pranchas ativas, camadas.txt (camadas.py, sem IA), o quadro do laudo e o resumo-ia.md
 com os pontos da pré-análise e as pendências abertas (primeira()).
@@ -114,7 +114,7 @@ def primeira(cod, p, sessao):
 
 
 def laudo(p):
-    """Laudo de inviabilidade em texto corrido: o quadro do checklist sai pronto (laudo_quadro.py, Haiku, uma vez por
+    """Laudo de inviabilidade em texto corrido: o quadro do checklist sai pronto (laudo_quadro.py, Sonnet, uma vez por
     texto de laudo)."""
     try:
         import laudo_quadro
