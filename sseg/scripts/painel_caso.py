@@ -100,6 +100,23 @@ def _normas(p):
     return por, gerais
 
 
+# 08/12/2026 (pedido do Átila, A00009804AB001): existente regularizada até 28/04/1997 — RT 05 Parte 07/2025, item 5.4
+# (conferido no PDF): "é dispensada: [...] c) a instalação de sistemas hidráulicos sob comando e automáticos, caso não
+# existam no local"; 5.4.1 não vale para F-6; 5.4.3 o sistema que existir atende à norma vigente. O SOL só diz o período
+# de construção (ANTERIOR_1997), não a data da regularização: a linha fica amarela, com o que conferir.
+_TXT_1997 = ("Pode estar dispensada: RT 05 Parte 07, item 5.4 \"c\" — regularizada até 28/04/1997 dispensa \"a instalação de "
+             "sistemas hidráulicos sob comando e automáticos, caso não existam no local\" (não vale para F-6, 5.4.1). "
+             "O SOL diz construção anterior a 1997: conferir se estava regularizada até 28/04/1997 e se não há %s "
+             "instalado (havendo, atende à norma vigente, 5.4.3).")
+DISPENSA_1997 = {"hidrantes": _TXT_1997 % "hidrante ou mangotinho", "chuveiros": _TXT_1997 % "chuveiro automático"}
+
+
+def _antes_1997(p):
+    return ("existente" in (p.get("situacao_existencia") or "").lower()
+            and (p.get("periodo_construcao") or "").upper() == "ANTERIOR_1997"
+            and not any((o.get("divisao") or "").strip().upper() == "F-6" for o in p.get("ocupacoes") or []))
+
+
 def _campo4(p, linha):
     presentes, citada = {}, {}
     for m in p.get("medidas") or []:
@@ -124,8 +141,12 @@ def _campo4(p, linha):
             estado = "nota_tem" if tem else "nota_falta"
         else:
             estado = "ok" if tem else "falta"
-        itens.append({"medida": l["medida"], "celula": l["celula"], "notas": l["notas"], "estado": estado,
-                      "no_campo4": presentes.get(c), "citada": citada.get(c, ""), "norma": normas.get(c)})
+        it = {"medida": l["medida"], "celula": l["celula"], "notas": l["notas"], "estado": estado,
+              "no_campo4": presentes.get(c), "citada": citada.get(c, ""), "norma": normas.get(c)}
+        if estado in ("falta", "nota_falta") and c in DISPENSA_1997 and _antes_1997(p):
+            it["estado"] = "nota_falta"   # amarelo: pode estar dispensada; quem confirma é o analista
+            it["dispensa"] = DISPENSA_1997[c]
+        itens.append(it)
     a_mais = [nome for c, nome in presentes.items() if c not in exigidas]
     # medida a mais também vai como linha do quadro (não se notifica, mas a norma citada se confere)
     a_mais_itens = [{"medida": nome, "citada": citada.get(c, ""), "norma": normas.get(c)} for c, nome in presentes.items() if c not in exigidas]

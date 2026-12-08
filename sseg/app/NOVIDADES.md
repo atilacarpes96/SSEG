@@ -4,6 +4,11 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.20.10
+
+- **Hidrantes e chuveiros de prédio anterior a 1997 em amarelo.** Em existente regularizada com construção anterior a 1997 (e sem F-6), a falta de hidrantes/mangotinhos ou chuveiros no campo 4 deixa de aparecer em vermelho: fica "⚑ dispensa? · não está no campo 4", com a observação da RT 05 Parte 07, item 5.4 "c" e o que conferir (regularizada até 28/04/1997 e sem o sistema instalado).
+- **Quadro do laudo com o Sonnet.** No teste, o Haiku trocou medida e deixou compensatória sem dono; o quadro automático passou para o Sonnet.
+
 ## 2.20.9
 
 - **Quadro do laudo de inviabilidade já pronto no checklist.** Quando o laudo vem em texto corrido, o servidor monta o quadro (medida · o que é inviável · compensatória) sozinho na preparação da caixa, com trechos copiados do laudo e conferidos palavra por palavra no texto. Linha com ⚠ tem trecho que não bateu igual com o laudo: conferir no laudo. O botão "montar o quadro" continua para quando o quadro ainda não estiver pronto.

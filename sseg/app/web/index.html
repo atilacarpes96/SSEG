@@ -3707,6 +3707,7 @@ function casoBloco() {
         on: { click: () => chatEnviar(ctxDe(PR.codigo, PR.fluxo, ""), "Campo 4 × tabela (quadro do checklist): " + x.medida + " está marcada na " +
           (r.fonte === "rt05" ? "RT 05 Parte 07/2025, Anexo A" : "Decreto 51.803/2014, Anexo B") + ", Tabela " + r.tabela + " (" + (r.tabela === "5" ? r.divisao : r.coluna) + ", divisão " + d.divisao +
           "), célula " + x.celula + ", e não está no campo 4." + (x.notas.length ? " A célula tem nota (" + x.notas.map(k => "nota " + k + ": " + (notasR[k] || "?")).join("; ") + "): aplicar a nota ao caso é meu; pergunte antes de redigir se ela tirar a exigência." : "") +
+          (x.dispensa ? " Atenção: " + x.dispensa + " Pergunte antes de redigir." : "") +
           " Redija a notificação num bloco sseg-modelo se houver modelo no banco, ou sseg-exigencia se não houver.") } }, selo("claude"), "notificar");
       const btNorma = x => el("button", { class: "bt link", title: "Pede ao Claude para conferir a norma e, se proceder, a notificação. Gasta token só ao clicar.",
         on: { click: () => chatEnviar(ctxDe(PR.codigo, PR.fluxo, ""), "Campo 4 × tabela (quadro do checklist): na medida " + x.medida + " o RT cita \"" + (x.citada || "nenhuma") +
@@ -3716,7 +3717,8 @@ function casoBloco() {
         el("tbody", {}, ...it.map(x => el("tr", { class: x.estado },
           el("td", {}, x.medida),
           el("td", x.notas.length ? { "data-nota": x.notas.join(", ") } : {}, x.celula),
-          el("td", { class: "est " + x.estado }, EST_C4[x.estado]),
+          el("td", { class: "est " + x.estado }, x.dispensa ? "⚑ dispensa? · não está no campo 4" : EST_C4[x.estado],
+            x.dispensa ? el("div", { class: "discreto", style: "font-size:11.5px;font-weight:400" }, x.dispensa) : null),
           celNorma(x),
           el("td", {}, x.estado === "falta" || x.estado === "nota_falta" ? btNotificar(x)
             : x.norma && ["atencao", "erro"].includes(x.norma.estado) ? btNorma(x) : null))),

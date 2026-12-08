@@ -660,6 +660,14 @@ def main():
     caso("laudo: trecho copiado (com … e sem acento) é literal, inventado não; painel traz o quadro do servidor",
          _lq.literal("possui degraus em leque … fita FOTOLUMINESCENTE", _lau) and not _lq.literal("escada helicoidal", _lau)
          and _pcq._laudo({}, _lau, _dq)["quadro_auto"][0]["compensatoria"] == "fita" and _pcq._laudo({}, _lau)["quadro_auto"] == [])
+    _p97 = {"situacao_existencia": "existente regularizada", "periodo_construcao": "ANTERIOR_1997", "ocupacoes": [{"divisao": "C-1"}], "medidas": []}
+    _l97 = {"linhas": [{"medida": "Hidrantes e mangotinhos", "situacao": "sim", "celula": "X", "notas": []},
+                       {"medida": "Extintores", "situacao": "sim", "celula": "X", "notas": []}]}
+    _c97 = {i["medida"]: i for i in _pcq._campo4(_p97, _l97)["itens"]}
+    _c97f6 = _pcq._campo4(dict(_p97, ocupacoes=[{"divisao": "F-6"}]), _l97)["itens"][0]
+    caso("campo 4: existente anterior a 1997 sem hidrante fica amarelo com o 5.4 c da RT 05 P07; extintor e F-6 seguem 'falta'",
+         _c97["Hidrantes e mangotinhos"]["estado"] == "nota_falta" and "5.4" in _c97["Hidrantes e mangotinhos"]["dispensa"]
+         and _c97["Extintores"]["estado"] == "falta" and _c97f6["estado"] == "falta" and "dispensa" not in _c97f6)
     import pre_analise as _pa
     cia_f = ("Elementos Gráficos\n\nPLANTA BAIXA\n\n           1. Outros\n              Corrigir a escada.\n"
              "CBMRS 25/08/2026 14:55:00            Pagina 2 de 3\nCORTE\n              Cotar o pé-direito.\n\nDemais inconformidades\n   x\n")
