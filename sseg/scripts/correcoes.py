@@ -14,6 +14,9 @@ de conferido pelo servidor vai pra build geral".
   aplicar   <analista> <id>: aplica a correção no clone do servidor (~/SSEG), sem commit, para conferir e testar.
   marcar    <analista> <id> aceita|recusada|espera [--nota "..."]: o estado que o PC do analista lê (correcao.py
             status). "espera" = precisa do Átila (doutrina, banco, normas, skills); a rotina não revisa de novo.
+  obra      <analista> <id>: pedido sem patch (correcao.py pedir) → worktree do main em /tmp para o Claude do
+            servidor implementar ali (nunca no ~/SSEG).
+  entregar  <analista> <id> --novidade "...": o diff da obra vira o patch e segue o integrar.
   integrar  <analista> <id> --novidade "..." (08/12/2026): a correção aprovada entra no main (worktree do origin/main,
             versão nova se mexe em sseg/app/, NOVIDADES, testar.py, commit e push sem --force) e fica "aceita".
             Quem chama é a rotina conferir-correcoes (~/rotinas/conferir-correcoes/prompt.md), depois da revisão.
@@ -206,9 +209,36 @@ def integrar(arq, d, novidade, push=True):
         git("worktree", "remove", "--force", pasta, ok=(0, 1, 128))
 
 
+def abrir_obra(analista, ident):
+    """Worktree do origin/main para o Claude do servidor implementar um pedido. Devolve o caminho."""
+    git("fetch", "-q", "origin", "main")
+    pasta = os.path.join(tempfile.gettempdir(), "sseg-pedido-%s" % ident)
+    if os.path.isdir(pasta):
+        return pasta
+    git("worktree", "add", "-q", "--detach", pasta, "origin/main")
+    return pasta
+
+
+def entregar(arq, d, pasta, novidade):
+    """Diff da obra vira o patch do pedido, e o pedido segue o caminho de uma correção: integrar."""
+    git("add", "-A", cwd=pasta)
+    diff = git("diff", "--cached", "--binary", "HEAD", cwd=pasta).stdout
+    git("reset", "-q", cwd=pasta)
+    if not diff.strip():
+        raise RuntimeError("a obra não mudou nada")
+    import correcao as cr
+    motivos = cr.conferir_pacote(diff)
+    if motivos:
+        raise RuntimeError("; ".join(motivos))
+    d["patch"], d["arquivos"] = diff, cr.arquivos_do_diff(diff)
+    r = integrar(arq, d, novidade)
+    git("worktree", "remove", "--force", pasta, ok=(0, 1, 128))
+    return r
+
+
 def cmd_ramo(raiz=RAIZ, push=True):
     for arq, d in todas(raiz):
-        if d.get("estado") != "enviada" or d.get("build") or d.get("build_erro"):
+        if d.get("estado") != "enviada" or d.get("build") or d.get("build_erro") or d.get("tipo") == "pedido":
             continue
         if not any(f.startswith("sseg/app/") for f in d.get("arquivos") or []):
             continue
@@ -244,6 +274,13 @@ def main(argv=None):
     m.add_argument("id")
     m.add_argument("estado", choices=["aceita", "recusada", "espera"])
     m.add_argument("--nota", default="")
+    o = sub.add_parser("obra", help="pedido: abre um worktree do main para implementar")
+    o.add_argument("analista")
+    o.add_argument("id")
+    e = sub.add_parser("entregar", help="pedido implementado na obra: integra no main")
+    e.add_argument("analista")
+    e.add_argument("id")
+    e.add_argument("--novidade", required=True)
     g = sub.add_parser("integrar")
     g.add_argument("analista")
     g.add_argument("id")
@@ -259,7 +296,7 @@ def main(argv=None):
         for d in pend:
             b = d.get("build") or {}
             print("%s  %-14s %s\n    arquivos: %s\n    porquê: %s\n    build: %s" % (
-                d["id"], d["analista"], "[%s] %s" % (d.get("tipo") or "correcao", d["titulo"]), ", ".join(d.get("arquivos") or []), d.get("porque", "")[:300],
+                d["id"], d["analista"], "[%s] %s" % (d.get("tipo") or "correcao", d["titulo"] + (" — " + d["detalhe"][:200] if d.get("detalhe") else "")), ", ".join(d.get("arquivos") or []), d.get("porque", "")[:300],
                 b.get("versao") or d.get("build_erro") or "só scripts (sem build)"))
         print("%d correção(ões) esperando conferência." % len(pend))
     elif args.cmd == "aplicar":
@@ -269,6 +306,19 @@ def main(argv=None):
         r = git("apply", "--3way", "--whitespace=nowarn", fh.name, ok=(0, 1))
         os.remove(fh.name)
         print(r.stdout + r.stderr or "✓ aplicada no clone do servidor, sem commit: conferir, testar e commitar.")
+    elif args.cmd == "obra":
+        _arq, d = achar(args.analista, args.id)
+        print(abrir_obra(args.analista, d["id"]))
+    elif args.cmd == "entregar":
+        arq, d = achar(args.analista, args.id)
+        try:
+            h, versao, placar = entregar(arq, d, abrir_obra(args.analista, d["id"]), args.novidade)
+        except RuntimeError as e:
+            raise SystemExit("✗ não entreguei: %s" % e)
+        d.update(estado="aceita", commit=h, versao_main=versao, nota="feito no servidor, no main em %s%s" % (h, (", SSEG.exe " + versao) if versao else ""),
+                 conferida=datetime.datetime.now().isoformat(timespec="seconds"))
+        gravar(arq, d)
+        print("✓ pedido %s no main: %s%s (%s)" % (d["id"], h, " · " + versao if versao else "", placar))
     elif args.cmd == "integrar":
         arq, d = achar(args.analista, args.id)
         if d.get("estado") != "enviada":

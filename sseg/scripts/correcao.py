@@ -21,6 +21,8 @@ Nunca entra no pacote: sseg/processos/, arquivo com código de processo (A000...
 planilha. Dado de processo não sai do PC por aqui.
 
 USO
+  python3 correcao.py pedir --titulo "..." --porque "o que acontece e por quê" [--detalhe "erro, passos"]
+                                                   (o mais simples: o servidor implementa)
   python3 correcao.py enviar --titulo "Lançar no SOL sem id da análise" --porque "o que acontecia e por quê"
   python3 correcao.py enviar --tipo mudanca --titulo "..." --porque "o que muda e por que é melhor"
   python3 correcao.py status
@@ -128,7 +130,7 @@ def enviar(titulo, porque, tipo="correcao"):
         raise SystemExit("O servidor recusou: %s" % (r.get("erro") or r))
     # as anteriores ainda pendentes viram parte desta (o diff contra o GitHub já as contém)
     for m in locais():
-        if m["estado"] == "enviada":
+        if m["estado"] == "enviada" and m.get("tipo") != "pedido":
             m["estado"] = "substituida"
             gravar_local(m)
     gravar_local(meta, diff)
@@ -137,6 +139,25 @@ def enviar(titulo, porque, tipo="correcao"):
     print("  Já vale neste PC para o que roda do clone (scripts)." if not app else
           "  Mexe no programa (sseg/app): em alguns minutos sai um SSEG.exe só seu com ela; aceite a atualização quando ele oferecer.")
     print("  Depois de conferida no servidor, entra na versão de todos.")
+
+
+def pedir(titulo, porque, detalhe=""):
+    """Pedido sem patch (08/12/2026, Átila: "ele pede pro Claude dele, o Claude dele manda pro servidor e tu faz as
+    alterações"): o Claude do analista descreve o erro ou a mudança, com o que viu; o Claude do servidor implementa,
+    testa e integra (rotina conferir-correcoes). Nada do clone vai junto."""
+    texto = "\n".join([titulo, porque, detalhe])
+    if re.search(r"\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b|\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b", texto):
+        raise SystemExit("O pedido tem CPF/CNPJ: tire o dado de pessoa e mande de novo (o código do processo pode).")
+    meta = {"id": datetime.datetime.now().strftime("%Y%m%d-%H%M%S"), "titulo": titulo.strip(), "porque": porque.strip(),
+            "detalhe": detalhe.strip()[:6000], "arquivos": [], "testes": "", "estado": "enviada", "tipo": "pedido",
+            "base": git("rev-parse", "origin/main", ok=(0, 128)).stdout.decode().strip()}
+    import acesso
+    r = acesso.chamar_json("correcao", entrada=json.dumps(dict(meta, patch=""), ensure_ascii=False).encode("utf-8"), timeout=120)
+    if not r.get("ok"):
+        raise SystemExit("O servidor recusou: %s" % (r.get("erro") or r))
+    gravar_local(meta)
+    print("✓ Pedido %s enviado ao servidor. O Claude do servidor implementa, testa e põe na versão de todos (em até ~1 h);"
+          " `correcao.py status` mostra o andamento. Chega a este PC pelo git pull / atualização do SSEG.exe." % meta["id"])
 
 
 def status():
@@ -164,7 +185,8 @@ def antes_do_pull():
     except Exception:  # servidor fora: segue com o estado que tem
         pass
     # só a última enviada: o diff dela já contém as anteriores ("substituida")
-    vivas = [m for m in locais() if m["estado"] in ("enviada", "aceita", "recusada") and m.get("retirada") not in (True, "fim")]
+    vivas = [m for m in locais() if m["estado"] in ("enviada", "aceita", "recusada") and m.get("retirada") not in (True, "fim")
+             and m.get("tipo") != "pedido"]
     for m in vivas[-1:]:
         p = os.path.join(PASTA, m["id"] + ".patch")
         if os.path.exists(p) and git("apply", "-R", "--whitespace=nowarn", p, ok=(0, 1)).returncode == 0:
@@ -210,12 +232,18 @@ def main(argv=None):
     e.add_argument("--porque", required=True)
     e.add_argument("--tipo", choices=["correcao", "mudanca"], default="correcao",
                    help="correcao = erro do SSEG; mudanca = comportamento novo (revisado antes de entrar)")
+    p = sub.add_parser("pedir", help="descreve o erro ou a mudança; o servidor implementa")
+    p.add_argument("--titulo", required=True)
+    p.add_argument("--porque", required=True, help="o que acontece (ou o que deve mudar) e por quê")
+    p.add_argument("--detalhe", default="", help="mensagem de erro, passos, tela, arquivo/linha suspeitos")
     sub.add_parser("status")
     sub.add_parser("antes-do-pull")
     sub.add_parser("depois-do-pull")
     a = ap.parse_args(argv)
     if a.cmd == "enviar":
         enviar(a.titulo, a.porque, a.tipo)
+    elif a.cmd == "pedir":
+        pedir(a.titulo, a.porque, a.detalhe)
     elif a.cmd == "status":
         status()
     elif a.cmd == "antes-do-pull":

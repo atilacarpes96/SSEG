@@ -332,19 +332,22 @@ class Porta:
         if not re.fullmatch(r"\d{8}-\d{6}", ident):
             raise SystemExit("id de correção inválido")
         patch = d.get("patch") or ""
-        motivos = cr.conferir_pacote(patch)
+        pedido = d.get("tipo") == "pedido"
+        motivos = [] if pedido and not patch else cr.conferir_pacote(patch)
         if motivos:
             return {"ok": False, "erro": "; ".join(motivos)}
         pasta = os.path.join(self.correcoes_raiz, norm(self.analista).replace(" ", "_"))
         os.makedirs(pasta, exist_ok=True)
         meta = {k: str(d.get(k) or "")[:2000] for k in ("id", "titulo", "porque", "testes", "base")}
-        meta["tipo"] = "mudanca" if d.get("tipo") == "mudanca" else "correcao"
+        meta["tipo"] = d.get("tipo") if d.get("tipo") in ("mudanca", "pedido") else "correcao"
+        if pedido:
+            meta["detalhe"] = str(d.get("detalhe") or "")[:6000]
         meta.update(analista=self.analista, arquivos=cr.arquivos_do_diff(patch), estado="enviada",
                     recebida=datetime.datetime.now().isoformat(timespec="seconds"), patch=patch)
         for n in os.listdir(pasta):  # a nova contém as anteriores ainda pendentes (diff contra o GitHub)
             a = os.path.join(pasta, n)
             v = _ler_json_seguro(a)
-            if v.get("estado") == "enviada":
+            if v.get("estado") == "enviada" and v.get("tipo") != "pedido" and not pedido:
                 v["estado"] = "substituida"
                 _gravar_json(a, v)
         _gravar_json(os.path.join(pasta, ident + ".json"), meta)

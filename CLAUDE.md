@@ -116,8 +116,14 @@ No Windows (instalado no PC do quartel em 03/10/2026):
 
 ## Erro do SSEG no PC do analista: corrigir e mandar ao servidor
 
-Desde 02/12/2026, o Claude de **cada analista** pode corrigir erro do SSEG (programa, scripts, doc) no
-próprio clone e mandar a correção ao servidor, **sem commit nem push**:
+Desde 02/12/2026, o Claude de **cada analista** pode levar erro do SSEG (programa, scripts, doc) ou proposta de
+mudança ao servidor, **sem commit nem push**. O jeito mais simples (08/12/2026) é só **pedir**:
+
+- `python3 sseg/scripts/correcao.py pedir --titulo "<o que>" --porque "<o que acontece e por quê>" --detalhe "<erro,
+  passos, tela, arquivo suspeito>"` — o Claude do servidor implementa, testa e põe na versão de todos. Sem CPF/CNPJ
+  ou nome de cliente no texto (código de processo pode).
+
+Ou, se o Claude do analista já corrigiu no clone:
 
 1. Achar a causa e corrigir no clone; rodar `python3 sseg/scripts/testar.py` até passar.
 2. `python3 sseg/scripts/correcao.py enviar --titulo "<o que corrige>" --porque "<o erro e a causa>"`.
@@ -134,7 +140,7 @@ a rotina revisa e, se for boa para a seção, integra. Doutrina, Instruções, b
 `skills/`, `CLAUDE.md` e `.claude/` ficam em "espera" para o Átila.
 Desde 08/12/2026 (Átila em operação), o **Sd Patrick** cuida dos bugs do SSEG pelo Claude dele, por este caminho.
 No servidor: `correcoes.py fila [--json]`, `integrar <analista> <id> --novidade "..."`,
-`marcar <analista> <id> aceita|recusada|espera`; histórico em `~/rotinas/conferir-correcoes/historico.md`.
+`obra`/`entregar` (pedido), `marcar <analista> <id> aceita|recusada|espera`; histórico em `~/rotinas/conferir-correcoes/historico.md`.
 
 ## Dados de processo nunca vão para o GitHub
 

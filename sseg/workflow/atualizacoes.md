@@ -14,13 +14,13 @@ e o subtítulo `### Prompt para atualizar` seguido de um bloco de código com o 
 
 ## 08/12/2026 — Correções e mudanças dos analistas entram sozinhas no main
 
-- **O que mudou:** a correção que o Claude de um analista manda (`correcao.py enviar`) não fica mais parada esperando o Átila. Uma rotina do servidor, de hora em hora, revisa de fora e, aprovada, põe no main com versão nova do SSEG.exe: vale para todos e não se perde ao atualizar. Recusada, volta com o que corrigir (`correcao.py status`). Novo: `--tipo mudanca` para propor comportamento novo, que entra se a revisão achar bom para a seção. Doutrina, Instruções, banco, `normas/`, skills e `CLAUDE.md` esperam o Átila. Com o Átila em operação, o Sd Patrick cuida dos bugs do SSEG por esse caminho.
+- **O que mudou:** a correção que o Claude de um analista manda (`correcao.py enviar`) não fica mais parada esperando o Átila. Uma rotina do servidor, de hora em hora, revisa de fora e, aprovada, põe no main com versão nova do SSEG.exe: vale para todos e não se perde ao atualizar. Recusada, volta com o que corrigir (`correcao.py status`). O mais simples: `correcao.py pedir` — o Claude do analista só descreve o erro ou a mudança, e o Claude do servidor implementa, testa e integra. Também: `--tipo mudanca` para mandar pronto um comportamento novo, que entra se a revisão achar bom para a seção. Doutrina, Instruções, banco, `normas/`, skills e `CLAUDE.md` esperam o Átila. Com o Átila em operação, o Sd Patrick cuida dos bugs do SSEG por esse caminho.
 - **Onde:** `CLAUDE.md` (seção "Erro do SSEG no PC do analista"), `scripts/correcao.py`, `scripts/correcoes.py`, `scripts/porta.py`; no servidor, `~/rotinas/conferir-correcoes/`.
 
 ### Prompt para atualizar
 
 ```text
-Atualize o meu lado do SSEG para a versão de 08/12/2026 (correções e mudanças pelo correcao.py, conferidas pela rotina do servidor). No Claude Code, rode git pull, leia a seção "Erro do SSEG no PC do analista" do CLAUDE.md e me diga em duas linhas como mando uma correção de bug e como proponho uma mudança.
+Atualize o meu lado do SSEG para a versão de 08/12/2026 (correções e mudanças pelo correcao.py, conferidas pela rotina do servidor). No Claude Code, rode git pull, leia a seção "Erro do SSEG no PC do analista" do CLAUDE.md e me diga em duas linhas como peço ao servidor a correção de um bug e como proponho uma mudança.
 ```
 
 ## 07/12/2026 — Skills atualizadas sozinhas no Claude Code
