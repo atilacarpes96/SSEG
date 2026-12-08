@@ -3718,7 +3718,7 @@ function casoBloco() {
           el("td", {}, x.medida),
           el("td", x.notas.length ? { "data-nota": x.notas.join(", ") } : {}, x.celula),
           el("td", { class: "est " + x.estado }, x.dispensa ? "⚑ dispensa? · não está no campo 4" : EST_C4[x.estado],
-            x.dispensa ? el("div", { class: "discreto", style: "font-size:11.5px;font-weight:400" }, x.dispensa) : null),
+            x.dispensa ? el("div", { class: "discreto", style: "font-size:11.5px;font-weight:400;white-space:normal;max-width:52ch;margin-top:3px" }, x.dispensa) : null),
           celNorma(x),
           el("td", {}, x.estado === "falta" || x.estado === "nota_falta" ? btNotificar(x)
             : x.norma && ["atencao", "erro"].includes(x.norma.estado) ? btNorma(x) : null))),
