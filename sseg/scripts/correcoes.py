@@ -12,7 +12,11 @@ de conferido pelo servidor vai pra build geral".
             Nunca push --force: cada build é um ramo novo.
   fila      o que espera conferência.
   aplicar   <analista> <id>: aplica a correção no clone do servidor (~/SSEG), sem commit, para conferir e testar.
-  marcar    <analista> <id> aceita|recusada [--nota "..."]: o estado que o PC do analista lê (correcao.py status).
+  marcar    <analista> <id> aceita|recusada|espera [--nota "..."]: o estado que o PC do analista lê (correcao.py
+            status). "espera" = precisa do Átila (doutrina, banco, normas, skills); a rotina não revisa de novo.
+  integrar  <analista> <id> --novidade "..." (08/12/2026): a correção aprovada entra no main (worktree do origin/main,
+            versão nova se mexe em sseg/app/, NOVIDADES, testar.py, commit e push sem --force) e fica "aceita".
+            Quem chama é a rotina conferir-correcoes (~/rotinas/conferir-correcoes/prompt.md), depois da revisão.
 
 A conferência (o que entra no main, com que versão) é do Claude do servidor; mudança de regra ou de
 comportamento, o Átila decide.
@@ -138,6 +142,70 @@ def fazer_ramo(arq, d, push=True):
             git("branch", "-D", ramo, ok=(0, 1))
 
 
+def proxima_versao(v):
+    """2.20.10 → 2.20.11; versão de ramo de analista (2.20.10-patrick.1) volta para a base."""
+    base = v.split("-")[0]
+    p = base.split(".")
+    p[-1] = str(int(p[-1]) + 1)
+    return ".".join(p)
+
+
+def guerra(nome):
+    try:
+        import sol_base
+        return sol_base._guerra()(nome) or nome
+    except Exception:  # noqa: BLE001 — sem a escala, fica o nome que veio
+        return nome
+
+
+def integrar(arq, d, novidade, push=True):
+    """Põe a correção aprovada no main. Devolve o hash do commit."""
+    quem = guerra(d["analista"])
+    git("fetch", "-q", "origin", "main")
+    pasta = tempfile.mkdtemp(prefix="sseg-integrar-")
+    shutil.rmtree(pasta)
+    git("worktree", "add", "-q", "--detach", pasta, "origin/main")
+    try:
+        with tempfile.NamedTemporaryFile("w", suffix=".patch", delete=False, encoding="utf-8", newline="\n") as fh:
+            fh.write(d["patch"])
+        r = git("apply", "--3way", "--whitespace=nowarn", fh.name, cwd=pasta, ok=(0, 1))
+        os.remove(fh.name)
+        if r.returncode:
+            raise RuntimeError("não encaixa no main de agora: " + (r.stderr or r.stdout).strip()[-300:])
+        app = any(f.startswith("sseg/app/") for f in d.get("arquivos") or [])
+        versao = ""
+        if app:
+            versao = proxima_versao(open(os.path.join(pasta, "sseg", "app", "VERSION"), encoding="utf-8").read().strip())
+            trocar_versao(pasta, versao)
+            arqn = os.path.join(pasta, "sseg", "app", "NOVIDADES.md")
+            s = open(arqn, encoding="utf-8").read()
+            i = s.index("\n## ") + 1
+            with open(arqn, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(s[:i] + "## %s\n\n- %s (%s do %s, conferida no servidor)\n\n" % (
+                    versao, novidade.strip(), "mudança" if d.get("tipo") == "mudanca" else "correção", quem) + s[i:])
+        t = subprocess.run([sys.executable, os.path.join(pasta, "sseg", "scripts", "testar.py")], cwd=pasta,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        placar = (t.stdout.strip().splitlines() or ["(sem saída)"])[-1]
+        if t.returncode:
+            raise RuntimeError("testes falharam: " + placar)
+        git("add", "-A", cwd=pasta)
+        sujo = [l[3:] for l in git("status", "--porcelain", cwd=pasta).stdout.splitlines()]
+        import correcao as cr
+        ruins = [f for f in sujo if cr.PROIBIDO.search(f) or cr.CODIGO.search(os.path.basename(f))]
+        if ruins:
+            raise RuntimeError("arquivo que não pode ir ao Git: " + ", ".join(ruins))
+        git("commit", "-q", "-m", "%s%s (%s do %s, conferida pela rotina do servidor)\n\n%s\n\nCorreção %s (correcao.py).\n\n"
+            "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" % (
+                "SSEG.exe %s: " % versao if versao else "", d["titulo"], "mudança" if d.get("tipo") == "mudanca" else "correção",
+                quem, d.get("porque", "")[:1500], d["id"]), cwd=pasta)
+        h = git("rev-parse", "--short", "HEAD", cwd=pasta).stdout.strip()
+        if push:
+            git("push", "-q", "origin", "HEAD:main", cwd=pasta)  # nunca --force: se o main andou, falha e tenta depois
+        return h, versao, placar
+    finally:
+        git("worktree", "remove", "--force", pasta, ok=(0, 1, 128))
+
+
 def cmd_ramo(raiz=RAIZ, push=True):
     for arq, d in todas(raiz):
         if d.get("estado") != "enviada" or d.get("build") or d.get("build_erro"):
@@ -166,24 +234,32 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("ramo")
-    sub.add_parser("fila")
+    f = sub.add_parser("fila")
+    f.add_argument("--json", action="store_true", help="com o patch, para a rotina de conferência")
     a = sub.add_parser("aplicar")
     a.add_argument("analista")
     a.add_argument("id")
     m = sub.add_parser("marcar")
     m.add_argument("analista")
     m.add_argument("id")
-    m.add_argument("estado", choices=["aceita", "recusada"])
+    m.add_argument("estado", choices=["aceita", "recusada", "espera"])
     m.add_argument("--nota", default="")
+    g = sub.add_parser("integrar")
+    g.add_argument("analista")
+    g.add_argument("id")
+    g.add_argument("--novidade", required=True, help="uma linha para o NOVIDADES.md, escrita para o analista")
     args = ap.parse_args(argv)
     if args.cmd == "ramo":
         cmd_ramo()
     elif args.cmd == "fila":
         pend = [d for _a, d in todas() if d.get("estado") == "enviada"]
+        if args.json:
+            print(json.dumps(pend, ensure_ascii=False, indent=1))
+            return
         for d in pend:
             b = d.get("build") or {}
             print("%s  %-14s %s\n    arquivos: %s\n    porquê: %s\n    build: %s" % (
-                d["id"], d["analista"], d["titulo"], ", ".join(d.get("arquivos") or []), d.get("porque", "")[:300],
+                d["id"], d["analista"], "[%s] %s" % (d.get("tipo") or "correcao", d["titulo"]), ", ".join(d.get("arquivos") or []), d.get("porque", "")[:300],
                 b.get("versao") or d.get("build_erro") or "só scripts (sem build)"))
         print("%d correção(ões) esperando conferência." % len(pend))
     elif args.cmd == "aplicar":
@@ -193,6 +269,18 @@ def main(argv=None):
         r = git("apply", "--3way", "--whitespace=nowarn", fh.name, ok=(0, 1))
         os.remove(fh.name)
         print(r.stdout + r.stderr or "✓ aplicada no clone do servidor, sem commit: conferir, testar e commitar.")
+    elif args.cmd == "integrar":
+        arq, d = achar(args.analista, args.id)
+        if d.get("estado") != "enviada":
+            raise SystemExit("correção %s está '%s', não 'enviada'" % (d["id"], d.get("estado")))
+        try:
+            h, versao, placar = integrar(arq, d, args.novidade)
+        except RuntimeError as e:
+            raise SystemExit("✗ não integrei: %s" % e)
+        d.update(estado="aceita", commit=h, versao_main=versao, nota="no main em %s%s" % (h, (", SSEG.exe " + versao) if versao else ""),
+                 conferida=datetime.datetime.now().isoformat(timespec="seconds"))
+        gravar(arq, d)
+        print("✓ %s %s no main: %s%s (%s)" % (d["analista"], d["id"], h, " · " + versao if versao else "", placar))
     else:
         arq, d = achar(args.analista, args.id)
         d.update(estado=args.estado, nota=args.nota, conferida=datetime.datetime.now().isoformat(timespec="seconds"))

@@ -338,6 +338,7 @@ class Porta:
         pasta = os.path.join(self.correcoes_raiz, norm(self.analista).replace(" ", "_"))
         os.makedirs(pasta, exist_ok=True)
         meta = {k: str(d.get(k) or "")[:2000] for k in ("id", "titulo", "porque", "testes", "base")}
+        meta["tipo"] = "mudanca" if d.get("tipo") == "mudanca" else "correcao"
         meta.update(analista=self.analista, arquivos=cr.arquivos_do_diff(patch), estado="enviada",
                     recebida=datetime.datetime.now().isoformat(timespec="seconds"), patch=patch)
         for n in os.listdir(pasta):  # a nova contém as anteriores ainda pendentes (diff contra o GitHub)

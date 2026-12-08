@@ -124,11 +124,17 @@ próprio clone e mandar a correção ao servidor, **sem commit nem push**:
    O script recusa pacote com `sseg/processos/`, código A000... no nome, PDF ou imagem.
 3. Correção em `sseg/scripts/` já vale na hora no PC. Em `sseg/app/`, sai em minutos um SSEG.exe só
    daquele analista (o programa oferece "Atualizar o programa").
-4. O servidor confere e, aceita, ela entra no main para todos. `correcao.py status` mostra o estado.
+4. Uma rotina do servidor (`conferir-correcoes`, de hora em hora, só quando há fila) revisa de fora e, aprovada,
+   põe no main com versão nova (`correcoes.py integrar`): vale para todos e não se perde ao atualizar.
+   `correcao.py status` mostra o estado (enviada, aceita, recusada com o que corrigir, ou espera).
    O `git pull` do hook e do SSEG.exe tira e repõe sozinho as correções ainda não conferidas.
 
-Mudança de regra, de doutrina ou de comportamento (não erro) não vai por aqui: pedir ao Átila.
-No servidor: `correcoes.py fila`, `aplicar <analista> <id>`, `marcar <analista> <id> aceita|recusada`.
+**Mudança de comportamento** (não erro) também pode ir, com `--tipo mudanca` e o porquê de ser melhor para todos:
+a rotina revisa e, se for boa para a seção, integra. Doutrina, Instruções, banco de notificações, `normas/`,
+`skills/`, `CLAUDE.md` e `.claude/` ficam em "espera" para o Átila.
+Desde 08/12/2026 (Átila em operação), o **Sd Patrick** cuida dos bugs do SSEG pelo Claude dele, por este caminho.
+No servidor: `correcoes.py fila [--json]`, `integrar <analista> <id> --novidade "..."`,
+`marcar <analista> <id> aceita|recusada|espera`; histórico em `~/rotinas/conferir-correcoes/historico.md`.
 
 ## Dados de processo nunca vão para o GitHub
 

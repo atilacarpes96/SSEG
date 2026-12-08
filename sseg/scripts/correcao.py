@@ -11,7 +11,9 @@ Caminho de uma correção:
      sseg/processos/.correcoes/ (fora do Git) e manda pela porta do servidor (ação `correcao`).
   3. No servidor, correção que mexe no programa (sseg/app/) ganha em minutos um SSEG.exe só deste analista
      (ramo analista/<nome>/<n> → release "app-v<versão>-<nome>.<n>"); o programa dele se atualiza para ele.
-  4. O servidor confere (testes + revisão) e, aceita, a correção entra no main: vale para todos.
+  4. A rotina do servidor (conferir-correcoes, de hora em hora) confere (testes + revisão) e, aceita, põe no main
+     com versão nova (correcoes.py integrar): vale para todos e não se perde na atualização. `--tipo mudanca` é
+     comportamento novo: entra se a revisão aprovar; doutrina, banco, normas e skills esperam o Átila.
   5. Antes de cada `git pull` (hook da sessão, SSEG.exe), `antes-do-pull` tira do clone as correções enviadas;
      `depois-do-pull` repõe só as que o servidor ainda não aceitou nem recusou. A versão do servidor sempre vale.
 
@@ -20,6 +22,7 @@ planilha. Dado de processo não sai do PC por aqui.
 
 USO
   python3 correcao.py enviar --titulo "Lançar no SOL sem id da análise" --porque "o que acontecia e por quê"
+  python3 correcao.py enviar --tipo mudanca --titulo "..." --porque "o que muda e por que é melhor"
   python3 correcao.py status
   python3 correcao.py antes-do-pull | depois-do-pull
 """
@@ -107,7 +110,7 @@ def gravar_local(meta, diff=None):
             fh.write(diff)
 
 
-def enviar(titulo, porque):
+def enviar(titulo, porque, tipo="correcao"):
     diff = montar_diff()  # inclui as correções enviadas antes e ainda pendentes: o servidor fica com a última
     motivos = conferir_pacote(diff)
     if motivos:
@@ -117,7 +120,7 @@ def enviar(titulo, porque):
         raise SystemExit("Os testes falharam (%s). Corrija até o testar.py passar e envie de novo." % placar)
     meta = {"id": datetime.datetime.now().strftime("%Y%m%d-%H%M%S"), "titulo": titulo.strip(), "porque": porque.strip(),
             "arquivos": arquivos_do_diff(diff), "testes": placar,
-            "base": git("rev-parse", "origin/main").stdout.decode().strip(), "estado": "enviada"}
+            "base": git("rev-parse", "origin/main").stdout.decode().strip(), "estado": "enviada", "tipo": tipo}
     import acesso
     r = acesso.chamar_json("correcao", entrada=json.dumps(dict(meta, patch=diff), ensure_ascii=False).encode("utf-8"),
                            timeout=120)
@@ -205,12 +208,14 @@ def main(argv=None):
     e = sub.add_parser("enviar")
     e.add_argument("--titulo", required=True)
     e.add_argument("--porque", required=True)
+    e.add_argument("--tipo", choices=["correcao", "mudanca"], default="correcao",
+                   help="correcao = erro do SSEG; mudanca = comportamento novo (revisado antes de entrar)")
     sub.add_parser("status")
     sub.add_parser("antes-do-pull")
     sub.add_parser("depois-do-pull")
     a = ap.parse_args(argv)
     if a.cmd == "enviar":
-        enviar(a.titulo, a.porque)
+        enviar(a.titulo, a.porque, a.tipo)
     elif a.cmd == "status":
         status()
     elif a.cmd == "antes-do-pull":
