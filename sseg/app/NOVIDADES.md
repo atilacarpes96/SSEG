@@ -4,6 +4,10 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.20.12
+
+- **Dispensa de anterior a 1997 como as notas**: no campo 4 do checklist, "⚑ dispensa? · não está no campo 4" fica sublinhado, e o texto da RT 05 Parte 07, item 5.4 "c" aparece ao deixar o mouse em cima, no mesmo balão das notas. A tabela não estica mais para o lado.
+
 ## 2.20.11
 
 - **Observação da dispensa (anterior a 1997) quebra a linha** no campo 4 do checklist, em vez de esticar a tabela para o lado.

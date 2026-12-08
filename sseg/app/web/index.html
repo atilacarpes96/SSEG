@@ -3621,7 +3621,7 @@ function dicasNotas(caixa, notas) {
     if (!_dicaNota) { _dicaNota = el("div", { class: "dica-nota", role: "tooltip" }); document.body.append(_dicaNota); }
     // 2.20.0: notas pode ser uma função do elemento (no quadro da definidora, cada hipótese tem as suas notas)
     const mapa = typeof notas === "function" ? notas(alvo) || {} : notas;
-    _dicaNota.replaceChildren(...alvo.dataset.nota.split(/,\s*/).map(k => el("div", {}, el("b", {}, "Nota " + k), mapa[k] || "(sem texto)")));
+    _dicaNota.replaceChildren(...alvo.dataset.nota.split(/,\s*/).map(k => el("div", {}, el("b", {}, k === "dispensa" ? "Dispensa? " : "Nota " + k), mapa[k] || "(sem texto)")));
     _dicaNota.hidden = false;
     const q = alvo.getBoundingClientRect(), w = Math.min(380, innerWidth - 24);
     _dicaNota.style.left = Math.max(12, Math.min(q.left, innerWidth - w - 12)) + "px";
@@ -3717,15 +3717,16 @@ function casoBloco() {
         el("tbody", {}, ...it.map(x => el("tr", { class: x.estado },
           el("td", {}, x.medida),
           el("td", x.notas.length ? { "data-nota": x.notas.join(", ") } : {}, x.celula),
-          el("td", { class: "est " + x.estado }, x.dispensa ? "⚑ dispensa? · não está no campo 4" : EST_C4[x.estado],
-            x.dispensa ? el("div", { class: "discreto", style: "font-size:11.5px;font-weight:400;white-space:normal;max-width:52ch;margin-top:3px" }, x.dispensa) : null),
+          el("td", { class: "est " + x.estado }, x.dispensa
+            ? el("span", { "data-nota": "dispensa", "data-dispensa": x.dispensa, style: "text-decoration:underline dotted;text-underline-offset:3px;cursor:help" }, "⚑ dispensa? · não está no campo 4")
+            : EST_C4[x.estado]),
           celNorma(x),
           el("td", {}, x.estado === "falta" || x.estado === "nota_falta" ? btNotificar(x)
             : x.norma && ["atencao", "erro"].includes(x.norma.estado) ? btNorma(x) : null))),
           ...(maisIt.length ? [el("tr", {}, el("td", { colspan: 5, class: "discreto", style: "padding-top:8px;font-weight:600" }, "A mais no campo 4 (a tabela não exige; não se notifica a falta)"))] : []),
           ...maisIt.map(x => el("tr", { class: "a-mais" }, el("td", {}, x.medida), el("td", { class: "discreto" }, "—"), el("td", { class: "est ver" }, "a mais"), celNorma(x),
             el("td", {}, x.norma && ["atencao", "erro"].includes(x.norma.estado) ? btNorma(x) : null)))));
-      dicasNotas(t, notasR);
+      dicasNotas(t, alvo => alvo.dataset.dispensa ? { dispensa: alvo.dataset.dispensa } : notasR);
       const nNorma = it.concat(maisIt).filter(x => x.norma && ["atencao", "erro"].includes(x.norma.estado)).length;
       partes.push(sec("Campo 4 × tabela", [el("span", { class: "est ok" }, n("ok") + " ok"), n("falta") ? el("span", { class: "est falta" }, n("falta") + " falta") : null,
         n("nota_tem") + n("nota_falta") ? el("span", { class: "est nota_tem" }, (n("nota_tem") + n("nota_falta")) + " com nota") : null,
