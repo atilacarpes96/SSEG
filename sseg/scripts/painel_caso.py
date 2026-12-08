@@ -168,7 +168,7 @@ def _definidora(p, area, altura):
     return out
 
 
-def _laudo(p, sol_laudo=""):
+def _laudo(p, sol_laudo="", pasta=None):
     marcadas = [{"medida": m.get("medida"), "tipo": m.get("inviabilidade")} for m in p.get("medidas") or []
                 if (m.get("inviabilidade") or "Nao") not in ("Nao", "NAO_POSSUI")]
     li = p.get("laudo_inviabilidade") or {}
@@ -179,7 +179,9 @@ def _laudo(p, sol_laudo=""):
         avisos.append("Medida marcada com inviabilidade e sem texto de laudo no SOL.")
     return {"presente": bool(li.get("presente") or sol_laudo), "marcadas": marcadas,
             "compensatorias": li.get("medidas_compensatorias") or [], "avisos": avisos,
-            "quadro": quadro_laudo(sol_laudo, marcadas)}
+            "quadro": quadro_laudo(sol_laudo, marcadas),
+            # 08/12/2026: laudo corrido → quadro montado sozinho no servidor (laudo_quadro.py, preparar_caixa)
+            "quadro_auto": (_ler(pasta, "laudo-quadro.json") or {}).get("linhas") or [] if pasta else []}
 
 
 # 2.20.0 (pedido do Átila): o laudo já deferido em quadro prático para quem analisa (medida · o que é inviável ·
@@ -276,7 +278,7 @@ def montar(pasta, area=None, altura=None, sol_laudo=""):
         "rota": rota,
         "campo4": _campo4(p, rota) if not rota.get("erro") else None,
         "definidora": _definidora(p, p.get("area_total_construida"), p.get("altura_descendente")),
-        "laudo": _laudo(p, sol_laudo),
+        "laudo": _laudo(p, sol_laudo, pasta),
         "linha": _linha_tempo(p, _ler(pasta, "marcos-resumo.json")),
     }
 

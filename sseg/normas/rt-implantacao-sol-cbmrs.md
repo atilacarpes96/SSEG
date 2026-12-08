@@ -66,7 +66,7 @@
 
 **4.1, alíneas "a" e "b"** — documentos que atestam propriedade ou delegação formal do proprietário, para comprovar responsabilidade pelo uso da edificação.
 
-**6.3.6.1.2.4** — medidas de segurança contra incêndio e suas distâncias máximas a percorrer devem ser representadas em camadas diferentes (habilitáveis/desabilitáveis); Nota 01 — representar distância máxima a percorrer até unidade extintora; Nota 02 — na camada de saída de emergência, cotar largura de acessos/escadas/rampas/descargas e informar ocupação, área e população de cada compartimento/área de risco.
+**6.3.6.1.2.4** — medidas de segurança contra incêndio e suas distâncias máximas a percorrer devem ser representadas em camadas diferentes (habilitáveis/desabilitáveis); Nota 01 (conferida no PDF em 08/12/2026) — "A distância máxima a percorrer deverá ser representada apenas para as medidas de segurança contra incêndio de extintores de incêndio, alarme de incêndio, hidrantes e mangotinhos e saída de emergência": DMP nas 4 medidas, e só nelas; Nota 02 — na camada de saída de emergência, cotar largura de acessos/escadas/rampas/descargas e informar ocupação, área e população de cada compartimento/área de risco.
 
 **6.3.6.1.3, alínea "a"** — upload da procuração deve incluir, no mesmo arquivo, cópia simples do documento de identidade oficial do proprietário e do procurador.
 

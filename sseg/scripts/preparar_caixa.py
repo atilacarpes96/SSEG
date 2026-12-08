@@ -11,8 +11,9 @@ Roda no fim do sol_caixa.py (8h, 12h e 16h), em segundo plano, nos processos da 
   3. a IA local do PC de casa classifica, monta os fatos e dá a cor (palpite_local.automatico). PC de casa fora:
      fica para a próxima rodada; o analista vê "só pré-análise" e o Claude do chat julga com `palpite veredito`;
   4. o resumo-ia.md (resumo_ia.py), que a 1ª mensagem do chat leva;
+  4b. laudo de inviabilidade em texto corrido: o quadro do checklist (laudo_quadro.py, Haiku, uma vez por laudo);
   5. numa 2ª volta, depois de todos: o 2º palpite da IA local em 4 passos (dossie_local.py), à parte da cor.
-1ª análise (sem CIA anterior, com pre-analise.txt): pranchas ativas, camadas.txt (camadas.py, sem IA) e o resumo-ia.md
+1ª análise (sem CIA anterior, com pre-analise.txt): pranchas ativas, camadas.txt (camadas.py, sem IA), o quadro do laudo e o resumo-ia.md
 com os pontos da pré-análise e as pendências abertas (primeira()).
 
 Endereço da IA local: variável SSEG_OLLAMA ou a 1ª linha de ~/sseg-acesso/ollama.txt (fora do Git).
@@ -68,6 +69,8 @@ def preparar(cod, sessao):
     if sit["estado"] != "palpites":
         n, motivo = pl.automatico(p, aviso=lambda t: None)
         feito.append(motivo or "%d palpite(s)" % n)
+    feito.append(laudo(p))
+    feito = [f for f in feito if f]
     try:
         import resumo_ia
         resumo_ia.gravar(p)
@@ -100,12 +103,25 @@ def primeira(cod, p, sessao):
             feito.append("camadas: %d achado(s)" % sum(not camadas.observacao(f) for f in r["fatos"]))
         except Exception as e:  # noqa: BLE001 — sem PyMuPDF ou PDF quebrado: o resumo diz "ainda não lidas"
             feito.append("camadas: %s" % str(e)[:80])
+    feito.append(laudo(p))
+    feito = [f for f in feito if f]
     try:
         import resumo_ia
         resumo_ia.gravar(p)
     except Exception as e:  # noqa: BLE001
         feito.append("resumo: %s" % str(e)[:80])
     return "%s: 1ª análise, %s" % (cod, ", ".join(feito) or "nada a baixar")
+
+
+def laudo(p):
+    """Laudo de inviabilidade em texto corrido: o quadro do checklist sai pronto (laudo_quadro.py, Haiku, uma vez por
+    texto de laudo)."""
+    try:
+        import laudo_quadro
+        r = laudo_quadro.gerar(p)
+        return "" if r in ("sem laudo", "já montado", "laudo rotulado: o script parte") else "laudo: " + r
+    except Exception as e:  # noqa: BLE001 — sem claude no PATH ou resposta quebrada: fica o botão do checklist
+        return "laudo: %s" % str(e)[:80]
 
 
 def da_caixa():

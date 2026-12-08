@@ -3798,11 +3798,14 @@ function casoBloco() {
     // laudo: o deferido em quadro prático (medida · o que é inviável · compensatória a conferir em planta e no campo 4).
     // Rotulado no SOL ("INVIABILIDADE 1 >>> / COMPENSATÓRIA 1 >>>"): o script parte. Texto corrido: o quadro vem do Claude
     // (bloco sseg-laudo) uma vez e fica gravado no registro (marcas.laudo_quadro); depois disso, nenhum token.
+    // 2.20.9: o servidor já monta o quadro sozinho (laudo-quadro.json, preparar_caixa); o botão fica para quando não houver.
     const la = d.laudo;
     if (la.presente || la.marcadas.length) {
       const txt = PR.dados.laudo || "", salvo = ((PR.reg && PR.reg.marcas) || {}).laudo_quadro;
       const q = (la.quadro && la.quadro.length) ? { linhas: la.quadro, origem: "partido pelo script nos rótulos do laudo" }
-        : salvo && salvo.linhas ? { linhas: salvo.linhas, origem: "montado pelo Claude a partir do laudo" } : null;
+        : salvo && salvo.linhas ? { linhas: salvo.linhas, origem: "montado pelo Claude a partir do laudo" }
+        : (la.quadro_auto && la.quadro_auto.length) ? { linhas: la.quadro_auto, origem: "montado sozinho no servidor a partir do laudo (trechos copiados do texto" +
+            (la.quadro_auto.some(l => l.literal === false) ? "; linha com ⚠ tem trecho que não achei igual no laudo" : ", conferidos palavra por palavra") + ")" } : null;
       partes.push(sec("Laudo de inviabilidade", la.marcadas.length + " medida(s) marcada(s)",
         el("div", {}, ...la.marcadas.map(m => el("span", { class: "ocp" }, el("b", {}, m.medida), (m.tipo || "").toLowerCase().replace("possui_", "")))),
         ...la.avisos.map(a => el("div", { class: "aviso-am" }, a)),
@@ -3829,7 +3832,7 @@ const COL_DE = { "Térrea": "Terrea", "H ≤ 6 m": "H<=6", "6 < H ≤ 12 m": "6<
 function quadroLaudo(linhas, origem) {
   return el("div", {}, el("div", { class: "tab-exig" }, el("table", { class: "c4" },
     el("thead", {}, el("tr", {}, el("th", {}, "Medida"), el("th", {}, "Inviável (alegado e deferido)"), el("th", {}, "Compensatória: conferir em planta e no campo 4"))),
-    el("tbody", {}, ...linhas.map(l => el("tr", {}, el("td", {}, el("b", {}, l.medida || "—")), el("td", {}, l.inviabilidade || "—"), el("td", {}, l.compensatoria || "—")))))),
+    el("tbody", {}, ...linhas.map(l => el("tr", {}, el("td", {}, el("b", {}, l.medida || "—"), l.literal === false ? el("span", { title: "Algum trecho desta linha não foi achado igual no texto do laudo: conferir no laudo" }, " ⚠") : null), el("td", {}, l.inviabilidade || "—"), el("td", {}, l.compensatoria || "—")))))),
     origem ? el("div", { class: "discreto" }, origem + "; na dúvida, vale o texto do laudo.") : null);
 }
 // sseg-laudo: {linhas: [{medida, inviabilidade, compensatoria}]} → o quadro; num processo, fica gravado para o checklist

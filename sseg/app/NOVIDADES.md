@@ -4,6 +4,10 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.20.9
+
+- **Quadro do laudo de inviabilidade já pronto no checklist.** Quando o laudo vem em texto corrido, o servidor monta o quadro (medida · o que é inviável · compensatória) sozinho na preparação da caixa, com trechos copiados do laudo e conferidos palavra por palavra no texto. Linha com ⚠ tem trecho que não bateu igual com o laudo: conferir no laudo. O botão "montar o quadro" continua para quando o quadro ainda não estiver pronto.
+
 ## 2.20.8
 
 - **Ajuste de cartão mais claro na conversa.** O pedido aparece numa linha ("✎ Ajuste no cartão: …"), sem a instrução inteira que vai ao Claude (abre se clicar). A resposta traz o botão "Ver o texto novo", que rola até o cartão e o destaca. Se o texto já estava na CIA, avisa que a coluna CIA só muda ao clicar "Salvar na CIA".

@@ -651,6 +651,15 @@ def main():
          "Saída de Emergência | Resolução Técnica nº 11/2016 | Sim, parcial | Não | Reprovado" in t and "Deverá corrigir a largura." in t
          and "Rampa com 10%\nCompensatória: fita" in t and "Substituídos" in t and "1.000,50 m²" in t
          and "[ ] Alturas descendente" in t and "[ ] Linha não conferida." in t and "C-2 | 4744-0/99" in t, t[:3000])
+    # 11b3a2. quadro do laudo montado no servidor (2.20.9): trecho conferido no texto, e o painel lê o laudo-quadro.json
+    import laudo_quadro as _lq, painel_caso as _pcq
+    _lau = "A escada possui degraus em leque, em desconformidade com a RT 11.\nCompensatória: fita fotoluminescente nos degraus."
+    _dq = tempfile.mkdtemp()
+    json.dump({"linhas": [{"medida": "Saída de Emergência", "inviabilidade": "degraus em leque", "compensatoria": "fita", "literal": True}]},
+              open(os.path.join(_dq, "laudo-quadro.json"), "w", encoding="utf-8"))
+    caso("laudo: trecho copiado (com … e sem acento) é literal, inventado não; painel traz o quadro do servidor",
+         _lq.literal("possui degraus em leque … fita FOTOLUMINESCENTE", _lau) and not _lq.literal("escada helicoidal", _lau)
+         and _pcq._laudo({}, _lau, _dq)["quadro_auto"][0]["compensatoria"] == "fita" and _pcq._laudo({}, _lau)["quadro_auto"] == [])
     import pre_analise as _pa
     cia_f = ("Elementos Gráficos\n\nPLANTA BAIXA\n\n           1. Outros\n              Corrigir a escada.\n"
              "CBMRS 25/08/2026 14:55:00            Pagina 2 de 3\nCORTE\n              Cotar o pé-direito.\n\nDemais inconformidades\n   x\n")

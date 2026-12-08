@@ -192,3 +192,10 @@ Resumo: certo 23, parcial 31, sem texto 69 — 3701 s no total.
 | 121 | **Cortar o que é de vistoria:** abertura pelo interior e alarme/comunicação interna (5.4) e extintores em bateria no acesso externo quando a temperatura esti… | **sem texto** | nada para comparar no texto local | norma citada sem texto local (outro estado, ABNT ou não reconhecida) |
 | 122 | **Não citar a IN 056 para PPCI protocolado a partir de 01/11/2025.** | **sem texto** | nada para comparar no texto local | norma citada sem texto local (outro estado, ABNT ou não reconhecida) |
 | 123 | De acordo com os arts. 4º, 5º e 6º da Instrução Normativa CBMRS nº 056/2024, a planta baixa do PPCI deve indicar a temperatura de operação das câmaras frigor… | **sem texto** | nada para comparar no texto local | não cita item numerado (tabela, anexo ou norma inteira) |
+
+## Ressalva de 08/12/2026 (Nota 01 do item 6.3.6.1.2.4 da RT de Implantação do SOL-CBMRS)
+
+Conferido no PDF oficial: a Nota 01 manda representar a distância máxima a percorrer para **extintores, alarme,
+hidrantes e mangotinhos e saída de emergência** (as 4 medidas). Nas linhas 103 e 104 acima o juiz resumiu a nota
+deixando medidas de fora. Na 103 o "parcial" foi engano: o modelo de camadas do banco está certo e não precisa da
+restrição. Na 104 o modelo é o da DMP do extintor; para as outras medidas, a mesma Nota 01 fundamenta.
