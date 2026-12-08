@@ -144,6 +144,9 @@ INSTALACAO = re.compile(
     r"(altura\s+(?:de|entre|m[ií]nima|m[aá]xima)[^.;\n]{0,30}?\d+(?:[,.]\d+)?\s*m\b)"
     r"|(\d+(?:[,.]\d+)?\s*m\b[^.;\n]{0,40}?(?:do piso|piso acabado|acima do piso))", re.I)
 DECRETO_ART = re.compile(r"\bart(?:igo)?s?\.?\s*\d+[ºo°-]*[A-Z]?\b[^.;\n]{0,60}?Decreto", re.I)
+# 08/12/2026 (Átila): lacuna esquecida e paragrafo com duas exigencias. Mesma regra do SSEG.exe (RX_LACUNA).
+LACUNA = re.compile(r"\[[^\]\n]{1,200}\]|_{3,}|\b(?:XX+|X,XX)(?=\s*(?:m²|m2|m\b|cm|%|pessoas))|\?{2,}")
+PARAGRAFO_LONGO = 600
 RT_CITADA = re.compile(r"\b(?:RT|RTCBMRS|Resolu[cç][aã]o T[eé]cnica)\b", re.I)
 
 
@@ -165,8 +168,17 @@ def confere_conteudo(caixas, s):
             s.atencao("%s — cita artigo do Decreto junto com item de RT: se dizem o mesmo, citar só o item "
                       "da RT (ppci-notificacao-cia)." % rot)
             achou = True
+        for m in LACUNA.finditer(t):
+            s.erro("%s — lacuna sem preencher: '%s'. Preencher (ou tirar o colchete) antes de lançar." % (rot, m.group(0)))
+            achou = True
+        for par in re.split(r"\n\s*\n", t):
+            p = par.strip()
+            if len(p) > PARAGRAFO_LONGO and len(re.findall(r"\bDever[aá]\b", p)) >= 2:
+                s.atencao("%s — paragrafo de %d caracteres com mais de um 'Deverá': se são duas exigencias "
+                          "independentes, separar em dois paragrafos (uma por paragrafo): '%s...'" % (rot, len(p), p[:60]))
+                achou = True
     if not achou:
-        s.ok("Abertura com hífen, sem requisito de instalação e sem Decreto redundante com RT.")
+        s.ok("Abertura com hífen, sem requisito de instalação e sem Decreto redundante com RT, sem lacuna.")
 
 
 def confere_citacoes(texto, protocolo, s):

@@ -4,6 +4,12 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.20.13
+
+- **Lacuna da notificação em vermelho até ser preenchida.** Trecho [entre colchetes] (ex.: "[confirmar a ocupação da lavanderia: D-1]"), "____", "XX m²" ou "???" no texto fica destacado em vermelho no cartão do chat e na coluna CIA, com o aviso "Falta preencher". Copiar o item, copiar a medida, copiar a CIA e Lançar no SOL ficam travados até preencher. A linha fechada da coluna CIA mostra "✎ preencher".
+- **Fala do chat no texto em laranja.** Menção ao analista ou ao Claude, pergunta ("80 cm?") ou "(conferir …)" dentro do texto da notificação ganha aviso para conferir se deve ir ao RT (não trava).
+- **Uma exigência por parágrafo.** O Claude passa a separar em dois itens o texto que pede duas coisas independentes, e a revisão final aponta parágrafo longo com mais de um "Deverá" e lacuna esquecida.
+
 ## 2.20.12
 
 - **Dispensa de anterior a 1997 como as notas**: no campo 4 do checklist, "⚑ dispensa? · não está no campo 4" fica sublinhado, e o texto da RT 05 Parte 07, item 5.4 "c" aparece ao deixar o mouse em cima, no mesmo balão das notas. A tabela não estica mais para o lado.

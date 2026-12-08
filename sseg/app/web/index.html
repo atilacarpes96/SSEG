@@ -523,6 +523,11 @@ ol.tempo li { position: relative; padding: 0 0 10px 10px; font-size: 12.5px; }
 ol.tempo li::before { content: ""; position: absolute; left: -20px; top: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--ponto); }
 ol.tempo li.bombeiros::before { background: var(--verm); }
 ol.tempo .quando { color: var(--suave); font-size: 11.5px; }
+mark.lacuna { background: var(--verm); color: #fff; font-weight: 700; padding: 0 3px; border-radius: 3px; outline: 2px solid color-mix(in srgb, var(--verm) 45%, transparent); }
+mark.fala { background: color-mix(in srgb, var(--laranja) 40%, transparent); color: inherit; text-decoration: underline wavy var(--laranja); }
+.aviso-lacuna { margin-top: 6px; padding: 6px 9px; border-radius: 6px; font-size: 12.5px; font-weight: 600; background: var(--verm); color: #fff; }
+.aviso-fala { margin-top: 6px; padding: 5px 9px; border-radius: 6px; font-size: 12.5px; border: 1px solid var(--laranja); background: color-mix(in srgb, var(--laranja) 14%, transparent); }
+.exig textarea.com-lacuna { border: 2px solid var(--verm); background: color-mix(in srgb, var(--verm) 9%, var(--campo, transparent)); }
 mark { background: color-mix(in srgb, var(--amarelo, #FCD733) 55%, transparent); color: inherit; border-radius: 2px; }
 /* Processos > Notificações (2.18.0): o que o setor mais notifica */
 :root { --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #8a8984; }
@@ -3353,10 +3358,47 @@ function linkNormas(t, estado) {
   return out + t.slice(pos);
 }
 // 2.8.1: o texto dos blocos (revisão final, exigência, fundamento) ganha o mesmo link de item do texto corrido
+// 2.20.13 (Átila, 08/12/2026: "quase que uma lacuna pra botar a área acabou passando vazia"): lacuna = dado que falta
+// no texto da notificação: qualquer trecho [entre colchetes] (ex.: "[confirmar a ocupação da lavanderia: D-1]"; nas 11 mil
+// CIAs do SOL só 38 têm colchete), ____, XX m², ???. Fica em vermelho no cartão e na CIA e trava copiar e
+// lançar no SOL. Fala do chat que escapou para o texto (menção ao analista/Claude, pergunta, "(conferir …)") fica em
+// laranja com aviso, sem travar: "Verificar…" e "Sugiro…" aparecem em CIA de verdade, por isso não entram.
+const RX_LACUNA = /\[[^\]\n]{1,200}\]|_{3,}|\b(?:XX+|xx+|X,XX|x,xx)(?=\s*(?:m²|m2|m\b|cm|mm|%|pessoas|kg|MJ|L\b|litros|un))|\?{2,}|<\s*(?:preencher|inserir|informar|área|valor)[^>\n]{0,60}>/g;
+const RX_FALA = /\b(?:analista|Claude|você|vc)\b|\((?:conferir|verificar|confirmar|checar|ver)\b[^)\n]{0,80}\)|\b(?:conferir na planta|confirmar com o|se for o caso|caso se aplique|ajustar conforme|não localizei)\b|[^.!?\n]{3,160}\?(?=\s|$)/gi;
+function pendencias(texto) {
+  const t = String(texto || "");
+  return { lacunas: [...new Set(t.match(RX_LACUNA) || [])], falas: [...new Set(t.match(RX_FALA) || [])] };
+}
+function marcarPendencias(n) {
+  const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), nos = [];
+  while (w.nextNode()) nos.push(w.currentNode);
+  for (const no of nos) {
+    const t = no.nodeValue, achados = [];
+    for (const [rx, cls] of [[RX_LACUNA, "lacuna"], [RX_FALA, "fala"]]) { rx.lastIndex = 0; let m; while ((m = rx.exec(t))) { if (!m[0]) { rx.lastIndex++; continue; } achados.push([m.index, m.index + m[0].length, cls]); } }
+    if (!achados.length) continue;
+    achados.sort((a, b) => a[0] - b[0] || (a[2] === "lacuna" ? -1 : 1));
+    const fr = document.createDocumentFragment(); let p = 0;
+    for (const [i, j, cls] of achados) { if (i < p) continue; fr.append(t.slice(p, i), el("mark", { class: cls, title: cls === "lacuna" ? "Dado a preencher antes de lançar" : "Parece fala do chat: confira se deve ir ao RT" }, t.slice(i, j))); p = j; }
+    fr.append(t.slice(p)); no.replaceWith(fr);
+  }
+  return n;
+}
+function avisoPendencias(texto) {
+  const p = pendencias(texto);
+  return [p.lacunas.length ? el("div", { class: "aviso-lacuna" }, "✎ Falta preencher: " + p.lacunas.join(" · ") + " — copiar e lançar ficam travados até preencher.") : null,
+    p.falas.length ? el("div", { class: "aviso-fala" }, "⚠ Parece fala do chat no texto (" + p.falas.join(" · ") + "): confira se isso deve ir ao RT.") : null].filter(Boolean);
+}
+// travar copiar/lançar: devolve true (e avisa) quando há lacuna
+function travaLacuna(textos, onde) {
+  const l = textos.flatMap(t => pendencias(t).lacunas);
+  if (!l.length) return false;
+  avisar("✎ " + onde + ": falta preencher " + [...new Set(l)].join(" · ") + ". Preencha e salve antes.", true);
+  return true;
+}
 function comNormas(tag, attrs, texto, estado = {}) {
   const n = el(tag, attrs);
   n.innerHTML = linkNormas(String(texto || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"), estado);
-  return n;
+  return marcarPendencias(n);
 }
 // Coluna CIA (2.8.1): o texto fica numa caixa editável, onde link não cabe; embaixo dela vai a linha
 // "itens citados" com um link por item (texto da caixa + fundamento), refeita enquanto se digita.
@@ -3532,9 +3574,10 @@ function exigenciaBloco(d, ctx) {
     caixa.replaceChildren(...[
       el("div", { class: "discreto" }, [cur.medida, cur.fundamento].filter(Boolean).join(" · "), rotulo),
       comNormas("div", { class: "txt" }, cur.texto),
+      ...avisoPendencias(cur.texto),
       el("div", { class: "rod", style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, marca,
         el("button", { class: "bt", title: "Corrigir medida, fundamento ou texto aqui mesmo", on: { click: editar } }, "Editar"),
-        el("button", { class: "bt", on: { click: () => copiar(cur.texto) } }, "Copiar"),
+        el("button", { class: "bt", on: { click: () => { if (!travaLacuna([cur.texto], "Copiar")) copiar(cur.texto); } } }, "Copiar"),
         esperando ? el("span", { class: "discreto" }, "aguardando o Claude…") : null, conta(cur.texto)),
       pedidoClaude(() => cur)].filter(Boolean));
     avisarMudou();
@@ -5014,7 +5057,9 @@ function pintarCIA() {
       el("summary", {}, "⚠ o texto mudou depois que você começou a editar — sua edição não salva ficou aqui"), el("div", { class: "rasc" }, PR.edicaoAntiga[kS]),
       el("button", { class: "bt link", on: { click: () => { const t = PR.edicaoAntiga[kS]; delete PR.edicaoAntiga[kS]; ta.value = t; ta.dispatchEvent(new Event("input")); ta.focus(); antiga.remove(); } } }, "voltar a minha edição"),
       el("button", { class: "bt link", on: { click: () => { delete PR.edicaoAntiga[kS]; antiga.remove(); } } }, "descartar")) : null;
-    const contar = () => { const n = ta.value.length; conta.textContent = n + " / 2000"; conta.classList.toggle("alto", n > 1950); };
+    const pend = el("div");
+    const contar = () => { const n = ta.value.length; conta.textContent = n + " / 2000"; conta.classList.toggle("alto", n > 1950);
+      pend.replaceChildren(...avisoPendencias(ta.value)); ta.classList.toggle("com-lacuna", pendencias(ta.value).lacunas.length > 0); };
     if (CIA_ALTURA.get(e.id)) ta.dataset.manual = CIA_ALTURA.get(e.id);
     ta.addEventListener("input", () => { if (PR.sujos[kS] == null) PR.sujosBase[kS] = doSrv; PR.sujos[kS] = ta.value; st.textContent = "não salvo"; st.className = ""; contar(); autoAltura(ta); });
     contar();
@@ -5031,6 +5076,7 @@ function pintarCIA() {
     // Copiar este item para a caixa do SOL: o texto que está na caixa (salvo ou não).
     const copiarItem = async () => {
       if (!ta.value.trim()) return SSEG.log(["✗ Item " + (i + 1) + " vazio."]);
+      if (travaLacuna([ta.value], "Item " + (i + 1))) return;
       await copiar(textoSOL([ta.value]));
       SSEG.log(["Item " + (i + 1) + " copiado" + (PR.sujos[kS] != null ? " (com alteração NÃO salva)" : temFinal ? "" : " (ainda não salvo como texto final)") + "."]);
     };
@@ -5041,6 +5087,7 @@ function pintarCIA() {
         on: { click: () => { CIA_ABERTOS.add(e.id); pintarCIA(); }, keydown: ev => { if (ev.key === "Enter") ev.currentTarget.click(); } } },
         el("b", {}, (i + 1) + "."), CIA_VISTA.agrupar ? null : el("span", { class: "cx-med" }, e.medida || "— medida —"),
         el("span", { class: "cx-res" }, resumo || "(vazia)"),
+        pendencias(ta.value).lacunas.length ? el("span", { class: "aviso-lacuna", style: "margin:0;padding:0 6px;font-size:11px" }, "✎ preencher") : null,
         e.pedido ? el("span", { class: "marca-tag" }, "redigindo…") : temFinal ? el("span", { class: "ok-tag" }, "✓") : deRascunho ? el("span", { class: "marca-tag" }, "rascunho") : null));
       return;
     }
@@ -5051,7 +5098,7 @@ function pintarCIA() {
         temFinal && !e.lancado ? el("span", { class: "salvo", title: "Texto final salvo" }, "✓ salvo") : null, conta),
       rascDiferente ? el("details", { class: "discreto" }, el("summary", {}, "rascunho do Claude (diferente do salvo)"), el("div", { class: "rasc" }, e.rascunho),
         el("button", { class: "bt link", on: { click: () => { ta.value = e.rascunho; ta.dispatchEvent(new Event("input")); ta.focus(); } } }, "pôr o rascunho na caixa")) : null,
-      pranchas, antiga, ta, el("div", { class: "linha-fund" }, fund, cit),
+      pranchas, antiga, ta, pend, el("div", { class: "linha-fund" }, fund, cit),
       el("div", { class: "rod" },
         el("button", { class: "bt p", on: { click: salvar } }, "Salvar"),
         el("button", { class: "bt", title: "Manda o texto da caixa ao chat como achado; o rascunho volta para este item", on: { click: pedir } }, selo("claude"), "Pedir ao Claude"),
@@ -5076,6 +5123,7 @@ function pintarCIA() {
       const tam = salvas ? textoSOL(fin.map(e => e.final)).length : 0;
       const copiarMedida = async () => {
         if (!salvas) return SSEG.log(["✗ Nenhuma exigência salva em \"" + (m || "sem medida") + "\"."]);
+        if (travaLacuna(fin.map(e => e.final), "\"" + (m || "sem medida") + "\"")) return;
         await copiar(textoSOL(fin.map(e => e.final)));
         SSEG.log(["\"" + (m || "sem medida") + "\" copiada: " + salvas + " exigência(s), " + tam + " caracteres" + (salvas < l.length ? " — " + (l.length - salvas) + " sem texto salvo ficou(aram) de fora" : "") + (tam > 2000 ? ". ⚠ Passa de 2.000: dividir antes de lançar" : "") + "."]);
       };
@@ -5144,6 +5192,7 @@ async function aprovarTudo(b) {
     }, true], ["Cancelar", fechar]]);
 }
 $("#pr-lancar").onclick = async ev => {
+  if (travaLacuna(PR.reg.exigencias.filter(e => (e.final || "").trim()).map(e => e.final), "Lançar no SOL")) return;
   const medidas = (PR.dados && PR.dados.medidas || []).map(m => m.nome);
   const grupos = new Map();
   for (const e of PR.reg.exigencias.filter(e => (e.final || "").trim())) {
@@ -5233,6 +5282,7 @@ $("#pr-lancar").onclick = async ev => {
 };
 $("#pr-copiar-cia").onclick = async () => {
   const fin = PR.reg.exigencias.filter(e => (e.final || "").trim());
+  if (travaLacuna(fin.map(e => e.final), "CIA")) return;
   await copiar(fin.map(e => e.final.replace(ANEXO_RE, "").trim()).join("\n\n"));
   SSEG.log(["CIA copiada: " + fin.length + " exigência(s), só o texto salvo."]);
 };

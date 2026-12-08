@@ -12,6 +12,17 @@ próprio Claude, dentro do projeto SSEG (Cowork ou Claude Code), e o Claude faz 
 Formato, que o `scripts/painel.py` lê: título `## DD/MM/AAAA — assunto`, o texto do que mudou
 e o subtítulo `### Prompt para atualizar` seguido de um bloco de código com o prompt.
 
+## 08/12/2026 — Lacuna entre colchetes e uma exigência por parágrafo
+
+- **O que mudou:** na notificação, dado a completar vai sempre [entre colchetes] dizendo o que falta, e colchete não serve para mais nada no texto. O SSEG.exe 2.20.13 pinta a lacuna de vermelho no cartão e na coluna CIA e trava copiar e lançar até preencher; fala do chat no texto (analista, Claude, pergunta, "(conferir…)") fica em laranja. Texto que pede duas coisas independentes vira dois itens (uma exigência por parágrafo). A revisão final (`revisar-cia`) acusa lacuna e parágrafo longo com mais de um "Deverá".
+- **Onde:** skill `ppci-notificacao-cia`, `app/chat.py`, `app/web/index.html`, `scripts/revisar_cia.py`.
+
+### Prompt para atualizar
+
+```text
+Atualize o meu lado do SSEG para a versão de 08/12/2026 (lacuna entre colchetes, uma exigência por parágrafo). No Claude Code, rode git pull e abra uma sessão nova (a skill ppci-notificacao-cia vem sozinha). No claude.ai/Cowork, reinstale a skill ppci-notificacao-cia pelo zip. Atualize o SSEG.exe para a 2.20.13. Me diga em uma linha se ficou em dia.
+```
+
 ## 08/12/2026 — Correções e mudanças dos analistas entram sozinhas no main
 
 - **O que mudou:** a correção que o Claude de um analista manda (`correcao.py enviar`) não fica mais parada esperando o Átila. Uma rotina do servidor, de hora em hora, revisa de fora e, aprovada, põe no main com versão nova do SSEG.exe: vale para todos e não se perde ao atualizar. Recusada, volta com o que corrigir (`correcao.py status`). O mais simples: `correcao.py pedir` — o Claude do analista só descreve o erro ou a mudança, e o Claude do servidor implementa, testa e integra. Também: `--tipo mudanca` para mandar pronto um comportamento novo, que entra se a revisão achar bom para a seção. Doutrina, Instruções, banco, `normas/`, skills e `CLAUDE.md` esperam o Átila. Com o Átila em operação, o Sd Patrick cuida dos bugs do SSEG por esse caminho.

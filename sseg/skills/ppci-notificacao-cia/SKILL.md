@@ -104,6 +104,17 @@ o campo "Especificar" precisa corrigir isso, sob pena de o RT contestar com raz�
   cada item em **uma linha contínua**, e linha em branco **apenas entre um parágrafo e
   outro**. Quebra interna desformata na colagem. Vale para a saída entregue ao usuário, não
   para este arquivo.
+- **Uma exigência por parágrafo** (Átila, 08/12/2026: texto longo faz o RT se perder). Quando o texto
+  pede duas coisas independentes — ex.: "linha de chamada na implantação" e "grau de risco ao lado de
+  cada parede de isolamento" —, são duas exigências: dois blocos (dois itens da CIA, mesma medida),
+  cada um com o que está errado, o que fazer e o seu item. Parágrafo passando de ~600 caracteres:
+  conferir se não são duas. Contexto comum às duas fica só na primeira.
+- **Lacuna entre colchetes, e só lacuna.** Dado que o analista tem de completar ou confirmar vai
+  **[entre colchetes]**, dizendo o que falta (ex.: "[área somada dos depósitos] m²", "[confirmar a
+  ocupação da lavanderia: D-1]"); nunca "____", "XX m²" ou frase solta de conversa ("verificar a
+  metragem…", "confirmar com o analista") no texto. Pergunta ao analista vai fora do bloco. O SSEG.exe
+  pinta o colchete de vermelho e trava copiar e lançar até ele sair; por isso colchete não se usa
+  para mais nada no texto ("[vide planta]" → "(vide planta)").
 - **Linguagem direta.** Ordem direta, primeiro o que fazer e depois o porquê; evitar
   "tendo em vista que", "decorre de", "ressalvadas as hipóteses ali previstas". Texto
   rebuscado faz o RT não entender a exigência. ⚠️ Exceção: **parágrafo de fundamento vindo
@@ -155,6 +166,8 @@ Nunca só "melhorar o português". Conferir, nesta ordem:
 - [ ] Está no escopo da **fase de análise** — sem transcrever requisito de instalação que só
       se verifica em vistoria?
 - [ ] Cortou parágrafo explicativo que não é fundamento da própria exigência?
+- [ ] Cada parágrafo pede uma coisa só? Duas exigências independentes viraram dois blocos?
+- [ ] Todo dado a completar está [entre colchetes], sem fala do chat no texto?
 - [ ] A versão da norma corresponde à **data de protocolo** do PPCI?
 - [ ] REITERO só foi usado para exigência anterior não atendida?
 - [ ] Exigência nova na reanálise (nenhuma CIA anterior apontou) fecha com a observação do Art. 2º, § 2º, da Portaria 010/2018?

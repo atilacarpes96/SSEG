@@ -805,6 +805,17 @@ def main():
         saida = _rc.revisar(_ap.Namespace(cia=None, pasta=d, textos=None, json=None, anterior=None, normas=None)).texto()
     caso("revisar-cia --pasta: lê as exigências salvas da coluna CIA (uma caixa por medida) e acusa REITERO em 1ª análise",
          "coluna CIA do SSEG.exe" in saida and "REITERO numa 1ª análise" in saida and "Sem --textos" not in saida, saida[:800])
+    # 11b3d2. lacuna e parágrafo com duas exigências (08/12/2026)
+    with tempfile.TemporaryDirectory() as d:
+        longo = "\n- " + "O isolamento foi declarado sem a linha de chamada. Deverá o RT indicar a linha de chamada. " * 6 + \
+                "Deverá também ser informado o grau de risco ao lado de cada parede. " * 3
+        json.dump({"versao": 1, "exigencias": [{"id": "e1", "medida": "Saída de Emergência", "final": "\n- Deverá informar a ocupação da lavanderia [confirmar: D-1] e a área de ______ m²."},
+                                                {"id": "e2", "medida": "Isolamento de Risco", "final": longo}]},
+                  open(os.path.join(d, "analise.json"), "w", encoding="utf-8"))
+        json.dump({"analise": 1, "data_protocolo": "2026-09-01", "medidas": []}, open(os.path.join(d, "pre-analise.json"), "w"))
+        saida = _rc.revisar(_ap.Namespace(cia=None, pasta=d, textos=None, json=None, anterior=None, normas=None)).texto()
+    caso("revisar-cia: lacuna [entre colchetes] e ____ são erro; parágrafo longo com dois 'Deverá' pede para separar",
+         "lacuna sem preencher: '[confirmar: D-1]'" in saida and "'______'" in saida and "separar em dois paragrafos" in saida, saida[:1500])
     # 11b3e. revisão final: Aplicar troca o texto final e guarda o anterior; Ignorar só registra (2.6.7)
     import api as _api2, sseg_app as _base2
     with tempfile.TemporaryDirectory() as d:
