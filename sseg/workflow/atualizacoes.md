@@ -12,6 +12,20 @@ próprio Claude, dentro do projeto SSEG (Cowork ou Claude Code), e o Claude faz 
 Formato, que o `scripts/painel.py` lê: título `## DD/MM/AAAA — assunto`, o texto do que mudou
 e o subtítulo `### Prompt para atualizar` seguido de um bloco de código com o prompt.
 
+## 09/12/2026 — Qual cópia da skill vale para você
+
+- **O que mudou:** nada no SSEG. Esta entrada explica, de uma vez, quem precisa instalar skill quando uma skill muda. Depende de onde você conversa com o Claude:
+  - **Chat do SSEG.exe:** vale a skill do GitHub. O programa faz o `git pull` e o chat lê `sseg/skills/` do clone. Não instale nada.
+  - **Claude Code dentro do clone do SSEG:** vale a skill do GitHub. Ao abrir a sessão, o hook faz o pull e refaz as skills. Não instale nada; só abra uma sessão nova.
+  - **claude.ai ou Cowork:** vale a cópia instalada na **sua conta**, e o pull não mexe nela. A cada skill que mudar, troque em claude.ai > Configurações > Capacidades > Skills > Substituir, com o zip `<nome>.zip` contendo `<nome>/SKILL.md`. Sem isso, o Claude segue a versão antiga.
+- **Pedido de correção:** o Claude de qualquer analista cadastrado no SSEG.exe pode mandar erro ou proposta ao servidor com `python3 sseg/scripts/correcao.py pedir`, como o Sd Patrick. Não precisa de acesso novo: usa a chave do SSEG.exe do PC.
+
+### Prompt para atualizar
+
+```text
+Leia a entrada de 09/12/2026 "Qual cópia da skill vale para você" em sseg/workflow/atualizacoes.md e me diga em uma linha onde eu uso o Claude (chat do SSEG.exe, Claude Code no clone ou claude.ai/Cowork). Se for claude.ai/Cowork, compare as skills ppci-* da minha conta com sseg/skills/ e me diga quais estão atrasadas, com o zip de cada uma pronto para eu substituir.
+```
+
 ## 09/12/2026 — Orientação de ART (CBMRS/CREA-RS) na base
 
 - **O que mudou:** entrou na base a "Orientação para preenchimento e conferência de ART relativas aos PPCI", de 09/11/2026 (`normas/orientacao-art-cbmrs-crea-2026.md`, PDF `ORIENTART.pdf`). Na análise, a ART deve ter **A.1** (todos os projetos) ou **A.4** (coordenação) no Resumo do Contrato; na vistoria, V.1 ou V.4; na renovação, R.1 ou R.3. O CBMRS confere só endereço, profissional, serviço, contratante, data e quitação. A orientação é interpretativa: o fundamento da CIA continua sendo a RT de Implantação, 6.3.6.1.1 "b" e 6.3.6.1.1.1. A skill `ppci-analise-processo` ganhou a checagem "ART: há A.1 ou A.4?" nas checagens de praxe.
@@ -20,7 +34,7 @@ e o subtítulo `### Prompt para atualizar` seguido de um bloco de código com o 
 ### Prompt para atualizar
 
 ```text
-Atualize o meu lado do SSEG para a versão de 09/12/2026 (Orientação de ART CBMRS/CREA-RS). No Claude Code, rode git pull e abra uma sessão nova: a skill ppci-analise-processo vem sozinha. No claude.ai/Cowork, troque a skill ppci-analise-processo da conta pela de sseg/skills/ppci-analise-processo/SKILL.md (zip com <nome>/SKILL.md) e salve o cartão. Se você tem a pasta Carpes\Normas no PC, copie sseg/normas/pdf/ORIENTART.pdf para lá.
+Atualize o meu lado do SSEG para a versão de 09/12/2026 (Orientação de ART CBMRS/CREA-RS). No chat do SSEG.exe não há nada a fazer: o programa puxa sozinho. No Claude Code, rode git pull e abra uma sessão nova: a skill ppci-analise-processo vem sozinha. No claude.ai/Cowork, troque a skill ppci-analise-processo da conta pela de sseg/skills/ppci-analise-processo/SKILL.md (zip com <nome>/SKILL.md) e salve o cartão. Se você tem a pasta Carpes\Normas no PC, copie sseg/normas/pdf/ORIENTART.pdf para lá.
 ```
 
 ## 08/12/2026 — Lacuna entre colchetes e uma exigência por parágrafo

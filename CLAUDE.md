@@ -177,6 +177,9 @@ No servidor: `correcoes.py fila [--json]`, `integrar <analista> <id> --novidade 
   instalada na conta de cada analista é cópia.
 - No Claude Code, usar a skill do projeto (`ppci-...`, sem prefixo): o hook de início a refaz de `sseg/skills/` a
   cada sessão. A da conta (`anthropic-skills:ppci-...`) só vale para o claude.ai e o Cowork, e pode estar atrasada.
+- Quem precisa instalar skill: só quem usa o Claude no **claude.ai ou no Cowork**. O chat do SSEG.exe e o Claude Code
+  no clone leem `sseg/skills/` do GitHub e não precisam de nada. Ao avisar de skill nova, dizer isso nesses termos
+  (entrada "Qual cópia da skill vale para você" de 09/12/2026 em `sseg/workflow/atualizacoes.md`).
 - Ao mudar uma skill: gravar o `SKILL.md` completo em `sseg/skills/<nome>/` **no mesmo passo**
   (fim de linha LF) e lembrar o usuário de dar commit e push. Mudou na conta e não no repo =
   o outro analista não recebe.
