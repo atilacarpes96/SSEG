@@ -18,7 +18,7 @@ e o subtítulo `### Prompt para atualizar` seguido de um bloco de código com o 
   - **Chat do SSEG.exe:** vale a skill do GitHub. O programa faz o `git pull` e o chat lê `sseg/skills/` do clone. Não instale nada.
   - **Claude Code dentro do clone do SSEG:** vale a skill do GitHub. Ao abrir a sessão, o hook faz o pull e refaz as skills. Não instale nada; só abra uma sessão nova.
   - **claude.ai ou Cowork:** vale a cópia instalada na **sua conta**, e o pull não mexe nela. A cada skill que mudar, troque em claude.ai > Configurações > Capacidades > Skills > Substituir, com o zip `<nome>.zip` contendo `<nome>/SKILL.md`. Sem isso, o Claude segue a versão antiga.
-- **Pedido de correção:** o Claude de qualquer analista cadastrado no SSEG.exe pode mandar erro ou proposta ao servidor com `python3 sseg/scripts/correcao.py pedir`, como o Sd Patrick. Não precisa de acesso novo: usa a chave do SSEG.exe do PC.
+- **Pedido de correção:** `python3 sseg/scripts/correcao.py pedir` manda erro ou proposta ao servidor, como faz o Sd Patrick. Precisa de um Claude que rode comandos **no PC**: Claude Code (no terminal ou na aba Code do app Claude) aberto no clone do SSEG, com a chave do servidor daquele PC (`~/.ssh/sseg_servidor`, a que o SSEG.exe criou no cadastro). O chat do claude.ai e o Cowork não alcançam o servidor: aí, mande o pedido ao Átila por e-mail.
 
 ### Prompt para atualizar
 
