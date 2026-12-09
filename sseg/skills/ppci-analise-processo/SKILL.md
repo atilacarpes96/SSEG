@@ -380,6 +380,13 @@ de 300 até 1.200, J-4 acima de 1.200 MJ/m². Já houve RT que calculou 1.000,89
 "J-4" (A00049887AA001) — a divisão decide definidora e reserva técnica de hidrantes. Levar a
 divergência ao usuário antes de notificar com base na divisão rotulada.
 
+⭐ **ART: há A.1 ou A.4?** Desde 09/11/2026 vale a Orientação CBMRS/CREA-RS de ART dos PPCI. Na
+análise, o "Resumo do Contrato" de alguma ART deve trazer **A.1** (todos os projetos) ou **A.4**
+(coordenação). ART só de medida isolada (A.2.x) ou só de laudo (A.3.x) não basta. Fundamento:
+RT de Implantação do SOL, 6.3.6.1.1 "b" e 6.3.6.1.1.1, com o modelo do banco. ART sem código, mas
+com "projeto de PPCI" por extenso, cumpre a RT; RRT (CAU) fica fora da orientação. Detalhe em
+`normas/orientacao-art-cbmrs-crea-2026.md`.
+
 ### 4. Ocupação definidora
 
 No print, a coluna **"Medidas de segurança contra incêndio?"** marca **"Sim"** na ocupação que

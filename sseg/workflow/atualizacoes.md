@@ -12,6 +12,17 @@ próprio Claude, dentro do projeto SSEG (Cowork ou Claude Code), e o Claude faz 
 Formato, que o `scripts/painel.py` lê: título `## DD/MM/AAAA — assunto`, o texto do que mudou
 e o subtítulo `### Prompt para atualizar` seguido de um bloco de código com o prompt.
 
+## 09/12/2026 — Orientação de ART (CBMRS/CREA-RS) na base
+
+- **O que mudou:** entrou na base a "Orientação para preenchimento e conferência de ART relativas aos PPCI", de 09/11/2026 (`normas/orientacao-art-cbmrs-crea-2026.md`, PDF `ORIENTART.pdf`). Na análise, a ART deve ter **A.1** (todos os projetos) ou **A.4** (coordenação) no Resumo do Contrato; na vistoria, V.1 ou V.4; na renovação, R.1 ou R.3. O CBMRS confere só endereço, profissional, serviço, contratante, data e quitação. A orientação é interpretativa: o fundamento da CIA continua sendo a RT de Implantação, 6.3.6.1.1 "b" e 6.3.6.1.1.1. A skill `ppci-analise-processo` ganhou a checagem "ART: há A.1 ou A.4?" nas checagens de praxe.
+- **Onde:** `normas/` (transcrição, índice, remissão na RT de Implantação), `scripts/dados/indice_normas.json`, skill `ppci-analise-processo`.
+
+### Prompt para atualizar
+
+```text
+Atualize o meu lado do SSEG para a versão de 09/12/2026 (Orientação de ART CBMRS/CREA-RS). No Claude Code, rode git pull e abra uma sessão nova: a skill ppci-analise-processo vem sozinha. No claude.ai/Cowork, troque a skill ppci-analise-processo da conta pela de sseg/skills/ppci-analise-processo/SKILL.md (zip com <nome>/SKILL.md) e salve o cartão. Se você tem a pasta Carpes\Normas no PC, copie sseg/normas/pdf/ORIENTART.pdf para lá.
+```
+
 ## 08/12/2026 — Lacuna entre colchetes e uma exigência por parágrafo
 
 - **O que mudou:** na notificação, dado a completar vai sempre [entre colchetes] dizendo o que falta, e colchete não serve para mais nada no texto. O SSEG.exe 2.20.13 pinta a lacuna de vermelho no cartão e na coluna CIA e trava copiar e lançar até preencher; fala do chat no texto (analista, Claude, pergunta, "(conferir…)") fica em laranja. Texto que pede duas coisas independentes vira dois itens (uma exigência por parágrafo). A revisão final (`revisar-cia`) acusa lacuna e parágrafo longo com mais de um "Deverá".

@@ -1255,5 +1255,38 @@
     "V6_tinta_sem_texto": [],
     "APROVADO": false,
     "falha_conferida": "V4: linhas pontilhadas do formulário do Anexo A (Relatório de Análise), conferidas na imagem em 07/12/2026; texto normativo (Art. 1º a 15) sem divergência."
+  },
+  {
+    "pdf": "ORIENTART.pdf",
+    "md": "ORIENTART.md",
+    "V1_palavras_faltando": 0,
+    "V1_ex_falt": [],
+    "V1_palavras_sobrando": 0,
+    "V1_ex_sobra": [],
+    "V2_paginas_X_divergente": [],
+    "V3_aviso_numeracao_do_proprio_pdf": [],
+    "V3_itens_pdf": 11,
+    "V3_itens_md": 11,
+    "V3_retrocessos": [
+      "13 -> 8.1"
+    ],
+    "V3_aviso_reinicio_numeracao": [],
+    "V3_saltos": [
+      "1.3 -> 2.1",
+      "2.1 -> 3.1",
+      "3.1 -> 4.1",
+      "4.1 -> 5.1",
+      "5.1 -> 6.1",
+      "3 -> 8.2"
+    ],
+    "V3_itens_ausentes_no_md": [],
+    "V4_aviso_paginas_texto_girado": [],
+    "V4_paragrafos_nao_continuos": 0,
+    "V4_ex": [],
+    "V5_riscado_faltando": [],
+    "V5_aviso_riscado_a_mais": [],
+    "V6_tinta_sem_texto": [],
+    "APROVADO": false,
+    "falha_conferida": "V3: só a numeração própria do documento (perguntas frequentes 1-13 e passo a passo 1-3, seguidas de 8.1/8.2; seções 1.x a 6.x sem 'Parte' numerada). O código CREA '1.6.6' (Obra/Serviço), que o conversor pôs em negrito como item, foi desfeito à mão. Quadros 'Fase × A.1/A.4' (pág. 3) e 'Atividade profissional × Aplicação' (pág. 7) saem achatados em linhas: a transcrição conferida está em normas/orientacao-art-cbmrs-crea-2026.md. V1, V2, V4, V5 e V6 sem divergência (09/12/2026)."
   }
 ]

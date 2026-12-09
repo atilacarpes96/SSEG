@@ -9,8 +9,8 @@ sources: [cowork]
 > Fato do setup, registrado em **09/09/2026**, depois de o usuário apontar que o pipeline
 > insistia em link/download em vez de usar esta pasta. Atualizado em **11/09/2026** (IN 45),
 > em **15/09/2026** (PDFs versionados no repositório), em **22/09/2026** (IT 37/2025) e em
-> **24/09/2026** (IN 066/2025 e IN 067/2025), em **30/09/2026** (RT 31/2025) e em **04/12/2026**
-> (IN 058/2025 e IN 068/2025).
+> **24/09/2026** (IN 066/2025 e IN 067/2025), em **30/09/2026** (RT 31/2025), em **04/12/2026**
+> (IN 058/2025 e IN 068/2025) e em **09/12/2026** (Orientação de ART CBMRS/CREA-RS).
 
 ## ⭐ Primeira parada: `sseg/normas/pdf/`
 
@@ -98,7 +98,7 @@ falta dele lá, do arquivo que o usuário salvar na pasta ou anexar.
 Validado: staging + `pdftotext` funcionam; `pdftotext`, `pdftoppm`, `pdfinfo` e `qpdf` estão
 instalados no sandbox.
 
-## Inventário conferido — 09/09/2026, atualizado em 11/09/2026, 22/09/2026, 24/09/2026, 30/09/2026, 16/10/2026, 29/10/2026, 03/11/2026 (IT 25 P4 e RT 15), 19/11/2026 (IT 25 P2), 03/12/2026 (IT 09) e 04/12/2026 (IN 58 e IN 68)
+## Inventário conferido — 09/09/2026, atualizado em 11/09/2026, 22/09/2026, 24/09/2026, 30/09/2026, 16/10/2026, 29/10/2026, 03/11/2026 (IT 25 P4 e RT 15), 19/11/2026 (IT 25 P2), 03/12/2026 (IT 09), 04/12/2026 (IN 58 e IN 68) e 09/12/2026 (ORIENTART)
 
 Versão lida da capa e do Art. 2º de cada arquivo, um a um.
 
@@ -111,6 +111,7 @@ Versão lida da capa e do Art. 2º de cada arquivo, um a um.
 | **`IN58.pdf`** (7 p.) ⭐ novo em 04/12/2026 | **IN 058/CBMRS/DSPCI/2025** — baixa, atualização de PPCI, novo PPCI e FAL | **2025** — assinada 15/01/2025 (Comandante-Geral), DOE 13 de 17/01/2025, Art. 8º: vigor em **01/02/2025** | ✅ íntegra em [[in-058-2025-atualizacao-novo-ppci]] |
 | **`IN68.pdf`** (7 p.) ⭐ novo em 04/12/2026 | **IN 068/CBMRS/DSPCI/2025** — enquadramento em F-5, F-6, F-8, F-11 e F-12 | **2025** — assinada 22/12/2025 (Diretor do DSPCI), DOE 252 de **26/12/2025**, Art. 14: vigor na publicação | ✅ íntegra em [[in-068-2025-enquadramento-divisoes-f]] |
 | **`PORTARIA10.pdf`** (18 p.) ⭐ novo em 07/12/2026 | **Portaria CBMRS/DSPCI n.º 010/2018** — procedimentos de análise, reanálise e vistoria do PPCI completo (RT 05 P1.1) | **2018** — assinada 08/10/2018 (Comandante-Geral), DOE 197 de **16/10/2018**, Art. 15: vigor na publicação | ✅ Arts. 2º § 2º e 3º § 2º em [[portaria-010-2018-procedimentos-analise-vistoria]] |
+| **`ORIENTART.pdf`** (31 p.) ⭐ novo em 09/12/2026 | **Orientação CBMRS/CREA-RS** — preenchimento e conferência de ART dos PPCI (códigos A.1/A.4, V.1/V.4, R.1/R.3) | **09/11/2026** (capa; sem DOE, sem artigo de vigência); orientação interpretativa | ✅ quadro e os seis elementos em [[orientacao-art-cbmrs-crea-2026]]. Original de 37 MB (fundo decorativo em cada página), recomprimido para 1,5 MB com o PyMuPDF |
 | **`IT37.pdf`** (11 p.) ⭐ novo em 22/09/2026 | **IT 37/2025 do CBPMESP** — Subestação elétrica | Portaria CCB 003/800/25, DOE-SP **20/03/2025**; em vigor no CBMRS desde 01/07/2025 (página oficial) | ✅ aplicável pela RT 01/2024, 4.8.1 e 4.8.7 — itens conferidos no [[00-indice-normativo]] |
 | `RT CBMRS 01 – Diretrizes Básicas de Segurança Contra Incêndio.pdf` (23 p.) | RT 01 | **2024** — Art. 2º: vigor em **01/01/2025**, revoga a RT 01 de 12/04/2022 | ✅ |
 | `RT CBMRS 02 – Termos e Definições.pdf` (25 p.) | RT 02 | **2014** — 19/12/2014, DOE 037 de 25/02/2015 | ✅ |
@@ -208,6 +209,8 @@ pág. 7) usa fonte sem mapa de caracteres — `pdftotext` devolve letras soltas;
 ✅ **RT 05 Parte 08/2016 entrou em 16/10/2026** (PDF trazido pelo usuário). Em `sseg/normas/pdf/RT05P08.pdf`, `base/` e `md/`; íntegra em [[rt-05-parte08-2016-simbologia]]. ⏳ Copiar para `Carpes\Normas\` (PDF e `_md\`) no PC.
 
 ✅ **RT 15 Parte 01/2023 entrou em 03/11/2026** (baixada do site do CBMRS pelo servidor, página Resoluções Técnicas: `/upload/arquivos/202309/15085452-rtcbmrs-n-15-parte-01-2023-brigada-de-incendio.pdf`). Em `sseg/normas/pdf/RT15.pdf`, `base/` e `md/`; íntegra em [[rt-15-parte01-2023-brigada-incendio]]. ⏳ Copiar para `Carpes\Normas\` (PDF e `_md\`) no PC.
+
+✅ **Orientação de ART CBMRS/CREA-RS entrou em 09/12/2026** (o Sgt Magalhães mandou por e-mail o PDF já recomprimido de 37 MB para 1,5 MB). Em `sseg/normas/pdf/ORIENTART.pdf`, `base/` e `md/`; transcrição em [[orientacao-art-cbmrs-crea-2026]]. ⏳ Copiar para `Carpes\Normas\` (PDF e `_md\`) no PC.
 
 ✅ **IT 09/2025 entrou em 03/12/2026** (o site do CBMRS recusou o download do servidor — "Request Rejected"; o Átila anexou `25170826-it-09-25-compartimentacao-horizontal-e-compartimentacao-vertical.pdf`, da página Instruções Técnicas, `/upload/arquivos/202503/`). Em `sseg/normas/pdf/IT09.pdf`, `base/` e `md/`; íntegra em [[it-09-2025-compartimentacao]]. ⏳ Copiar para `Carpes\Normas\` no PC.
 
