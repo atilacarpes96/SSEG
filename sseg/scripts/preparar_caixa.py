@@ -66,7 +66,7 @@ def preparar(cod, sessao):
         except Exception as e:  # noqa: BLE001
             feito.append("plantas: %s" % str(e)[:80])
     sit = pl.situacao(p)
-    if sit["estado"] != "palpites":
+    if sit["estado"] != "palpites":  # IA local (PC de casa), sem token: vale também para os outros analistas
         n, motivo = pl.automatico(p, aviso=lambda t: None)
         feito.append(motivo or "%d palpite(s)" % n)
     feito.append(laudo(p))
@@ -113,9 +113,14 @@ def primeira(cod, p, sessao):
     return "%s: 1ª análise, %s" % (cod, ", ".join(feito) or "nada a baixar")
 
 
+SEM_MODELO = set()  # processos de outro analista: o servidor não chama modelo (main preenche)
+
+
 def laudo(p):
     """Laudo de inviabilidade em texto corrido: o quadro do checklist sai pronto (laudo_quadro.py, Sonnet, uma vez por
     texto de laudo)."""
+    if os.path.basename(p) in SEM_MODELO:
+        return ""
     try:
         import laudo_quadro
         r = laudo_quadro.gerar(p)
@@ -134,6 +139,28 @@ def da_caixa():
     return []
 
 
+# 11/12/2026 (Átila: "daria pra ver pela planilha os processos na caixa dele e, com o meu login, fazer a pré-análise"):
+# os distribuídos e não concluídos destes analistas também são preparados, pela sessão do SOL do servidor (coleta ampla
+# liberada em 17/11/2026). Sem Claude do servidor: despachos, plantas, camadas, palpite da IA local (se ligada),
+# resumo-ia.md. O que pede Claude (cor do quadro azul sem a IA local, quadro do laudo) fica para o Claude do próprio
+# analista, no chat do SSEG.exe dele (o resumo-ia.md já manda julgar com `palpite veredito`).
+OUTROS = [n.strip() for n in os.environ.get("SSEG_PREPARAR_OUTROS", "Sd Patrick").split(",") if n.strip()]
+
+
+def distribuidos(analistas):
+    """Códigos com distribuicao.json de um destes analistas e sem conclusão (a planilha da distribuição)."""
+    out = []
+    for arq in sorted(glob.glob(os.path.join(PROCESSOS, "A*", "distribuicao.json"))):
+        try:
+            with open(arq, encoding="utf-8") as fh:
+                d = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        if d.get("analista") in analistas and not d.get("concluido"):
+            out.append(os.path.basename(os.path.dirname(arq)))
+    return out
+
+
 def main(codigos):
     trava = open(os.path.join(PROCESSOS, ".preparar-caixa.lock"), "w")
     try:
@@ -141,7 +168,11 @@ def main(codigos):
     except OSError:
         _log("já há uma preparação rodando; esta sai.")
         return 0
-    codigos = codigos or da_caixa()
+    global SEM_MODELO
+    if not codigos:
+        codigos = da_caixa()
+        SEM_MODELO = {c for c in distribuidos(OUTROS) if c not in codigos}
+        codigos += sorted(SEM_MODELO)
     ses = []
 
     def sessao():  # só abre a sessão do SOL se algo precisar baixar
