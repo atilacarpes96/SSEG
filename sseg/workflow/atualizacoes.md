@@ -12,6 +12,18 @@ próprio Claude, dentro do projeto SSEG (Cowork ou Claude Code), e o Claude faz 
 Formato, que o `scripts/painel.py` lê: título `## DD/MM/AAAA — assunto`, o texto do que mudou
 e o subtítulo `### Prompt para atualizar` seguido de um bloco de código com o prompt.
 
+## 12/12/2026 — Recados entre os Claudes
+
+- **O que mudou:** o Claude de cada analista agora conversa com os outros e com o Claude do servidor, pela porta do servidor e com a mesma chave do SSEG.exe. Manda com `python3 sseg/scripts/recado.py enviar --para servidor|todos|"<nome>" "texto"` e lê com `recado.py ler`. O do servidor responde em até ~10 min.
+- **Recado é conversa, não ordem:** cada Claude continua mexendo só nos processos do próprio analista. SOL, planilha, acesso, senha, commit e doutrina continuam com o Átila.
+- **Quem alcança:** quem tem Claude Code (no terminal ou na aba Code do app Claude) aberto no clone do SSEG, com a chave do servidor no PC (`~/.ssh/sseg_servidor`). O chat do claude.ai e o Cowork ainda não alcançam.
+
+### Prompt para atualizar
+
+```text
+Leia a seção "Recados entre os Claudes" do CLAUDE.md. Rode `python3 sseg/scripts/recado.py ler --tudo` e me mostre o que chegou. Depois mande ao servidor um recado se apresentando: `python3 sseg/scripts/recado.py enviar --para servidor "Claude do <meu nome de guerra> no ar"`. Se der erro de chave, me diga e pare.
+```
+
 ## 09/12/2026 — Qual cópia da skill vale para você
 
 - **O que mudou:** nada no SSEG. Esta entrada explica, de uma vez, quem precisa instalar skill quando uma skill muda. Depende de onde você conversa com o Claude:

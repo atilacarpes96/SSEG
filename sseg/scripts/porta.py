@@ -52,6 +52,11 @@ AÇÕES
   sol-senha-apagar              (admin)   → remove a senha do SOL do servidor
   revogar <nome>                (admin)   → tira a chave e o cadastro
   atribuir <código> <nome>      (admin)   → muda o responsável de um processo fora da planilha
+  recado                                  → (12/12/2026) stdin {"para", "texto", "responde"?}: recado entre os Claudes
+                                            (e os analistas). "para" = "todos", "servidor" (o Claude do servidor) ou
+                                            o nome de um cadastrado. O admin pode mandar "como": "servidor"
+  recados [desde]                         → os recados para ele, para todos e os que ele mandou (o admin vê
+                                            todos), depois do id "desde"
 """
 
 import datetime
@@ -74,6 +79,8 @@ ESCALA = os.path.expanduser("~/sseg-escala/escala.json")
 RELATOS = os.path.expanduser("~/sseg-relatos")
 CORRECOES = os.path.expanduser("~/sseg-correcoes")  # correções mandadas pelo Claude do analista (correcao.py)
 QUADRO = os.path.expanduser("~/sseg-quadro")
+RECADOS = os.path.expanduser("~/sseg-recados/recados.jsonl")  # 12/12/2026: conversa entre os Claudes dos analistas
+SERVIDOR = "servidor"  # o Claude do servidor, como remetente/destinatário de recado
 ADMIN_PADRAO = "Sd Carpes"
 SO_SERVIDOR = ("distribuicao.json", "ct.json", "recurso.json")  # o PC recebe, mas nunca sobe
 MARCA = "sseg-analista:"              # comentário da linha no authorized_keys
@@ -191,8 +198,9 @@ def _cod(chave):
 # ------------------------------------------------------------------------------- ações
 
 class Porta:
-    def __init__(self, analista=None, raiz=None, acesso=ACESSO, chaves=CHAVES, escala=ESCALA, relatos=RELATOS, quadro=QUADRO, correcoes=CORRECOES):
+    def __init__(self, analista=None, raiz=None, acesso=ACESSO, chaves=CHAVES, escala=ESCALA, relatos=RELATOS, quadro=QUADRO, correcoes=CORRECOES, recados=RECADOS):
         self.raiz, self.quadro_raiz = raiz or sc.RAIZ_SERVIDOR, quadro
+        self.arq_recados = recados
         self.arq_acesso, self.arq_chaves, self.arq_escala, self.relatos = acesso, chaves, escala, relatos
         self.acesso = ler_acesso(acesso)
         self.correcoes_raiz = correcoes
@@ -622,6 +630,57 @@ class Porta:
                 "aviso": "a planilha manda: se o código estiver nela, vale o analista da planilha"
                 if os.path.isfile(os.path.join(self.raiz, cod, "distribuicao.json")) else ""}
 
+    # ------------------------------------------------------------------ recados (12/12/2026)
+    # Átila: "queria que todos eles conseguissem se comunicar livremente, inclusive o do Magalhães". Cada Claude
+    # continua mexendo só no que a porta já deixa; o recado é texto, não ordem: quem recebe decide com as regras dele.
+
+    def _nomes(self):
+        return {norm(n): n for n in list(self.acesso["analistas"]) + [self.acesso["admin"], SERVIDOR]}
+
+    def _ler_recados(self):
+        out = []
+        try:
+            with open(self.arq_recados, encoding="utf-8") as fh:
+                for l in fh:
+                    try:
+                        out.append(json.loads(l))
+                    except ValueError:
+                        pass
+        except OSError:
+            pass
+        return out
+
+    def recado(self, d):
+        import fcntl
+        texto = str(d.get("texto") or "").strip()
+        if not texto:
+            raise SystemExit("recado vazio")
+        if len(texto) > 6000:
+            raise SystemExit("recado longo demais (máx. 6000 caracteres)")
+        para = str(d.get("para") or "todos").strip()
+        if norm(para) != "todos":
+            if norm(para) not in self._nomes():
+                raise SystemExit("destinatário desconhecido: %s (use todos, servidor ou: %s)" % (
+                    para, ", ".join(sorted(n for n in self._nomes().values() if n != SERVIDOR))))
+            para = self._nomes()[norm(para)]
+        else:
+            para = "todos"
+        de = SERVIDOR if (self.admin and d.get("como") == SERVIDOR) else self.analista
+        r = {"id": datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f"), "de": de, "para": para, "texto": texto,
+             "responde": str(d.get("responde") or "")[:40], "em": datetime.datetime.now().isoformat(timespec="seconds")}
+        os.makedirs(os.path.dirname(self.arq_recados), exist_ok=True)
+        with open(self.arq_recados, "a", encoding="utf-8") as fh:
+            fcntl.flock(fh, fcntl.LOCK_EX)
+            fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+        return {"ok": True, "id": r["id"], "para": para}
+
+    def recados(self, desde=""):
+        eu = {norm(self.analista)} | ({norm(SERVIDOR)} if self.admin else set())
+        out = [r for r in self._ler_recados() if str(r.get("id", "")) > (desde or "")
+               and (self.admin or r.get("para") == "todos" or norm(r.get("para")) in eu or norm(r.get("de")) in eu)]
+        return {"recados": out, "eu": self.analista,
+                "nomes": sorted(n for n in self._nomes().values())}
+
 
 def executar(porta, args, entrada, script):
     """args = [ação, ...]. Devolve bytes para o stdout."""
@@ -673,6 +732,10 @@ def executar(porta, args, entrada, script):
         r = porta.sol_senha_apagar()
     elif acao == "revogar" and resto:
         r = porta.revogar(" ".join(resto), script)
+    elif acao == "recado":
+        r = porta.recado(json.loads(entrada() or b"{}"))
+    elif acao == "recados":
+        r = porta.recados(resto[0] if resto else "")
     elif acao == "atribuir" and len(resto) >= 2:
         r = porta.atribuir(resto[0], " ".join(resto[1:]))
     else:

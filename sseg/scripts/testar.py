@@ -458,6 +458,29 @@ def main():
              and pt.pedido(["--analista", "Sgt Fulano"], "bash -i") == ("Sgt Fulano", [])
              and pt.pedido(["listar"]) == (None, ["listar"])
              and json.loads(pt.executar(adm, ["remoto-listar"], lambda: b"", "p")) == adm.listar())
+    # 11b0. recados entre os Claudes (12/12/2026): cada um vê o que é para ele, para todos e o que mandou
+    with tempfile.TemporaryDirectory() as d:
+        acesso = os.path.join(d, "acesso.json")
+        json.dump({"admin": "Sd Carpes", "analistas": {"Sgt Fulano": {"chave": "x"}, "Sd Beltrano": {"chave": "y"}}}, open(acesso, "w"))
+        Q = lambda nome=None: pt.Porta(nome, raiz=os.path.join(d, "proc"), acesso=acesso, chaves=os.path.join(d, "k"),  # noqa: E731
+                                       recados=os.path.join(d, "rec", "r.jsonl"))
+        a1 = Q("Sgt Fulano").recado({"para": "sd beltrano", "texto": "oi"})
+        Q("Sgt Fulano").recado({"para": "todos", "texto": "a todos"})
+        Q("Sd Beltrano").recado({"para": "servidor", "texto": "pergunta", "como": "servidor"})
+        Q().recado({"para": "Sd Beltrano", "texto": "resposta", "como": "servidor", "responde": a1["id"]})
+        ruins = 0
+        for x in ({"para": "Fulano Qualquer", "texto": "x"}, {"para": "todos", "texto": "  "}):
+            try:
+                Q("Sgt Fulano").recado(x)
+            except SystemExit:
+                ruins += 1
+        bel = [(r["de"], r["para"]) for r in Q("Sd Beltrano").recados()["recados"]]
+        ful = [(r["de"], r["para"]) for r in Q("Sgt Fulano").recados()["recados"]]
+        caso("porta: recado vai ao nome certo (sem acento/caixa), 'como servidor' só vale para o admin, cada um vê o seu, o de todos e o que mandou",
+             bel == [("Sgt Fulano", "Sd Beltrano"), ("Sgt Fulano", "todos"), ("Sd Beltrano", "servidor"), ("servidor", "Sd Beltrano")]
+             and ful == [("Sgt Fulano", "Sd Beltrano"), ("Sgt Fulano", "todos")] and ruins == 2
+             and len(Q().recados()["recados"]) == 4 and Q("Sd Beltrano").recados(a1["id"])["recados"][0]["texto"] == "a todos"
+             and json.loads(pt.executar(Q("Sgt Fulano"), ["recados"], lambda: b"", "p"))["eu"] == "Sgt Fulano", str((bel, ful)))
     # 11b1. Reportar ao Claude (2.6.3): o relato vira cartão no Quadro da seção e cada um vê só os seus
     with tempfile.TemporaryDirectory() as d:
         import zipfile as _zf, io as _io
