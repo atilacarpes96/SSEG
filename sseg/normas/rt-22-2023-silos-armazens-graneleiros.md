@@ -152,6 +152,20 @@ A alínea "a" do 6.1.1 lista: segurança estrutural, CMAR, iluminação de emerg
 - **Laudos:** Anexo C (segurança estrutural), Anexo D (CMAR; redação da Nota 001/2026 se aprovado à luz da RT 09/2025), Anexo E (isolamento das áreas de apoio e da lenha).
 - **Data de protocolo antes de 29/10/2023:** RT 22/2017 (sem PDF no projeto — pedir).
 
+### ⭐ Lembretes de toda análise com silos (A00002419AB001, 1ª e 2ª CIA, 12/12/2026)
+
+Conferir em toda unidade com M-5 (itens conferidos no `RT22.pdf` em 12/12/2026):
+
+1. **Campo 3:** os silos como ocupação **M-5**, mesmo subsidiários (5.2.2.3 da RT 01/2024: medidas dimensionadas à parte).
+2. **Implantação:** linha de chamada vermelha com as medidas de **cada** edificação isolada, as dos silos pela RT 22 (6.3.3.1 da RT de Implantação).
+3. **Túneis de serviço:** dois acessos em posições opostas (**B.6.4.1**; o pé do elevador conta, B.6.4.1.1). Pelo menos um com escada para maca, largura mínima 0,80 m e NR-12 (**B.6.4.1.2** — não "B.6.4.1.12", que não existe). Os demais podem ser marinheiro, com alçapão 0,80 x 0,80 m, içamento de maca e cabo-guia (**B.6.4.1.2.1**). Detalhar em planta e corte.
+4. **Extintores:** a regra do M-5 é a do Anexo B, não só a da RT 14. Bateria em pelo menos dois pontos por pavimento, a até 5 m do acesso, com DMP de até **60 m** (B.5.1.1). Em local confinado, a bateria fica no acesso externo (B.5.2). Dentro da área de armazenamento é facultativo (B.5.3), mas é preciso extintor a até **15 m de cada motor** elétrico (B.5.3.1). Antes de exigir a DMP da RT 14 "no entorno dos silos", ver se o trecho é área de armazenamento ou de apoio.
+5. **Alarme nos túneis:** o acionador é dispensado dentro do túnel (B.18.1.1) e obrigatório junto aos acessos externos (B.18.1.2).
+6. **Laudo de isenção de chuveiros/resfriamento nos túneis:** o laudo deve dizer quais componentes são à prova de explosão (acionadores e audiovisuais no acesso). Os "detectores de temperatura" costumam ser os sensores dos mancais (B.14.3), que já são exigência própria e não compensação.
+7. **Tanque de diesel** (secador, caldeira, gerador): no item 5 (Riscos Específicos), com os extintores da IT 25, Parte 1, Tabela 1.2 (⏳ Parte 1 sem PDF no projeto — pedir antes de citar). Acima de 400 L, é local de elevado risco (RT 01/2024, 5.3.1 "a").
+8. **Cortes:** o silo isolado entra com corte simplificado, sem fachadas, com as alturas ascendente e descendente.
+9. **SPDA:** tem X na tabela, mas a necessidade é avaliada pelo RT pela NBR 5419 (B.10.2). Se notificar a edição, nomear a norma e o ano.
+
 ## Notas sobre a conversão
 
 - `normas/base/RT22.md` (normas_converter.py): verificador **APROVADO** nas 6 checagens (29/10/2026). V3 só avisa saltos e reinícios que são do próprio PDF ("6." no lugar de "B.6", numeração dos laudos).

@@ -291,6 +291,11 @@ def rota_tabela(p, s=None):
                   "(19 medidas; transcrita em normas/rt-22-2023-silos-armazens-graneleiros.md, lida na imagem). As "
                   "medidas proprias do M-5 sao marcadas no campo 4 e NAO desenhadas (RT 22, 6.1.1.1). Conferir com a "
                   "Tabela 6M antes de contar.")
+        # 12/12/2026 (A00002419AB001): lembretes que as duas CIAs do caso mostraram
+        s.atencao("M-5: conferir os 9 lembretes de silos em normas/rt-22-2023-silos-armazens-graneleiros.md "
+                  "(M-5 no campo 3, linha de chamada, tuneis B.6.4.1.2 escada p/ maca, extintores B.5.1.1 60 m e "
+                  "B.5.3.1 15 m do motor, acionador no acesso do tunel B.18.1.2, laudo dos tuneis, tanque de "
+                  "diesel IT 25, cortes, SPDA B.10.2).")
 
     if subsolo_ocupado:
         s.atencao("Ha subsolo ocupado -> verificar tambem a TABELA 7 (subsolos ocupados).")
