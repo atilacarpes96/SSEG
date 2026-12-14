@@ -1428,6 +1428,15 @@ def main():
     _t = str(sseg_m.definidora(_p).linhas)
     caso("definidora: empate em edificação de 432 m² térrea usa a Tabela 5 com a nota 7, nunca a 6F",
          "Tabela 5" in _t and "nota 7" in _t and "6F" not in _t, _t[-300:])
+    # 14/12/2026: C-2 térrea de 749,91 m² (A00046618AA001) cobrava a 6C (12 medidas) em vez da Tabela 5
+    _p6 = {"situacao_existencia": "existente nao regularizada", "area_total_construida": 749.91, "altura_descendente": 0,
+           "altura_ascendente": 0, "pavimentos": {"acima": 1, "subsolo": 0},
+           "ocupacoes": [{"divisao": "C-2", "carga_incendio": 700, "predominante": True, "definidora": True}],
+           "medidas": [{"medida": "Extintores de Incendio"}]}
+    _t = str(sseg_m.travas(dict(_p6)).linhas)
+    caso("travas: até 750 m² e 12 m não cruza o campo 4 com a linha conferida da Tabela 6",
+         "6C" not in _t and sseg_m.linha_conferida("C-2", "Terrea", _p6) is None
+         and sseg_m.linha_conferida("C-2", "Terrea") is not None, _t[-300:])
     _t = str(sseg_m.travas(dict(_p)).linhas)
     caso("travas: térrea (1 pavimento, altura 0) não vira alerta de altura zerada",
          "zerada" not in _t and "terrea" in _t, _t[-200:])

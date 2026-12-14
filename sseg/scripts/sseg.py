@@ -322,7 +322,17 @@ def tabela_para_divisao(divisao):
     return ("6%s" % grupo) if grupo else None, False
 
 
-def linha_conferida(divisao, coluna):
+def _rota_tabela5(p):
+    """Até 750 m² e 12 m a rota é a Tabela 5: nenhuma linha conferida das Tabelas 6 vale."""
+    h, _q = altura_governante(p)
+    area = _num(p.get("area_total_construida"))
+    return area is not None and h is not None and area <= 750.0 and h <= 12.0
+
+
+def linha_conferida(divisao, coluna, p=None):
+    # 14/12/2026: com p, respeita a rota (A00046618AA001, 749,91 m², saía "Tabela 6C" e cobrava 7 medidas a mais)
+    if p is not None and _rota_tabela5(p):
+        return None
     tabela, _conf = tabela_para_divisao(divisao)
     if not tabela:
         return None
@@ -722,7 +732,7 @@ def travas(p, s=None):
     div = next((o.get("divisao") for o in p.get("ocupacoes", []) if o.get("definidora")), None)
     if div:
         h, _q = altura_governante(p)
-        ln = linha_conferida(div, coluna_altura(h))
+        ln = linha_conferida(div, coluna_altura(h), p)
         if ln:
             s.titulo("Medidas exigidas (linha conferida) x campo 4")
             presentes = {canon_medida(m.get("medida")) for m in p.get("medidas", [])} - {None}
@@ -1276,7 +1286,7 @@ def main():
         div = next((o.get("divisao") for o in p.get("ocupacoes", []) if o.get("definidora")), None)
         if div:
             h, _q = altura_governante(p)
-            ln = linha_conferida(div, coluna_altura(h))
+            ln = linha_conferida(div, coluna_altura(h), p)
             tab, col, _s = rota_tabela(p, Saida())
             tr = linha_transcrita(p, div, tab, col) if tab else None
             if ln:
