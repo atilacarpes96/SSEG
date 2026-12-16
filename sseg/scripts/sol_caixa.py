@@ -625,7 +625,17 @@ def levantar(forcar=False):
             print_memorial(os.path.join(PROCESSOS, str(codigo)), linha)
         resumo.append(linha)
     sairam = []
-    if estavam is not None and itens:  # caixa vazia na leitura = leitura suspeita: não marca ninguém como saído
+    vazia_confirmada = False
+    if estavam and not itens:
+        # caixa vazia logo depois de ter processo = suspeita de leitura ruim, mas também o caso normal de quem lançou a
+        # última CIA da caixa (16/12/2026: o A00051813AA001 ficou "Na caixa do SOL" para sempre). Lê de novo: vazia
+        # nas duas leituras, vale.
+        try:
+            time.sleep(3)
+            vazia_confirmada = not ler_caixa(aba)
+        except PermissionError:
+            vazia_confirmada = False
+    if estavam is not None and (itens or vazia_confirmada):
         atuais = {r["codigo"] for r in resumo if r.get("codigo")}
         for cod in sorted(c for c in estavam - atuais if c):
             if marcar_saida(aba, cod):
