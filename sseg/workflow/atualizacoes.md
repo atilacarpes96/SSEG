@@ -12,6 +12,17 @@ próprio Claude, dentro do projeto SSEG (Cowork ou Claude Code), e o Claude faz 
 Formato, que o `scripts/painel.py` lê: título `## DD/MM/AAAA — assunto`, o texto do que mudou
 e o subtítulo `### Prompt para atualizar` seguido de um bloco de código com o prompt.
 
+## 17/12/2026 — IN 072/2026 (ART do PPCI/PSPCI) na base
+
+- **O que mudou:** entrou na base a **IN 072/CBMRS/DSPCI/2026** (DOE 242, vigente desde 14/12/2026), versão normativa da orientação de ART de 09/11/2026 (`normas/in-072-2026-art-ppci.md`, PDF `IN72.pdf`). Os códigos são os mesmos (A.1/A.4, V.1/V.4, R.1/R.3), e agora valem também para o PSPCI. Art. 3º, §4º: PPCI só com ART de medidas específicas não é admitido. Art. 26: ART emitida antes de 14/12/2026 é aceita sem código, qualquer que seja o protocolo. Cobrar a falta do código sozinha continua dependendo da chefia. A checagem "ART: há A.1 ou A.4?" da skill `ppci-analise-processo` passou a citar a IN.
+- **Onde:** `normas/` (transcrição, índice, remissões na orientação e na RT de Implantação), `scripts/dados/indice_normas.json`, skill `ppci-analise-processo`.
+
+### Prompt para atualizar
+
+```text
+Atualize o meu lado do SSEG para a versão de 17/12/2026 (IN 072/2026, ART do PPCI). No chat do SSEG.exe não há nada a fazer: o programa puxa sozinho. No Claude Code, rode git pull e abra uma sessão nova: a skill ppci-analise-processo vem sozinha. No claude.ai/Cowork, troque a skill ppci-analise-processo da conta pela de sseg/skills/ppci-analise-processo/SKILL.md (zip com <nome>/SKILL.md) e salve o cartão. Se você tem a pasta Carpes\Normas no PC, copie sseg/normas/pdf/IN72.pdf para lá.
+```
+
 ## 12/12/2026 — Recados entre os Claudes
 
 - **O que mudou:** o Claude de cada analista agora conversa com os outros e com o Claude do servidor, pela porta do servidor e com a mesma chave do SSEG.exe. Manda com `python3 sseg/scripts/recado.py enviar --para servidor|todos|"<nome>" "texto"` e lê com `recado.py ler`. O do servidor responde em até ~10 min.

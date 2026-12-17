@@ -5,6 +5,11 @@ O PDF original tinha 37 MB, por causa de uma imagem de fundo decorativa em cada 
 recomprimiu as imagens e o arquivo caiu para 1,5 MB, com o texto intacto. Ele mandou o PDF ao Átila por e-mail
 em 09/12/2026. Ver [[00-indice-normativo]] e [[rt-implantacao-sol-cbmrs]] (6.3.6.1.1).
 
+> ⭐ **Desde 14/12/2026 esta orientação virou norma: IN 072/CBMRS/DSPCI/2026** (DOE 242), com os mesmos códigos e o
+> mesmo Anexo Único, estendida ao PSPCI e com a transição do Art. 26 (ART emitida antes de 14/12/2026 aceita sem
+> código, qualquer que seja o protocolo). Para fundamentar, citar a IN; onde as duas divergirem, vale a IN. Os seis
+> dados conferidos e as perguntas frequentes abaixo continuam úteis para a leitura. Ver [[in-072-2026-art-ppci]].
+
 ## Identificação
 
 | Campo | Dado |

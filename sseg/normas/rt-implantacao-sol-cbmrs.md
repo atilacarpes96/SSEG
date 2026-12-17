@@ -65,6 +65,8 @@
 > **Texto conferido no PDF em 09/12/2026:** "Serão conferidos na ART/RRT somente os dados diretamente vinculados ao PPCI: o endereço da edificação, o nome do profissional e o serviço ao qual está se responsabilizando, o proprietário/responsável pelo uso da edificação (contratante), a data de emissão e a quitação para fins de validade do documento. Demais campos não serão objeto de análise pelo CBMRS." O 6.3.6.1.1 "b" ("especificado o serviço […] projeto de PPCI ou projeto e execução de PPCI ou equivalente") também foi conferido.
 >
 > ⭐ **Como ler o "serviço" na ART do CREA:** desde 09/11/2026 vale a **Orientação CBMRS/CREA-RS** de ART dos PPCI. O código vai no "Resumo do Contrato". Na análise precisa haver **A.1** (todos os projetos) ou **A.4** (coordenação); na vistoria, **V.1** ou **V.4**; na renovação, **R.1** ou **R.3**. ART só de medidas isoladas (A.2.x/V.2.x/R.2.x) não basta. A orientação é interpretativa: o fundamento continua sendo este item. Ela não se aplica a RRT. ART sem o código, mas com "projeto de PPCI" por extenso, cumpre a RT. Quadro completo, armadilhas e o que não se confere: [[orientacao-art-cbmrs-crea-2026]].
+>
+> ⭐ **Desde 14/12/2026 é norma: IN 072/CBMRS/DSPCI/2026** (DOE 242). Mesmos códigos; o Art. 3º, §4º não admite PPCI só com ART de medidas específicas, e o Art. 26 aceita sem código a ART emitida antes de 14/12/2026, qualquer que seja o protocolo. A IN não cria conferência nova para o CBMRS (Art. 1º, §3º): os dados conferidos continuam os deste item. Ver [[in-072-2026-art-ppci]].
 
 **6.3.6.1.1.5** — a ART/RRT deve ser assinada pelo proprietário/responsável pelo uso da edificação e pelo responsável técnico, quando exigido pelo CREA/CAU.
 

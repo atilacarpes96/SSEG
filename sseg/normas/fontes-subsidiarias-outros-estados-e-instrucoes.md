@@ -1,6 +1,6 @@
 # Fontes subsidiárias — Instruções Técnicas de outros estados e Instruções Normativas do CBMRS
 
-Última verificação: **04/12/2026** (IN 058/2025 e IN 068/2025). Anteriores: 24/09/2026 (IN 066/2025 e IN 067/2025); 11/09/2026 (IN 045/2023 e IT 10 do CBPMESP). Ver [[00-indice-normativo]]. Itens abaixo extraídos do banco de notificações padrão do usuário — ver [[banco-notificacoes-padrao]] — salvo os conferidos em PDF oficial, assinalados como tal.
+Última verificação: **17/12/2026** (IN 072/2026). Anteriores: 04/12/2026 (IN 058/2025 e IN 068/2025); 24/09/2026 (IN 066/2025 e IN 067/2025); 11/09/2026 (IN 045/2023 e IT 10 do CBPMESP). Ver [[00-indice-normativo]]. Itens abaixo extraídos do banco de notificações padrão do usuário — ver [[banco-notificacoes-padrao]] — salvo os conferidos em PDF oficial, assinalados como tal.
 
 ## ⚠️ Atenção de hierarquia
 
@@ -53,6 +53,14 @@ As Instruções Técnicas do Corpo de Bombeiros da Polícia Militar do Estado de
 - Vigente desde **26/12/2025** (DOE 252). Delimita as divisões da Tabela 1 do Decreto; vale também para subclassificar F-7.
 - Nome não enquadra; exemplos da Tabela 1 não são taxativos; na dúvida, tempo de operação, configuração espacial, comportamento do público e destinação efetiva (Art. 2º).
 - F-8 que vira ambiente festivo/dançante é **F-6, com novo licenciamento** (Art. 8º, parágrafo único). Convive com a IN 066 (não a cita nem revoga).
+
+## ⭐ Instrução Normativa CBMRS nº 072/DSPCI/2026 — ART do PPCI/PSPCI (responsabilidades técnicas)
+
+**Doc próprio, com os trechos que decidem conferidos no PDF oficial: [[in-072-2026-art-ppci]].**
+
+- Vigente desde **14/12/2026** (DOE 242, na publicação). Versão normativa da orientação CBMRS/CREA-RS de 09/11/2026; só ART do CREA.
+- Em cada fase, um responsável pelo conjunto ou pela coordenação: **A.1/A.4**, **V.1/V.4**, **R.1/R.3** no "Resumo do(s) Contrato(s)". PPCI só com ART de medidas específicas não é admitido (Art. 3º, §4º).
+- ART emitida antes de 14/12/2026 é aceita sem código, qualquer que seja o protocolo (Art. 26). Cobrar a falta do código sozinha depende da chefia.
 
 ## Instrução Normativa CBMRS nº 056/DSPCI/2024 — Câmaras frigoríficas / amônia — 🚫 REVOGADA pela RT 31/2025 (vigência 01/11/2025)
 
