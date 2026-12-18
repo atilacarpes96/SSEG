@@ -40,6 +40,7 @@ import glob
 import hashlib
 import html
 import json
+import math
 import os
 import re
 import shutil
@@ -974,6 +975,97 @@ def fato_volume(pasta, texto, todas):
         br(max(pede)), "; ".join("%s %s = %s m³ (%s)" % (n, u, br(v), d[:30]) for n, u, d, v in vistos[:5]))
 
 
+# ------------------------------------------------------------------ recorte onde a prancha mudou (18/12/2026)
+# Medido na noite de 18/12/2026 no PC de casa (E:\ia-local\noite18, seção "18/12/2026 (noite)" do PROJETO.md da IA
+# local): contra a nota que o analista pôs na prancha e contra o que o RT mudou nela, o recorte pela palavra da
+# exigência pegava a correção (≥ 1/4 da mudança) em 21% dos itens da parte guardada; o recorte onde a prancha mudou,
+# escolhido pelas palavras da exigência, em 79%, e acertava mais a prancha (76% × 56% no 1º recorte). Estratégia "H":
+# até 2 recortes da mudança + os do termo. Ligado na produção pelo Átila em 18/12/2026; SSEG_RECORTE_MUDANCA=0 desliga.
+RECORTE_MUDANCA = os.environ.get("SSEG_RECORTE_MUDANCA", "1") == "1"
+MAX_DA_MUDANCA = 2
+_GENERICAS = set("""conforme item itens tabela tabelas rtcbmrs rtcbm parte partes deve devera deverao adequar representar
+representado representada representacao apresentar apresentado informar informada notificacao norma normas exigido
+exigida exigencia anexo anexos projeto planta plantas prancha pranchas elemento elementos graficos grafico memorial
+descritivo conformidade desacordo acordo devem estar sendo forma seguir segue mesmo mesma quando onde todas todos toda
+todo cada sobre entre outras outros outra outro ainda apenas tambem demais caso casos indicar indicada indicado inserir
+corrigir verificar prever previsto prevista atender atende necessario necessaria utilizar possuir possui medida medidas
+seguranca incendio protecao contra edificacao edificacoes area areas local locais deste desta dessa desse nesta neste
+para pela pelo pelas pelos com sem nos nas dos das uma ser sao foi tem mais menos qual quais como acima abaixo""".split())
+
+
+def _chave_mud(w):
+    s = sem_acento(w).upper().strip(".,;:()[]\"'=")
+    m = re.fullmatch(r"([A-Z]{1,4})[-.]?(\d{1,3})", s)
+    return m.group(1) + m.group(2).lstrip("0") if m else s
+
+
+def ancoras_exigencia(texto, termo=""):
+    """{palavra-chave MAIÚSCULA: peso} do texto da exigência: código (S-08 → S8) 3, termo 3, MAIÚSCULAS 2, palavra
+    de 5+ letras que não é genérica 1."""
+    t = "".join(c for c in unicodedata.normalize("NFKD", texto or "") if not unicodedata.combining(c))  # mantém MAIÚSCULAS
+    out = {}
+    for w in re.findall(r"[A-Za-z]{5,}", t):
+        if w.lower() not in _GENERICAS:
+            out.setdefault(w.upper(), 1.0)
+    for w in re.findall(r"\b[A-Z]{4,}\b", t):
+        if w.lower() not in _GENERICAS:
+            out[w] = 2.0
+    for m in re.finditer(r"\b([A-Z]{1,4})\s?[-.]?\s?(\d{1,3})\b", t):
+        out[m.group(1).upper() + m.group(2).lstrip("0")] = 3.0
+    for w in sem_acento(termo or "").split():
+        if len(w) >= 3:
+            out[_chave_mud(w)] = 3.0
+    return out
+
+
+def janelas_mudanca(mudou, ws, tam, anc, maximo=8):
+    """Janelas de 2*LADO onde a página mudou: [(nota, x, y, palavras mudadas)], a mais provável primeiro. `mudou` são as
+    palavras que entraram/saíram (mudancas()), `ws` as da página nova, `anc` as âncoras da exigência. Fora o carimbo
+    (canto de baixo à direita). Nota = log(2 + mudadas) × (1 + âncoras distintas na janela, pelo peso)."""
+    W, H = tam
+    mm = [w for w in mudou if not (w[1] > W * 0.72 and w[2] > H * 0.62)]
+    if not mm:
+        return []
+    cen = [((w[1] + w[3]) / 2, (w[2] + w[4]) / 2) for w in mm]
+    cand = sorted(((sum(1 for a, b in cen if abs(a - x) <= LADO and abs(b - y) <= LADO), x, y) for x, y in cen), reverse=True)
+    sel = []
+    for n, x, y in cand:
+        if all(abs(x - a) > LADO or abs(y - b) > LADO for _n, a, b in sel):
+            sel.append((n, x, y))
+        if len(sel) == maximo:
+            break
+    out = []
+    for n, x, y in sel:
+        vistas = {}
+        for w in ws:
+            if abs((w[1] + w[3]) / 2 - x) <= LADO and abs((w[2] + w[4]) / 2 - y) <= LADO:
+                k = _chave_mud(w[5] if len(w) > 5 else w[0])
+                if k in anc:
+                    vistas[k] = anc[k]
+        out.append((math.log(2 + n) * (1 + sum(vistas.values())), x, y, n))
+    return sorted(out, reverse=True)
+
+
+def lugares_da_mudanca(pasta, todas, novas, texto, termo=""):
+    """[(nota, prancha, página, x, y)] das pranchas reenviadas, onde mudaram desde a planta que a última CIA analisou."""
+    anc = ancoras_exigencia(texto, termo)
+    out = []
+    for p in novas:
+        if not p["tem"] or p.get("nao_reenviada"):
+            continue
+        ws, tam = palavras(os.path.join(pasta, SUB, p["arquivo"]))
+        for pag in sorted(ws):
+            a2, pag_a = anterior_da_pagina(pasta, todas, p, pag, ws[pag])
+            if not a2:
+                continue
+            wa, _t = palavras(os.path.join(pasta, SUB, a2["arquivo"]))
+            ent, sai, _d = mudancas(wa.get(pag_a, []), ws[pag])
+            if not alinhou(ent, ws[pag]):
+                continue
+            out += [(nota, p, pag, x, y) for nota, x, y, _n in janelas_mudanca(ent + sai, ws[pag], tam[pag], anc)]
+    return sorted(out, key=lambda t: -t[0])
+
+
 def _recortes(pasta, cfg, todas):
     """Recortes de uma exigência: [(recorte)], fatos, motivo de não haver. Procura o termo nas pranchas novas e o
     termo_antes nas que a última CIA analisou (o ponto é levado para a planta nova pelo deslocamento do desenho)."""
@@ -1054,6 +1146,15 @@ def _recortes(pasta, cfg, todas):
                          "confira se o recorte caiu nessa vista." % rot)
     # pontos vizinhos na mesma prancha viram um recorte só, centrado no meio deles (cabem juntos no quadrado de 2*LADO)
     grupos = []  # [prancha, página, x médio, y médio, quantos]
+    da_mudanca = []  # 18/12/2026: grupos que vieram de onde a prancha mudou (RECORTE_MUDANCA)
+    if RECORTE_MUDANCA:
+        lm = lugares_da_mudanca(pasta, todas, novas, cfg.get("exigencia", ""), cfg.get("termo", ""))
+        if vp:
+            lm = [t for t in lm if casa_vista(vista_do_ponto(tits_de(t[1], t[2]), t[3], t[4]), vp[1])]
+        for _nota, p, pag, x, y in lm[:MAX_DA_MUDANCA]:
+            g = [p, pag, x, y, 1]
+            grupos.append(g)
+            da_mudanca.append(g)
     for p, pag, x, y in pontos:
         g = next((g for g in grupos if g[0] is p and g[1] == pag and abs(g[2] - x) <= LADO * 1.3 and abs(g[3] - y) <= LADO * 1.3), None)
         if g is None:
@@ -1072,6 +1173,8 @@ def _recortes(pasta, cfg, todas):
         quais = " nem ".join("\"%s\"" % t for t in (cfg.get("termo"), cfg.get("termo_antes")) if t)
         return [], ["Não está escrito %s em nenhuma prancha%s." % (quais, " que casa com \"%s\"" % cfg["prancha"] if filtro else "")], \
             "Sem lugar escrito na planta para apontar o recorte."
+    if da_mudanca and len(grupos) > MAX_RECORTES:
+        grupos = grupos[:MAX_RECORTES]  # os da mudança vêm primeiro; o termo completa até MAX_RECORTES
     if len(grupos) > MAX_RECORTES:
         return [], fatos, "O termo aparece em %d lugares: precisa de um termo mais específico ou do nome da prancha." % len(grupos)
     recs = []
@@ -1084,6 +1187,10 @@ def _recortes(pasta, cfg, todas):
                      else caixa_da_vista(ws[pag], tits_de(p, pag), inteira[2], tam[pag]) or caixa)
         r = {"pdf": p["arquivo"], "pagina": pag, "caixa": caixa, "prancha": _rotulo_planta(p)}
         onde = ("Recorte %d, prancha %s" % (k, _rotulo_planta(p))) if len(grupos) > 1 else "Prancha " + _rotulo_planta(p)
+        if any(g is grupos[k - 1] for g in da_mudanca):
+            r["origem"] = "mudanca"
+            fatos.append("%s: recorte onde a prancha mudou desde a planta que a última CIA analisou, escolhido pelas "
+                         "palavras da exigência." % onde)
         vt = vista_do_ponto(tits_de(p, pag), x, y)
         if vt:
             r["vista"] = vt

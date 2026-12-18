@@ -1695,6 +1695,18 @@ def main():
     caso("palpite: a planta anterior é a página de texto parecido (não o ofício do mesmo tipo) e, sem alinhar, não há contraprova",
          _esc[0] and _esc[0]["arquivo"] == "plantas2.pdf" and _esc[1] == 2 and _nada == (None, None) and _ok and not _torto,
          str((_esc[0] and _esc[0]["arquivo"], _esc[1], _nada, _ok, _torto)))
+    # 18/12/2026: recorte onde a prancha mudou (RECORTE_MUDANCA): a janela com mudança E com a palavra da exigência
+    # vence a com mais mudança e sem ela; o carimbo (canto de baixo à direita) não conta; ligado por padrão.
+    _w = lambda t, x, y: (pl_m.sem_acento(t), x, y, x + 20, y + 8, t)
+    _mud = [_w("x%d" % i, 300 + 3 * i, 300) for i in range(12)] + [_w("TRRF", 1500, 900), _w("240", 1525, 900)] \
+        + [_w("REV%d" % i, 2300, 1600 + i) for i in range(30)]
+    _ws = _mud + [_w("PAREDE", 1510, 930), _w("sala", 320, 330)]
+    _anc = pl_m.ancoras_exigencia("O TRRF das paredes de isolamento deverá estar no corte.", "")
+    _jan = pl_m.janelas_mudanca(_mud, _ws, (2384, 1684), _anc)
+    caso("palpite: recorte da mudança escolhe a janela com a palavra da exigência e ignora o carimbo (ligado por padrão)",
+         _jan and abs(_jan[0][1] - 1510) < 30 and all(x < 2300 for _n, x, _y, _k in _jan) and pl_m.RECORTE_MUDANCA == (os.environ.get("SSEG_RECORTE_MUDANCA", "1") == "1")
+         and pl_m.ancoras_exigencia("placa S-08 na saída", "")["S8"] == 3.0,
+         str([(round(n, 1), round(x), round(y)) for n, x, y, _k in _jan]))
     caso("palpite: dica de cotas só lista o escrito no recorte e o limite (placa S1 300x150 não é porta; porta só em exigência de porta; 'mais de 2,20 m' é condição)",
          pl_m.limite_exigencia("A porta deverá ter luz mínima de 1,00 m, vão livre (2 UP).") == ("largura", 1.0)
          and pl_m.limite_exigencia("caminhamento máximo de 30 m até a saída") == ("distancia", 30.0)
