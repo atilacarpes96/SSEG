@@ -707,6 +707,21 @@ def main():
     cia_fecho = ("Elementos Gráficos\n\nPLANTA BAIXA\n\n           1. Outros\n              Corrigir a escada.\n\n"
                  "        O   PPCI deverá ser encaminhado para nova análise no prazo de 30\n(trinta) dias corridos, sob pena\n\n"
                  "                     RIO PARDO, RS, 31 de julho de 2026\n\nAutenticação Digital\nEste documento pode ser validado\n")
+    import licoes_reanalise as _lr  # 20/12/2026: lições aprovadas pelo Átila
+    caso("lições da reanálise: soma os rótulos de população e separa o total declarado",
+         _lr.populacao_planta("POPULAÇÃO = 306 PESSOAS\nPOPULACAO: 90\nPOPULAÇÃO TOTAL = 396") == (396, 396, 2))
+    caso("lições da reanálise: medidas LxA de porta mudadas aparecem no diff",
+         _lr.medidas_lxa("200x220 160x220") - _lr.medidas_lxa("220x220 160x220") == {"200x220"})
+    mk = lambda d, t: {"dthMarco": ms(t), "descricao": d}  # noqa: E731
+    caso("lições da reanálise: laudo deferido depois da última CIA é apontado, o de antes não",
+         [x.split(" ", 1)[1] for x in _lr.entre_analises([
+             mk("Conclusão de análise de inviabilidade técnica - CIA", "2026-08-01"),
+             mk("Conclusão de análise técnica - CIA", "2026-09-01"),
+             mk("Conclusão de análise de inviabilidade técnica - Deferimento", "2026-09-10")])]
+         == ["Conclusão de análise de inviabilidade técnica - Deferimento"])
+    med = lambda c: {"especSeguranca": {"medidas": [{"tipo": {"nome": "Compartimentação"}, "norma": {"nome": "IT 09"}, "compartimentacao": c}]}}  # noqa: E731
+    caso("pré-análise: campo 4 com a marcação trocada (compartimentação Sim → Não) aparece no que mudou",
+         any("Sim, inviabilidade — → compartimentação Não" in x for x in _pa.mudancas(med(True), med(False))), str(_pa.mudancas(med(True), med(False))))
     caso("pré-análise: o fecho recuado da CIA (prazo, cidade, autenticação) não vira elemento notificado",
          _pa.notificados_cia(cia_fecho) == {"PLANTA BAIXA": "Corrigir a escada."}, str(_pa.notificados_cia(cia_fecho)))
     caso("sincronizar: o print do memorial é gerado (vale o do servidor)", sc.gerado("A1/memorial SOL 3.pdf") and not sc.gerado("A1/memorial 3.pdf"))

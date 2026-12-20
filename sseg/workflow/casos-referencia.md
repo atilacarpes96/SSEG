@@ -258,3 +258,25 @@ contra predominantes de risco médio: fecha no critério (a), sem contagem. Grau
   ⏳ provisório — lido por resumo, conferir no PDF.
 - **Base de tabelas:** a 6C estava sem a linha de Chuveiros Automáticos no JSON (corrigido). O
   sinal do erro foi uma **nota órfã, sem célula**.
+
+## 9. Reanálise — lições das análises dos colegas (aprovadas em 20/12/2026)
+
+Tiradas das reanálises de outro analista, de um CA dado sobre CIA nossa e do treino às cegas (CIA nossa × o que o
+colega decidiu). A pré-análise da reanálise traz as conferências automáticas e o roteiro (`scripts/licoes_reanalise.py`).
+
+- **Item que some nem sempre foi corrigido.** Saiu porque o RT baixou a população (nota de lotação), por laudo de
+  inviabilidade ou por recurso deferido no meio. Conferir isso antes de dar como cumprido.
+- **REITERO só com a mesma solução.** O RT trocou a solução e ela também não atende: exigência nova, com texto próprio.
+- **Correção cria exigência.** Escada alargada para mais de 2,20 m passou a pedir corrimão intermediário
+  (RT 11, 5.8.4.1, a e b: segmentos de 1,20 m a 1,80 m e lanços de no mínimo 1,10 m).
+- **Largura por rota.** A quadra de cima saía por outra porta: a largura vale para cada rota de fuga, não só para a
+  saída que o RT alterou (RT 11, 5.4.1.2 e 5.4.1.2.1).
+- **População por compartimento** na camada de saída de emergência (RT de Implantação, 6.3.6.1.2.4, Nota 02): somar os
+  rótulos e comparar com o campo 3. Com laudo que limita a população, distribuir o total limitado entre os
+  compartimentos é critério do analista (aviso), não regra.
+- **Compartimento novo** passa pelas medidas exigidas para a ocupação; cada exigência com o item da norma da medida.
+- **Escopo:** a reanálise confere os itens da CIA (Portaria 010/2018, Art. 3º, § 2º; RT 05 P1.1, 6.4.4.2). Achado novo
+  é aviso; notificar é decisão do analista, por autotutela (Art. 2º, § 2º).
+- **Campo 4:** a medida pode continuar na lista com a marcação trocada (compartimentação Sim/Não): ler a marcação.
+- **Forma não segura CA:** colegas aprovaram com resíduo de forma (quadro padrão de legenda, cota sobreposta) quando os
+  itens técnicos estavam cumpridos.

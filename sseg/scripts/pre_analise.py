@@ -191,6 +191,10 @@ def _ficha_comparar(api):
     c = api.get("caracteristica") or {}
     med = {((m.get("tipo") or {}).get("nome") or "?"): ((m.get("norma") or {}).get("nome") or "—")
            for m in (api.get("especSeguranca") or {}).get("medidas") or []}
+    # 20/12/2026 (lição 15): a medida pode seguir na lista com a marcação trocada; o diff só pelo nome não via
+    marca = {((m.get("tipo") or {}).get("nome") or "?"): "compartimentação %s, inviabilidade %s" % (
+        "Sim" if m.get("compartimentacao") else "Não", m.get("inviabilidade") or "—")
+        for m in (api.get("especSeguranca") or {}).get("medidas") or []}
     def risco(r):  # 29/11/2026: "dados em branco" do campo 5 era exigência que o diff não via (A00049826AA001)
         dados = ["%s %s" % (k, r[k]) for k in ("classe", "volume", "capacidade", "outros") if r.get(k) not in (None, "")]
         return ((r.get("risco") or {}).get("descricao") or "?") + (" (%s)" % ", ".join(dados) if dados else " (sem dados)")
@@ -210,6 +214,7 @@ def _ficha_comparar(api):
                                                        if o.get("determinaSeguranca"))),
         "Riscos específicos": "; ".join(sorted(risco(r) for r in api.get("especsRiscos") or [])),
         "_medidas": med,
+        "_marcas": marca,
     }
 
 
@@ -308,6 +313,8 @@ def mudancas(anterior, api):
     mud += ["campo 4, saiu: %s (era %s) — conferir se a definidora mudou antes de notificar a ausência" % (m, ma[m])
             for m in sorted(set(ma) - set(mb))]
     mud += ["campo 4, norma de %s: %s → %s" % (m, ma[m], mb[m]) for m in sorted(set(ma) & set(mb)) if ma[m] != mb[m]]
+    ka, kb = a.get("_marcas") or {}, b.get("_marcas") or {}
+    mud += ["campo 4, %s: %s → %s" % (m, ka[m], kb[m]) for m in sorted(set(ka) & set(kb)) if ka[m] != kb[m]]
     return mud
 
 
@@ -489,6 +496,16 @@ def pre_analisar(codigo, forcar=False):
         except OSError:
             cia_txt = ""
         cab += secao_reanalise(api, anterior_de(pasta, marcos["analise"]), marcos, cia_txt)
+        try:  # (20/12/2026) lições aprovadas pelo Átila: conferências de texto da planta e roteiro da reanálise
+            import licoes_reanalise
+            try:
+                with open(os.path.join(pasta, "marcos.json"), encoding="utf-8") as fh:
+                    marcos_lista = json.load(fh)
+            except (OSError, ValueError):
+                marcos_lista = []
+            cab += licoes_reanalise.secao(pasta, api, marcos_lista, cia_txt)
+        except Exception as e:  # noqa: BLE001 — a pré-análise sai mesmo sem esta seção
+            cab += "Conferências da reanálise: não consegui rodar (%s).\n\n" % e
         try:  # assinatura digital dentro do PDF de cada documento de envolvido (pdfsig, sem IA)
             import documentos
             cab += documentos.secao(pasta, api, cia_txt)
