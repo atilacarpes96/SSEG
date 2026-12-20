@@ -371,6 +371,33 @@ def secao_reanalise(api, anterior, marcos, cia_txt=""):
     return "\n".join(L) + "\n\n"
 
 
+def aviso_g3(api):
+    """Posto (G-3): desconto da cobertura das bombas na área a ser protegida (pedido do Átila, 20/12/2026, a partir do
+    A00049026AA001). Conferido no PDF: LC 14.376/2013, art. 31, IV; RT 01/2024, 3.7, 3.7.1, 3.7.1.3 e 3.7.2."""
+    c = (api or {}).get("caracteristica") or {}
+    if not any(((o.get("cnae") or {}).get("divisao") or "").upper() == "G-3" for o in c.get("ocupacoes") or []):
+        return ""
+    ac, ap = c.get("areaConstruida"), c.get("areaProtegida")
+    situ = ("área construída %s m², área a proteger %s m²%s" % (ac, ap, " (iguais: o desconto não foi declarado)"
+            if ac is not None and ac == ap else ""))
+    return ("== G-3 (posto): cobertura das bombas fora da área a ser protegida ==\n"
+            "%s.\n"
+            "- LC 14.376/2013, art. 31, IV (coberturas de bombas não computadas): não entram na área a ser protegida as "
+            "\"coberturas de bombas de combustível (...), desde que não sejam utilizadas para outros fins e sejam abertas "
+            "lateralmente\". O desconto é obrigatório (\"não serão computados\"); conferir na planta as duas condições.\n"
+            "- RT 01/2024, 3.7 e 3.7.1 (área protegida = construída menos o art. 31): a área descontada escolhe a tabela "
+            "inteira (Tabela 5 até 750 m² e 12 m; acima, Tabela 6G.2), não só alarme e hidrante. A restrição \"só sistemas "
+            "hidráulicos e alarme\" é do inciso VI (piscinas, banheiros), item 3.7.1.1.\n"
+            "- Na Tabela 5 (coluna A, D, E e G): saídas, iluminação, sinalização, extintores e brigada; hidrantes pela nota 8, "
+            "\"podendo ser substituído por extintores de incêndio sobre rodas\" (faculdade do RT); sem alarme, controle de "
+            "materiais, segurança estrutural e acesso de viatura.\n"
+            "- RT 01/2024, 3.7.1.3 (áreas descontadas seguem protegidas): a pista continua protegida. 3.7.2: tipo de "
+            "processo e taxa pela área total construída.\n"
+            "- Combinado em 20/12/2026: se o desconto levar a área para até 750 m² e não estiver declarado, notificar a "
+            "correção da área a ser protegida com nota em planta (modelo do banco: art. 31 + item 3.7.1), em vez de exigir "
+            "hidrante e alarme pela Tabela 6G.2.\n\n" % situ)
+
+
 def secao_notas(pasta):
     """Painel "Notas da análise técnica" do SOL (notas.json, baixado pelo sol_caixa.py; pedido do Átila, 19/11/2026):
     recado da chefia ou de outro analista fica lá e não aparece na caixa. Nota de outra pessoa vira "!!"; a do
@@ -489,6 +516,7 @@ def pre_analisar(codigo, forcar=False):
               "Feita com o JSON da base do servidor, antes de o processo chegar à caixa: quando chegar, o sol_caixa.py "
               "baixa o licenciamento de novo e esta pré-análise é refeita.\n" if da_base else ""))
     cab += secao_notas(pasta)
+    cab += aviso_g3(api)
     if (marcos.get("analise") or 0) >= 2:  # reanálise: o que mudou e as plantas trocadas vêm antes de tudo
         try:
             with open(cia_arq, encoding="utf-8") as fh:

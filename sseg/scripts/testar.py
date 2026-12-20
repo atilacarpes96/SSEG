@@ -707,6 +707,9 @@ def main():
     cia_fecho = ("Elementos Gráficos\n\nPLANTA BAIXA\n\n           1. Outros\n              Corrigir a escada.\n\n"
                  "        O   PPCI deverá ser encaminhado para nova análise no prazo de 30\n(trinta) dias corridos, sob pena\n\n"
                  "                     RIO PARDO, RS, 31 de julho de 2026\n\nAutenticação Digital\nEste documento pode ser validado\n")
+    g3 = lambda d: {"caracteristica": {"areaConstruida": 820.19, "areaProtegida": 820.19, "ocupacoes": [{"cnae": {"divisao": d}}]}}  # noqa: E731
+    caso("pré-análise: G-3 traz o aviso do art. 31, IV (cobertura das bombas) e acusa área protegida igual à construída; outra divisão não",
+         "art. 31, IV" in _pa.aviso_g3(g3("G-3")) and "desconto não foi declarado" in _pa.aviso_g3(g3("G-3")) and _pa.aviso_g3(g3("G-4")) == "")
     import licoes_reanalise as _lr  # 20/12/2026: lições aprovadas pelo Átila
     caso("lições da reanálise: soma os rótulos de população e separa o total declarado",
          _lr.populacao_planta("POPULAÇÃO = 306 PESSOAS\nPOPULACAO: 90\nPOPULAÇÃO TOTAL = 396") == (396, 396, 2))
