@@ -717,8 +717,10 @@ def main():
          [x.split(" ", 1)[1] for x in _lr.entre_analises([
              mk("Conclusão de análise de inviabilidade técnica - CIA", "2026-08-01"),
              mk("Conclusão de análise técnica - CIA", "2026-09-01"),
-             mk("Conclusão de análise de inviabilidade técnica - Deferimento", "2026-09-10")])]
-         == ["Conclusão de análise de inviabilidade técnica - Deferimento"])
+             mk("Conclusão de análise de inviabilidade técnica - Deferimento", "2026-09-10"),
+             mk("Solicitação de RECURSO distribuída para análise.", "2026-09-11"),
+             mk("Finalização de análise de Recurso de 1ª instância.", "2026-09-20")])]
+         == ["Conclusão de análise de inviabilidade técnica - Deferimento", "Finalização de análise de Recurso de 1ª instância."])
     med = lambda c: {"especSeguranca": {"medidas": [{"tipo": {"nome": "Compartimentação"}, "norma": {"nome": "IT 09"}, "compartimentacao": c}]}}  # noqa: E731
     caso("pré-análise: campo 4 com a marcação trocada (compartimentação Sim → Não) aparece no que mudou",
          any("Sim, inviabilidade — → compartimentação Não" in x for x in _pa.mudancas(med(True), med(False))), str(_pa.mudancas(med(True), med(False))))

@@ -69,7 +69,7 @@ def entre_analises(marcos_lista):
     out = []
     for m in ms:
         d = (m.get("descricao") or "")
-        if (m.get("dthMarco") or 0) > ult and re.search(r"inviabilidade|recurso", d, re.I) and re.search(r"Conclus|Deferi|Indeferi|Decis", d, re.I):
+        if (m.get("dthMarco") or 0) > ult and re.search(r"inviabilidade|recurso", d, re.I) and re.search(r"Conclus|Finaliza|Deferi|Indeferi|Decis", d, re.I):
             q = _ms(m.get("dthMarco"))
             out.append("%s %s" % (q.strftime("%d/%m/%Y") if q else "?", d))
     return out
