@@ -9,6 +9,8 @@ analistas). As 17 lições foram aprovadas pelo Átila em 20/12/2026, com três 
   - a 10 só com a parte que tem norma: população por compartimento na planta (RT de Implantação, 6.3.6.1.2.4,
     Nota 02); distribuir a população limitada por laudo entre os compartimentos é aviso, não regra;
   - a 4 cita o item 5.8.4.1 da RT 11; a 12 só entra com as medidas exigidas para a ocupação, cada uma com a norma dela.
+Lições 18 e 19 (treino às cegas do A00009804AB001) aprovadas pelo Átila em 20/12/2026: ressalva de dispensa na CIA e
+o JSON do SOL não prova o que o RT consegue editar.
 
 A pré-análise (pre_analise.py) chama secao() quando é reanálise. O que dá para conferir sem IA vira linha marcada
 ("!!" achado, "??" conferir); o resto vai como roteiro para o Claude da reanálise, que lê a pré-análise primeiro.
@@ -23,6 +25,7 @@ import subprocess
 POP = re.compile(r"POPULA[ÇC][ÃA]O\s*(TOTAL)?[^=:\n]{0,20}[=:]\s*(\d{1,5})", re.I)
 MEDIDA = re.compile(r"\b(\d{2,3}(?:[.,]\d)?)\s*[xX]\s*(\d{2,3}(?:[.,]\d)?)\b")
 DESATIVADA = re.compile(r"desativad[ao]s?", re.I)
+RESSALVA = re.compile(r"desconsiderar|caso o sistema n[ãa]o permit|se o sistema n[ãa]o permit", re.I)
 
 ROTEIRO = [
     "Item que sumiu da planta ou do cadastro: antes de dar como cumprido, ver se a população mudou ou se houve laudo "
@@ -47,6 +50,11 @@ ROTEIRO = [
     "Escopo: a reanálise confere os itens da CIA (Portaria 010/2018, Art. 3º, § 2º). Pode-se conferir o resto, mas "
     "achado novo é AVISO ao analista em \"Observações\"; se ele decidir notificar, é por autotutela (Art. 2º, § 2º) "
     "(lição 13).",
+    "Exigência da CIA com ressalva de dispensa (\"caso o sistema não permita, desconsiderar\"): se o dado não mudou, "
+    "o item conta como dispensado pela própria CIA e não vira REITERO; desconfiança de que o sistema permitia vai "
+    "como aviso em \"Observações\" (lição 18, A00009804AB001).",
+    "O JSON do SOL mostra o dado, não o que o RT consegue editar na tela: ter o campo (ex.: subsolo por ocupação "
+    "subsidiária) não prova que o RT podia corrigi-lo. Não concluir pelo JSON o que o sistema permite (lição 19).",
     "Exigência de documento: conferir na lista de documentos do processo (seção \"Documentos dos envolvidos\") "
     "antes de reiterar (lição 17). Cadastro da análise anterior: \"O que mudou no cadastro\" (lição 16).",
 ]
@@ -107,6 +115,15 @@ def _plantas(pasta):
     return [f for f in todos if f not in antes], antes
 
 
+def ressalvas(cia_txt):
+    """Trechos da CIA anterior com ressalva de dispensa (lição 18, aprovada em 20/12/2026)."""
+    out = []
+    for par in re.split(r"\n\s*-\s+", cia_txt or ""):
+        if RESSALVA.search(par):
+            out.append(" ".join(par.split())[:140])
+    return out
+
+
 def secao(pasta, api, marcos_lista=None, cia_txt=""):
     L = ["== Conferências da reanálise (lições aprovadas em 20/12/2026, licoes_reanalise.py) =="]
     meio = entre_analises(marcos_lista)
@@ -148,5 +165,8 @@ def secao(pasta, api, marcos_lista=None, cia_txt=""):
     if re.search(r"escada", cia_txt or "", re.I):
         L.append("?? A CIA anterior trata de escada: se a largura passou de 2,20 m, conferir o corrimão intermediário "
                  "(RT 11, 5.8.4.1, a e b) (lição 4).")
+    for r in ressalvas(cia_txt):
+        L.append("?? Item da CIA anterior com ressalva de dispensa: \"%s...\". Dado sem mudança = dispensado pela própria "
+                 "CIA, não REITERO; o resto é aviso (lição 18)." % r)
     L += ["", "Roteiro da reanálise:"] + ["  - " + r for r in ROTEIRO]
     return "\n".join(L) + "\n\n"

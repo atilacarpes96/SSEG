@@ -715,6 +715,9 @@ def main():
          _lr.populacao_planta("POPULAÇÃO = 306 PESSOAS\nPOPULACAO: 90\nPOPULAÇÃO TOTAL = 396") == (396, 396, 2))
     caso("lições da reanálise: medidas LxA de porta mudadas aparecem no diff",
          _lr.medidas_lxa("200x220 160x220") - _lr.medidas_lxa("220x220 160x220") == {"200x220"})
+    caso("lições da reanálise: item da CIA com ressalva \"desconsiderar\" é apontado, o sem ressalva não (lição 18)",
+         len(_lr.ressalvas("1. Outros\n - REITERO: informar o subsolo na D-1. Caso o sistema não permita a correção, "
+                           "desconsiderar esta notificação.\n - Marcar o J-4 como definidora.")) == 1)
     mk = lambda d, t: {"dthMarco": ms(t), "descricao": d}  # noqa: E731
     caso("lições da reanálise: laudo deferido depois da última CIA é apontado, o de antes não",
          [x.split(" ", 1)[1] for x in _lr.entre_analises([

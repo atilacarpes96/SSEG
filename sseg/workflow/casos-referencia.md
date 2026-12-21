@@ -280,3 +280,7 @@ colega decidiu). A pré-análise da reanálise traz as conferências automática
 - **Campo 4:** a medida pode continuar na lista com a marcação trocada (compartimentação Sim/Não): ler a marcação.
 - **Forma não segura CA:** colegas aprovaram com resíduo de forma (quadro padrão de legenda, cota sobreposta) quando os
   itens técnicos estavam cumpridos.
+- **Ressalva de dispensa na CIA** ("caso o sistema não permita, desconsiderar"): dado sem mudança na resposta = item
+  dispensado pela própria CIA, não REITERO; o que restar de dúvida vai como aviso (A00009804AB001, lição 18).
+- **JSON do SOL não é a tela do RT:** o campo existir no JSON (ex.: subsolo por ocupação subsidiária) não prova que o
+  RT consegue editá-lo (lição 19).
