@@ -55,7 +55,7 @@ CIRC = re.compile(r"\bcirc(?:\.|ula[çc][ãa]o\b|ula[çc][õo]es\b)", re.I)
 CAP_GLP = re.compile(r"\b\d[\d.,]*\s*kg\b|\bP\s*-?\s*(?:13|20|45|90|190)\b", re.I)
 GRAFICO = re.compile(r"(?:retirar|remover|excluir|suprimir)[^.]{0,80}?(?:s[íi]mbolo|legenda|hachura|acabamento)", re.I)
 # RT 11, Anexo A, Tabela 1 — só as divisões com densidade por m² sem condição (pessoas por m²)
-DENSIDADE = {"C": 1 / 5, "D": 1 / 7, "F-1": 1 / 3, "F-2": 1, "F-5": 1, "F-8": 1, "F-3": 2, "F-6": 2, "F-7": 2, "F-9": 2,
+DENSIDADE = {"B": 1 / 15, "C": 1 / 5, "D": 1 / 7, "F-1": 1 / 3, "F-2": 1, "F-5": 1, "F-8": 1, "F-3": 2, "F-6": 2, "F-7": 2, "F-9": 2,
              "F-10": 2, "F-11": 2, "F-12": 2, "F-4": 1 / 3, "G-4": 1 / 20, "G-5": 1 / 20, "H-1": 1 / 7, "H-6": 1 / 7,
              "H-4": 1 / 7, "H-5": 1 / 7, "I": 1 / 10, "J": 1 / 30, "L-1": 1 / 3, "L-2": 1 / 10, "L-3": 1 / 10,
              "M-2": 1 / 10, "M-3": 1 / 10, "M-5": 1 / 10}
@@ -310,9 +310,11 @@ def pessoas_planta(txt):
 def conta_populacao(area, declarado, divisoes):
     """Texto do achado quando a população declarada fica abaixo de área × densidade (lição 37; RT 11, Anexo A, Tabela 1
     e Notas B, H e P); None se atende. Entre as densidades possíveis vale a mais próxima do declarado: a escolha da
-    densidade certa é do analista."""
-    ds = {DENSIDADE.get(d) or DENSIDADE.get(d.split("-")[0]) for d in divisoes if d} | {1 / 7}
-    ds.discard(None)
+    densidade certa é do analista. Só pega o corte para menos: abaixo da metade do cálculo pode ser outra densidade."""
+    ds = {DENSIDADE.get(d) or DENSIDADE.get(d.split("-")[0]) for d in divisoes if d and not re.match(r"G-[1236]", d)}
+    if not ds or None in ds:  # A, E, H-2, H-3, M-1: a conta não é só área do compartimento × densidade; não acusar
+        return None
+    ds.add(1 / 7)
     if any(d.startswith("J") for d in divisoes):
         ds.add(1 / 10)
     if not area or not declarado:
@@ -378,7 +380,8 @@ def centrais_glp(pdf):
 def recortes_licoes_37_40(pdfs, cia_txt, destino):
     """Recortes dos rótulos \"n PESSOAS\" (se a CIA fala de população) e da central de GLP (se a CIA fala dela)."""
     import palpite_local as pl
-    alvos = []
+    import time
+    alvos, fim = [], time.time() + 60  # planta pesada leva ~20 s; a pré-análise não pode ficar minutos nisso
     for pdf in pdfs:
         if re.search(r"popula[çc]", cia_txt or "", re.I):
             try:
@@ -387,7 +390,7 @@ def recortes_licoes_37_40(pdfs, cia_txt, destino):
                 ws = {}
             for pg in sorted(ws):
                 alvos += [("populacao", pdf, pg, x, y) for termo in ("pessoas", "pessoa") for x, y in pl.ocorrencias(ws[pg], termo)[:6]]
-        if re.search(r"\bGLP\b", cia_txt or ""):
+        if re.search(r"\bGLP\b", cia_txt or "") and time.time() < fim:
             alvos += [("central_glp", pdf, pg, x, y) for pg, x, y in centrais_glp(pdf)[:3]]
     feitos, conta = [], {}
     for nome, pdf, pg, x, y in alvos:
@@ -423,9 +426,10 @@ def linhas_37_41(cia_txt, txt_antes, txt_depois, api, recortes=()):
                      "ou rótulo repetido. Se não bater, um item só, com a soma total (lição 39)." % (
                          "??" if sum(n) != sol else "  ", ", ".join(map(str, n[:15])), sum(n), sol))
         if pop:
-            L.append("   Recortes dos rótulos de população, para refazer a conta com a área nova (lição 37): %s." % "; ".join(pop))
+            L.append("   Recortes dos rótulos de população (lição 37): %s. Se o recorte mostrar placa de lotação, a área do "
+                     "compartimento não está nele: ler o rótulo da sala na prancha antes de refazer a conta." % "; ".join(pop))
     a, d = len(CIRC.findall(txt_antes or "")), len(CIRC.findall(txt_depois or ""))
-    if a and not d:
+    if a and not d and len((txt_depois or "").split()) >= 0.5 * len((txt_antes or "").split()):  # texto não virou desenho
         L.append("?? Os rótulos \"Circ.\" sumiram da planta (%d → 0): se as salas vizinhas cresceram em área parecida, a "
                  "circulação foi somada a elas e o pedido está cumprido (lição 38)." % a)
     if re.search(r"\bGLP\b", cia):
@@ -485,7 +489,7 @@ def secao(pasta, api, marcos_lista=None, cia_txt=""):
                 L.append("?? Há laudo no meio: se ele limitou a população, a planta deve mostrar a população de cada "
                          "compartimento (RT de Implantação, 6.3.6.1.2.4, Nota 02). Distribuir o total limitado entre os "
                          "compartimentos é critério do analista, não regra (aviso).")
-        else:
+        elif not pessoas_planta(txt):
             L.append("?? Não achei rótulos \"POPULAÇÃO = n\" na planta: a população de cada compartimento é exigida na "
                      "camada de saída de emergência (RT de Implantação, 6.3.6.1.2.4, Nota 02). Conferir na planta.")
         if antes:

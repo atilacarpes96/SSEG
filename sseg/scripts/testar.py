@@ -740,6 +740,12 @@ def main():
     caso("lições da reanálise: população cortada para menos é achada, a que atende não (lição 37; RT 11, Anexo A, Nota B)",
          [bool(_lr.conta_populacao(a, n, ["F-12", "J-1 a J-4"])) for a, n in
           ((236.32, 472), (237.45, 474), (45.05, 6), (236.32, 473), (45.05, 7), (35.68, 6), (35.68, 2))] == [True] * 3 + [False] * 4)
+    caso("lições da reanálise: B a 1/15 e divisão sem densidade por área não viram achado (lição 37, revisão de 21/12)",
+         [_lr.conta_populacao(100, n, d) for n, d in ((10, ["B-1"]), (10, ["A-2", "D-1"]), (10, ["E-1"]), (10, ["H-3"]))] == [None] * 4
+         and bool(_lr.conta_populacao(100, 14, ["D-1", "G-2"])))
+    caso("lições da reanálise: planta nova sem texto não conta como circulação retirada (lição 38, revisão de 21/12)",
+         _lr.linhas_37_41("", "Circ. 12,77m² sala copa", "", {}) == []
+         and len(_lr.linhas_37_41("", "Circ. 12,77m² sala copa", "sala 40,00m² copa", {})) == 1)
     caso("lições da reanálise: área e pessoas do mesmo rótulo viram par, densidade e total não (lição 37)",
          _lr.pares_area_populacao("F12 - SALÃO - 236,32m² - 472 PESSOAS     Á=3,78m²") == [(236.32, 472)]
          and _lr.pessoas_planta("1 PESSOA/7 m²\nPOPULAÇÃO TOTAL: 162 pessoas\n6 PESSOAS\n1.450 pessoas") == [6, 1450])
