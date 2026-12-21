@@ -9,6 +9,10 @@ analistas). As 17 lições foram aprovadas pelo Átila em 20/12/2026, com três 
   - a 10 só com a parte que tem norma: população por compartimento na planta (RT de Implantação, 6.3.6.1.2.4,
     Nota 02); distribuir a população limitada por laudo entre os compartimentos é aviso, não regra;
   - a 4 cita o item 5.8.4.1 da RT 11; a 12 só entra com as medidas exigidas para a ocupação, cada uma com a norma dela.
+Lições 37 a 41 (treino às cegas do A00010683AA002) aprovadas pelo Átila em 21/12/2026: conta da população com a área da
+planta nova, circulação somada à sala, um item só para a diferença com o campo 3, capacidade do GLP desenhada em linhas
+e retirada parcial de símbolo ou legenda. Conferidas no PDF: RT 11, 5.3 e Notas (B), (H) e (P) da Tabela 1; RT de
+Implantação, 6.3.6.1.2.4, Nota 02. A norma diz "mínimos aceitáveis" e não fala em arredondar: por isso é "??".
 Lições 24 a 36 (treino às cegas de 21/12: A00036904AA002 e A00017004AA001) aprovadas pelo Átila em 21/12/2026;
 RT 14 (5.4.1.1, 5.4.3.2, Tabela 2) e RT 10/2024 (5.1.2, a) conferidas no PDF antes de aplicar.
 Lições 20 a 23 (treino às cegas do A00045247AB001) aprovadas pelo Átila em 21/12/2026: item de desenho sem mudança de
@@ -45,6 +49,16 @@ TERMOS_ITEM = ("extintor", "hidrante", "mangotinho", "botoeira", "acionador", "a
                "chuveiro", "isolamento", "parede corta-fogo", "mezanino", "escada", "rampa", "corrimão", "guarda-corpo",
                "porta", "saída", "iluminação", "sinalização", "central de GLP", "GLP", "tanque", "IBC", "vaso de pressão",
                "recalque", "reservatório", "RTI", "viatura", "escala", "legenda", "quadro de áreas", "população")
+PESSOAS = re.compile(r"(?<![\d.,/])(\d{1,2}\.\d{3}|\d{1,5})\s*PESSOAS?\b(?!\s*(?:/|POR\b))", re.I)
+AREA_M2 = re.compile(r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+,\d{1,2}|\d+[.,]\d{1,2})\s*m(?:²|2\b)", re.I)
+CIRC = re.compile(r"\bcirc(?:\.|ula[çc][ãa]o\b|ula[çc][õo]es\b)", re.I)
+CAP_GLP = re.compile(r"\b\d[\d.,]*\s*kg\b|\bP\s*-?\s*(?:13|20|45|90|190)\b", re.I)
+GRAFICO = re.compile(r"(?:retirar|remover|excluir|suprimir)[^.]{0,80}?(?:s[íi]mbolo|legenda|hachura|acabamento)", re.I)
+# RT 11, Anexo A, Tabela 1 — só as divisões com densidade por m² sem condição (pessoas por m²)
+DENSIDADE = {"C": 1 / 5, "D": 1 / 7, "F-1": 1 / 3, "F-2": 1, "F-5": 1, "F-8": 1, "F-3": 2, "F-6": 2, "F-7": 2, "F-9": 2,
+             "F-10": 2, "F-11": 2, "F-12": 2, "F-4": 1 / 3, "G-4": 1 / 20, "G-5": 1 / 20, "H-1": 1 / 7, "H-6": 1 / 7,
+             "H-4": 1 / 7, "H-5": 1 / 7, "I": 1 / 10, "J": 1 / 30, "L-1": 1 / 3, "L-2": 1 / 10, "L-3": 1 / 10,
+             "M-2": 1 / 10, "M-3": 1 / 10, "M-5": 1 / 10}
 RESSALVA = re.compile(r"desconsiderar\s+(est[ae]|a presente)\s+(notifica|exig|item|inconformidade)|"
                       r"caso o sistema n[ãa]o permit|se o sistema n[ãa]o permit", re.I)
 
@@ -101,6 +115,18 @@ ROTEIRO = [
     "\"indefinida\", com a lista do que falta conferir (lição 34).",
     "Exigência nova por autotutela: parágrafo inteiro, em linha própria, no fim do item (Portaria 010/2018, Art. 2º, "
     "§ 2º); a revisão da CIA acusa o parágrafo quebrado (lição 28).",
+    "População de compartimento que mudou: refazer área × densidade com a área escrita na planta NOVA, não a antiga (ler "
+    "no recorte quando a área não sai no texto). Valor abaixo do cálculo ou cortado para menos é achado: a Tabela 1 traz "
+    "os \"mínimos aceitáveis\" (RT 11, 5.3 e Anexo A, Nota B); a norma não fala em arredondar, a decisão é do analista. "
+    "Cozinha e apoio pela Nota H; depósito de acesso esporádico pode usar a Nota P (lição 37).",
+    "Rótulos \"Circ.\" que sumiram com a sala vizinha crescendo em área parecida: a circulação foi somada à sala. Cumpre o "
+    "pedido, não vira exigência nova (lição 38).",
+    "População da planta diferente do campo 3: um item só, com a soma total. Item separado só quando a ocupação de um "
+    "compartimento estiver errada ou faltar o dado exigido nele (RT de Implantação, 6.3.6.1.2.4, Nota 02) (lição 39).",
+    "Central de GLP sem \"kg\" ou \"P-45\" no texto: a capacidade pode estar desenhada em linhas. Olhar o recorte da "
+    "central; sem ele o item fica \"não dá para ver\", nunca REITERO (lição 40).",
+    "Item gráfico sem efeito na segurança (símbolo ou legenda a retirar): se o RT tirou a maior parte e sobrou resto, não "
+    "reiterar sozinho; dizer o que sobrou e onde, e perguntar ao analista se aceita (lição 41).",
     "Exigência de documento: conferir na lista de documentos do processo (seção \"Documentos dos envolvidos\") "
     "antes de reiterar (lição 17). Cadastro da análise anterior: \"O que mudou no cadastro\" (lição 16).",
 ]
@@ -272,6 +298,150 @@ def razao_escala(ws_a, ws_d):
     return round(statistics.median(r), 2) if len(r) >= 10 else None
 
 
+def pessoas_planta(txt):
+    """Números dos rótulos \"n PESSOAS\" da planta, fora os de total (lição 37)."""
+    out = []
+    for m in PESSOAS.finditer(txt or ""):
+        if not re.search(r"total[^\n]{0,25}\Z", txt[max(0, m.start() - 40):m.start()], re.I):
+            out.append(int(m.group(1).replace(".", "")))
+    return out
+
+
+def conta_populacao(area, declarado, divisoes):
+    """Texto do achado quando a população declarada fica abaixo de área × densidade (lição 37; RT 11, Anexo A, Tabela 1
+    e Notas B, H e P); None se atende. Entre as densidades possíveis vale a mais próxima do declarado: a escolha da
+    densidade certa é do analista."""
+    ds = {DENSIDADE.get(d) or DENSIDADE.get(d.split("-")[0]) for d in divisoes if d} | {1 / 7}
+    ds.discard(None)
+    if any(d.startswith("J") for d in divisoes):
+        ds.add(1 / 10)
+    if not area or not declarado:
+        return None
+    calc = min((area * d for d in ds), key=lambda c: abs(c - declarado))
+    if declarado >= calc - 0.005 or declarado < calc * 0.5:
+        return None
+    return "%.2f m² dá %.2f, a planta diz %d" % (area, calc, declarado)
+
+
+def pares_area_populacao(txt):
+    """[(área, pessoas)] dos rótulos em que as duas estão na mesma linha do texto, no mesmo rótulo (lição 37)."""
+    out = []
+    for linha in (txt or "").splitlines():
+        for parte in re.split(r"\s{3,}", linha):
+            a, p = AREA_M2.findall(parte), PESSOAS.findall(parte)
+            if len(a) == 1 and len(p) == 1:
+                v = a[0].replace(".", "").replace(",", ".") if "," in a[0] else a[0]
+                out.append((float(v), int(p[0].replace(".", ""))))
+    return out
+
+
+def centrais_glp(pdf):
+    """[(página, x, y)] do hexágono de seis raios, símbolo usual da central de GLP, achado no desenho vetorial (lição 40).
+    Pode trazer também o da legenda. Lista vazia sem PyMuPDF ou sem o símbolo: não prova que a central falta."""
+    import math
+    try:
+        import cotas_desenho
+        doc = cotas_desenho._fitz().open(pdf)
+    except Exception:  # noqa: BLE001
+        return []
+    out = []
+    for n, p in enumerate(doc, 1):
+        m, raios = p.rotation_matrix, {}
+
+        def raio(c, q):
+            L = math.hypot(q[0] - c[0], q[1] - c[1])
+            if 4 <= L <= 40:
+                raios.setdefault((round(c[0]), round(c[1])), []).append((L, math.degrees(math.atan2(q[1] - c[1], q[0] - c[0])) % 360))
+        for d in p.get_drawings():
+            for i in d["items"]:
+                if i[0] != "l":
+                    continue
+                a, b = i[1] * m, i[2] * m
+                a, b = (a.x, a.y), (b.x, b.y)
+                raio(a, b)
+                raio(b, a)
+                meio = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+                raio(meio, a)
+                raio(meio, b)
+        achados = []
+        for c, v in raios.items():
+            for L, ang in v[:12] if len(v) >= 6 else []:
+                iguais = [x for l2, x in v if abs(l2 - L) <= 0.12 * L]
+                if all(any(abs((x - ang - k * 60 + 180) % 360 - 180) < 6 for x in iguais) for k in range(6)):
+                    if not any(abs(c[0] - o[0]) < 15 and abs(c[1] - o[1]) < 15 for o in achados):
+                        achados.append(c)
+                    break
+        out += [(n, x, y) for x, y in achados]
+    return out
+
+
+def recortes_licoes_37_40(pdfs, cia_txt, destino):
+    """Recortes dos rótulos \"n PESSOAS\" (se a CIA fala de população) e da central de GLP (se a CIA fala dela)."""
+    import palpite_local as pl
+    alvos = []
+    for pdf in pdfs:
+        if re.search(r"popula[çc]", cia_txt or "", re.I):
+            try:
+                ws, _ = pl.palavras(pdf)
+            except Exception:  # noqa: BLE001
+                ws = {}
+            for pg in sorted(ws):
+                alvos += [("populacao", pdf, pg, x, y) for termo in ("pessoas", "pessoa") for x, y in pl.ocorrencias(ws[pg], termo)[:6]]
+        if re.search(r"\bGLP\b", cia_txt or ""):
+            alvos += [("central_glp", pdf, pg, x, y) for pg, x, y in centrais_glp(pdf)[:3]]
+    feitos, conta = [], {}
+    for nome, pdf, pg, x, y in alvos:
+        if conta.get(nome, 0) >= 6:
+            continue
+        conta[nome] = conta.get(nome, 0) + 1
+        arq = os.path.join(destino, "%s_%02d.jpg" % (nome, conta[nome]))
+        try:
+            os.makedirs(destino, exist_ok=True)
+            dados = pl.recorte(pdf, pg, [x - 170, y - 110, x + 170, y + 110], 0, dpi=130, jpeg=True)
+            with open(arq, "wb") as fh:
+                fh.write(dados)
+            feitos.append((nome, arq))
+        except Exception:  # noqa: BLE001
+            pass
+    return feitos
+
+
+def linhas_37_41(cia_txt, txt_antes, txt_depois, api, recortes=()):
+    """Linhas das lições 37 a 41 para a pré-análise e para o treino às cegas. `recortes`: [(nome, caminho mostrado)]."""
+    L, car = [], ((api or {}).get("caracteristica") or {})
+    cia = cia_txt or ""
+    divs = [((o.get("cnae") or {}).get("divisao") or "") for o in car.get("ocupacoes") or []]
+    contas = list(dict.fromkeys(c for a, n in pares_area_populacao(txt_depois) for c in [conta_populacao(a, n, divs)] if c))
+    if contas:
+        L.append("?? População abaixo de área × densidade na planta nova: %s. A Tabela 1 traz os \"mínimos aceitáveis\" (RT 11, "
+                 "5.3 e Anexo A, Nota B). Conferir a densidade usada (lição 37)." % "; ".join(contas[:8]))
+    if re.search(r"popula[çc]", cia, re.I):
+        n, sol = pessoas_planta(txt_depois), car.get("populacaoTotal")
+        pop = [r for k, r in recortes if k == "populacao"]
+        if n:
+            L.append("%s Rótulos \"n PESSOAS\" na planta nova: %s, somando %d; campo 3 do SOL: %s. Pode incluir placa de lotação "
+                     "ou rótulo repetido. Se não bater, um item só, com a soma total (lição 39)." % (
+                         "??" if sum(n) != sol else "  ", ", ".join(map(str, n[:15])), sum(n), sol))
+        if pop:
+            L.append("   Recortes dos rótulos de população, para refazer a conta com a área nova (lição 37): %s." % "; ".join(pop))
+    a, d = len(CIRC.findall(txt_antes or "")), len(CIRC.findall(txt_depois or ""))
+    if a and not d:
+        L.append("?? Os rótulos \"Circ.\" sumiram da planta (%d → 0): se as salas vizinhas cresceram em área parecida, a "
+                 "circulação foi somada a elas e o pedido está cumprido (lição 38)." % a)
+    if re.search(r"\bGLP\b", cia):
+        glp = [r for k, r in recortes if k == "central_glp"]
+        cap = sorted({" ".join(x.split()) for x in CAP_GLP.findall(txt_depois or "")})
+        L.append("?? Central de GLP: %s; %s (lição 40)." % (
+            "no texto da planta nova há " + ", ".join(cap[:6]) + " (pode ser de extintor ou de outro item)" if cap
+            else "sem capacidade no texto da planta nova, o que não prova que falta (pode estar desenhada em linhas)",
+            "olhar os recortes " + "; ".join(glp) if glp
+            else "o símbolo não foi achado no desenho: sem ver a central, \"não dá para ver\", nunca REITERO"))
+    if GRAFICO.search(" ".join(cia.split())):
+        L.append("?? A CIA mandou retirar símbolo ou legenda: se sobrou só parte, não reiterar sozinho; dizer o que sobrou e "
+                 "perguntar ao analista se aceita (lição 41).")
+    return L
+
+
 def docs_resumo(api):
     """ARTs e documentos/procurações dos envolvidos, sem nome de pessoa (lições 29 e 36). O mais recente de cada papel
     é o de maior id de arquivo (o SOL numera em ordem de inclusão)."""
@@ -383,6 +553,13 @@ def secao(pasta, api, marcos_lista=None, cia_txt=""):
                 if r:
                     L.append("?? Item de escala: distância entre os mesmos rótulos mudou na razão %.2f (depois/antes); perto "
                              "de 0,5 indica 1:50 → 1:100. Indício, não prova: confirmar por cota (lição 33)." % r)
+    if atuais:
+        try:
+            rec = recortes_licoes_37_40(atuais, cia_txt, os.path.join(pasta, "recortes-licoes"))
+            L += linhas_37_41(cia_txt, "\n".join(texto_pdf(f) for f in antes), txt, api,
+                              [(n, os.path.relpath(a, pasta)) for n, a in rec])
+        except Exception as e:  # noqa: BLE001
+            L.append("?? As conferências das lições 37 a 41 falharam (%s): seguir o roteiro." % e)
     docs = []
     try:
         docs = docs_resumo(api)

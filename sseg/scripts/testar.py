@@ -737,6 +737,18 @@ def main():
     _wd = [(w[0], w[1] / 2, w[2] / 2, w[3] / 2, w[4] / 2, "") for w in _wa]
     caso("lições da reanálise: razão de escala pela distância entre os mesmos rótulos (lição 33)",
          _lr.razao_escala(_wa, _wd) == 0.5)
+    caso("lições da reanálise: população cortada para menos é achada, a que atende não (lição 37; RT 11, Anexo A, Nota B)",
+         [bool(_lr.conta_populacao(a, n, ["F-12", "J-1 a J-4"])) for a, n in
+          ((236.32, 472), (237.45, 474), (45.05, 6), (236.32, 473), (45.05, 7), (35.68, 6), (35.68, 2))] == [True] * 3 + [False] * 4)
+    caso("lições da reanálise: área e pessoas do mesmo rótulo viram par, densidade e total não (lição 37)",
+         _lr.pares_area_populacao("F12 - SALÃO - 236,32m² - 472 PESSOAS     Á=3,78m²") == [(236.32, 472)]
+         and _lr.pessoas_planta("1 PESSOA/7 m²\nPOPULAÇÃO TOTAL: 162 pessoas\n6 PESSOAS\n1.450 pessoas") == [6, 1450])
+    _l = "\n".join(_lr.linhas_37_41("- Informar a população das circulações.\n- Informar a capacidade da central de GLP.\n- Deverá retirar "
+                                    "da planta os símbolos e a\n legenda de acabamentos.", "Circ. 12,77m²", "Sala 01\n6 PESSOAS",
+                                    {"caracteristica": {"populacaoTotal": 7}}))
+    caso("lições da reanálise: circulação somada, GLP sem kg nunca REITERO e retirada parcial saem como pergunta (lições 38 a 41)",
+         all(x in _l for x in ("(1 → 0)", "nunca REITERO", "(lição 41)", "somando 6; campo 3 do SOL: 7")) and "!!" not in _l
+         and _lr.linhas_37_41("- Corrigir a escada.", "", "", {}) == [])
     import revisar_cia as _rc
     class _S:
         def __init__(self): self.a = []

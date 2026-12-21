@@ -298,3 +298,9 @@ colega decidiu). A pré-análise da reanálise traz as conferências automática
   procuração pela mais recente; pergunta sem resposta volta ao analista antes de fechar; Acesso de Viaturas no campo 4
   não prova a via interna (RT 10/2024, 5.1.2, a: 6 m); termos dos itens buscados no texto inteiro; escala pela razão
   das distâncias entre rótulos (indício); item em "não dá para ver" deixa a conclusão indefinida, nunca CA.
+- **Treino de 21/12 (A00010683AA002), lições 37 a 41:** população que mudou se refaz com a área da planta nova; valor abaixo
+  do cálculo é achado (RT 11, 5.3 e Anexo A, Nota B: "mínimos aceitáveis"; a norma não fala em arredondar). Cozinha pela
+  Nota H; depósito de acesso esporádico pode usar a Nota P (1/7 m² em F-6, F-11 e F-12). "Circ." que sumiu com a sala
+  crescendo = circulação somada, cumprido. Diferença com o campo 3 = um item só, com a soma (dado de cada compartimento:
+  RT de Implantação, 6.3.6.1.2.4, Nota 02). GLP sem "kg" no texto pode estar desenhado ("2 X P45" em linhas): sem ver a
+  central, "não dá para ver", nunca REITERO. Símbolo ou legenda retirados em parte: perguntar se aceita o que sobrou.
