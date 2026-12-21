@@ -181,6 +181,38 @@ def confere_conteudo(caixas, s):
         s.ok("Abertura com hífen, sem requisito de instalação e sem Decreto redundante com RT, sem lacuna.")
 
 
+# 21/12/2026 (lição 28, aprovada pelo Átila): parágrafo de autotutela quebrado ou faltando (Portaria 010/2018, Art. 2º, § 2º)
+AUTOTUTELA = ("Exigência não apontada na análise anterior, notificada com base no poder de autotutela da administração "
+              "pública, conforme o Art. 2º, § 2º, da Portaria CBMRS/DSPCI n.º 010/2018.")
+_AUTO_PEDACO = re.compile(r"autotutela|n[ãa]o apontada na an[áa]lise anterior|Portaria CBMRS/DSPCI n\.?\s*º?\s*010", re.I)
+
+
+def confere_autotutela(caixas, anterior, s):
+    s.titulo("Parágrafo de autotutela")
+    inteiro = " ".join(sseg._norm(AUTOTUTELA).split())
+    achou = False
+    pars_ant = [x for x in re.split(r"\n\s*\n", anterior or "") if len(x.strip()) > 40]
+    for rot, txt in caixas:
+        for par in re.split(r"\n\s*\n", txt or ""):
+            p = " ".join(par.split())
+            if not p:
+                continue
+            if _AUTO_PEDACO.search(p) and inteiro not in " ".join(sseg._norm(p).split()):
+                s.atencao("%s — parágrafo de autotutela incompleto: '%s...'. Texto inteiro, em linha própria: %s"
+                          % (rot, p[:70], AUTOTUTELA))
+                achou = True
+        if anterior and not re.search(r"\breitero\b", txt, re.I) and len(txt.strip()) > 80 \
+                and not _AUTO_PEDACO.search(txt) and not re.search(r"j[áa] citad", txt, re.I):
+            a = _palavras(txt)
+            melhor = max((len(a & _palavras(x)) / (len(a | _palavras(x)) or 1) for x in pars_ant), default=0)
+            if melhor < 0.15:
+                s.pergunta("%s — sem parágrafo parecido na CIA anterior (melhor %.0f%%) e sem o parágrafo de autotutela: "
+                           "se é exigência nova, acrescentar o parágrafo em linha própria." % (rot, melhor * 100))
+                achou = True
+    if not achou:
+        s.ok("Parágrafo de autotutela inteiro onde aparece.")
+
+
 def confere_citacoes(texto, protocolo, s):
     s.titulo("Itens de norma citados")
     idx = sseg._dados("indice_normas.json")["normas"]
@@ -393,6 +425,7 @@ def revisar(a):
 
     if str(p.get("analise", "")) == "1" and (re.search(r"\bREITER", texto_cia) or any(re.search(r"\bREITER", t) for _, t in caixas)):
         s.erro("REITERO numa 1ª análise: não há notificação anterior para reiterar.")
+    confere_autotutela(caixas, texto_de(a.anterior) if a.anterior else None, s)
     confere_reitero(caixas if (a.textos or getattr(a, "caixas", None) is not None) else [("CIA", x) for x in re.split(r"\n\s*\n", texto_cia)],
                     texto_de(a.anterior) if a.anterior else None, s)
     return s

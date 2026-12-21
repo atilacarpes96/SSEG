@@ -292,3 +292,9 @@ colega decidiu). A pré-análise da reanálise traz as conferências automática
   (lição 22).
 - **Copa/refeitório em F-8:** população pelos assentos fixos desenhados, RT 11, Anexo A, Nota N ("será admitido o
   layout dos assentos fixos (permanente) apresentado em planta baixa") (lição 23).
+- **Treino de 21/12 (A00036904AA002, A00017004AA001), lições 24 a 36:** extintor abaixo de 10-B é aviso (RT 14,
+  5.4.1.1 e 5.4.3.2); "a legenda não indica" só depois de buscar na prancha inteira; quadro de áreas da planta x SOL
+  com os dois números; um pedido por decisão; parágrafo de autotutela inteiro (a revisão da CIA acusa); ART e
+  procuração pela mais recente; pergunta sem resposta volta ao analista antes de fechar; Acesso de Viaturas no campo 4
+  não prova a via interna (RT 10/2024, 5.1.2, a: 6 m); termos dos itens buscados no texto inteiro; escala pela razão
+  das distâncias entre rótulos (indício); item em "não dá para ver" deixa a conclusão indefinida, nunca CA.

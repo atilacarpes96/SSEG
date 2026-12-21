@@ -9,6 +9,8 @@ analistas). As 17 lições foram aprovadas pelo Átila em 20/12/2026, com três 
   - a 10 só com a parte que tem norma: população por compartimento na planta (RT de Implantação, 6.3.6.1.2.4,
     Nota 02); distribuir a população limitada por laudo entre os compartimentos é aviso, não regra;
   - a 4 cita o item 5.8.4.1 da RT 11; a 12 só entra com as medidas exigidas para a ocupação, cada uma com a norma dela.
+Lições 24 a 36 (treino às cegas de 21/12: A00036904AA002 e A00017004AA001) aprovadas pelo Átila em 21/12/2026;
+RT 14 (5.4.1.1, 5.4.3.2, Tabela 2) e RT 10/2024 (5.1.2, a) conferidas no PDF antes de aplicar.
 Lições 20 a 23 (treino às cegas do A00045247AB001) aprovadas pelo Átila em 21/12/2026: item de desenho sem mudança de
 texto vira "não dá para ver" com recorte; recorte em volta de cada ambiente citado na CIA; porta "mantida aberta"
 (Anexo D) só no 5.5.4.9; F-8 com assentos fixos pela Nota N do Anexo A (as duas últimas conferidas no PDF da RT 11).
@@ -36,6 +38,13 @@ AMBIENTES = ("copa", "cozinha", "refeitório", "tesouraria", "cofre", "SAO", "de
              "central de GLP", "subestação", "gerador", "CPD", "arquivo", "dormitório", "alojamento", "garagem",
              "salão de festas", "brinquedoteca", "academia", "sala de reunião", "sala de aula", "laboratório",
              "oficina", "despensa", "mezanino", "subsolo", "guarita")
+CAPACIDADE = re.compile(r"\b(?:(\d{1,2})\s*-?\s*A\s*:\s*)?(\d{1,3})\s*-?\s*B\s*(?::\s*C)?\b")
+AREA_QUADRO = re.compile(r"[ÁA]REA\s+(?:CONSTRU[ÍI]DA\s+)?TOTAL[^:=\n]{0,45}[:=]\s*(\d{1,3}(?:\.\d{3})*,\d{1,2}|\d+,\d{1,2})\s*m",
+                         re.I)
+TERMOS_ITEM = ("extintor", "hidrante", "mangotinho", "botoeira", "acionador", "alarme", "detector", "sprinkler",
+               "chuveiro", "isolamento", "parede corta-fogo", "mezanino", "escada", "rampa", "corrimão", "guarda-corpo",
+               "porta", "saída", "iluminação", "sinalização", "central de GLP", "GLP", "tanque", "IBC", "vaso de pressão",
+               "recalque", "reservatório", "RTI", "viatura", "escala", "legenda", "quadro de áreas", "população")
 RESSALVA = re.compile(r"desconsiderar\s+(est[ae]|a presente)\s+(notifica|exig|item|inconformidade)|"
                       r"caso o sistema n[ãa]o permit|se o sistema n[ãa]o permit", re.I)
 
@@ -79,6 +88,19 @@ ROTEIRO = [
     "Copa ou refeitório reclassificado como F-8: \"será admitido o layout dos assentos fixos (permanente) apresentado "
     "em planta baixa\" para a população (RT 11, Anexo A, Nota N); cozinha e apoio pela Nota H (1 pessoa/7 m²) "
     "(lição 23).",
+    "Legenda: antes de escrever \"a legenda não indica\", buscar o termo no texto da prancha INTEIRA e mostrar ao "
+    "analista o que achou; achando, perguntar se o símbolo usado é o da legenda (lição 25).",
+    "Exigência com vários pedidos (tanques, IBCs, vasos...): decidir cada pedido separado, nunca um Ok para todos; o "
+    "que seguir com o mesmo rótulo da planta anterior vem destacado (\"rótulo igual ao de antes, aceita?\") "
+    "(lição 27).",
+    "ART e procuração: julgar só pela mais recente de cada papel e dizer qual arquivo foi lido; a substituída não "
+    "gera REITERO (lição 29).",
+    "Antes de fechar a análise: listar as perguntas ligadas a itens da CIA anterior que ficaram sem resposta clara e "
+    "pedir a decisão do analista em cada uma (lição 30).",
+    "Item da CIA que ficou em \"não dá para ver\" não autoriza CA: com qualquer um deles a conclusão é "
+    "\"indefinida\", com a lista do que falta conferir (lição 34).",
+    "Exigência nova por autotutela: parágrafo inteiro, em linha própria, no fim do item (Portaria 010/2018, Art. 2º, "
+    "§ 2º); a revisão da CIA acusa o parágrafo quebrado (lição 28).",
     "Exigência de documento: conferir na lista de documentos do processo (seção \"Documentos dos envolvidos\") "
     "antes de reiterar (lição 17). Cadastro da análise anterior: \"O que mudou no cadastro\" (lição 16).",
 ]
@@ -191,6 +213,83 @@ def recortes_ambientes(pdfs, nomes, destino, maximo=8):
     return feitos, sem
 
 
+def extintores_fracos(txt):
+    """Capacidades de extintor na planta com parte B abaixo de 10-B (lição 24): RT 14, 5.4.1.1 (unidade extintora) e
+    5.4.3.2 (abaixo do risco baixo da Tabela 2, 10-B, não conta para a Tabela 2). Aviso: o agente e a classe de risco
+    são do analista (CO2 2-B:C ainda é unidade extintora pelo 5.4.1.1, c)."""
+    out = set()
+    for m in CAPACIDADE.finditer(txt or ""):
+        b = int(m.group(2))
+        if 0 < b < 10:
+            out.add(re.sub(r"\s+", "", m.group(0)).upper())
+    return sorted(out)
+
+
+def area_quadro(txt):
+    """Maior 'ÁREA (CONSTRUÍDA) TOTAL ...: n m²' do texto da planta (lição 26), em m²; None sem rótulo."""
+    v = [float(x.replace(".", "").replace(",", ".")) for x in AREA_QUADRO.findall(txt or "")]
+    return max(v) if v else None
+
+
+def termos_dos_itens(cia_txt):
+    """Termos de equipamento/ambiente citados nos itens da CIA (lições 32 e 35)."""
+    import unicodedata
+    sa = lambda s: "".join(c for c in unicodedata.normalize("NFKD", s.lower()) if not unicodedata.combining(c))  # noqa: E731
+    txt = sa(cia_txt or "")
+    out = [x for x in TERMOS_ITEM if re.search(r"\b%s" % re.escape(sa(x)), txt)] + ambientes_citados(cia_txt)
+    return list(dict.fromkeys(out))
+
+
+def busca_termos(termos, txt_antes, txt_depois):
+    """Ocorrências de cada termo no texto inteiro das pranchas antes e depois (lição 32: não depender da lista de
+    mudanças, que pode vir cortada)."""
+    import unicodedata
+    sa = lambda s: "".join(c for c in unicodedata.normalize("NFKD", (s or "").lower()) if not unicodedata.combining(c))  # noqa: E731
+    a, d = sa(txt_antes), sa(txt_depois)
+    return [(x, len(re.findall(r"\b%s" % re.escape(sa(x)), a)), len(re.findall(r"\b%s" % re.escape(sa(x)), d)))
+            for x in termos]
+
+
+def razao_escala(ws_a, ws_d):
+    """Razão (depois/antes) das distâncias entre os mesmos rótulos que aparecem uma única vez nas duas páginas
+    (lição 33). Perto de 0,5 sugere 1:50 → 1:100. Indício, não prova. None sem pares suficientes."""
+    import itertools
+    import statistics
+    def unicos(ws):
+        c = {}
+        for w in ws:
+            if len(w[0]) >= 3 and not w[0].isdigit():
+                c.setdefault(w[0], []).append(((w[1] + w[3]) / 2, (w[2] + w[4]) / 2))
+        return {k: v[0] for k, v in c.items() if len(v) == 1}
+    ua, ud = unicos(ws_a), unicos(ws_d)
+    comuns = sorted(set(ua) & set(ud))[:40]
+    r = []
+    for p, q in itertools.combinations(comuns, 2):
+        da = ((ua[p][0] - ua[q][0]) ** 2 + (ua[p][1] - ua[q][1]) ** 2) ** 0.5
+        dd = ((ud[p][0] - ud[q][0]) ** 2 + (ud[p][1] - ud[q][1]) ** 2) ** 0.5
+        if da > 50:
+            r.append(dd / da)
+    return round(statistics.median(r), 2) if len(r) >= 10 else None
+
+
+def docs_resumo(api):
+    """ARTs e documentos/procurações dos envolvidos, sem nome de pessoa (lições 29 e 36). O mais recente de cada papel
+    é o de maior id de arquivo (o SOL numera em ordem de inclusão)."""
+    import documentos
+    out, maior = [], {}
+    for d in documentos.lista(api):
+        out.append({"papel": d["papel"], "arquivo": d["nome"], "id": d["id"]})
+        maior[d["papel"]] = max(maior.get(d["papel"], 0), d["id"])
+    for a in ((api or {}).get("especSeguranca") or {}).get("arts") or []:
+        arq = a.get("arquivo") if isinstance(a, dict) else None
+        if isinstance(arq, dict) and arq.get("id"):
+            out.append({"papel": "ART", "arquivo": arq.get("nomeArquivo") or "", "id": int(arq["id"])})
+            maior["ART"] = max(maior.get("ART", 0), int(arq["id"]))
+    for d in out:
+        d["mais_recente"] = d["id"] == maior.get(d["papel"])
+    return out
+
+
 def secao(pasta, api, marcos_lista=None, cia_txt=""):
     L = ["== Conferências da reanálise (lições aprovadas em 20/12/2026, licoes_reanalise.py) =="]
     meio = entre_analises(marcos_lista)
@@ -247,6 +346,52 @@ def secao(pasta, api, marcos_lista=None, cia_txt=""):
             if sem:
                 L.append("?? Ambiente citado na CIA sem rótulo no texto da planta nova: %s. Procurar no desenho (lição 21)."
                          % ", ".join(sem))
+    car = (api or {}).get("caracteristica") or {}
+    if atuais:
+        if re.search(r"extint", cia_txt or "", re.I):
+            fr = extintores_fracos(txt)
+            if fr:
+                L.append("?? Extintores na planta com capacidade abaixo de 10-B: %s. Abaixo do risco baixo da Tabela 2 não "
+                         "contam para ela (RT 14, 5.4.3.2); unidade extintora pelo 5.4.1.1. Aviso: conferir agente e classe "
+                         "de risco (lição 24)." % ", ".join(fr))
+        aq = area_quadro(txt)
+        ac, ap = car.get("areaConstruida"), car.get("areaProtegida")
+        if aq and ac and abs(aq - float(ac)) > 0.5:
+            L.append("?? Quadro de áreas da planta nova: %.2f m²; SOL: construída %.2f m², protegida %s m² (diferença %.2f m²). "
+                     "Decidir: aceito, notifico ou outro motivo (lição 26)." % (aq, float(ac), ap, aq - float(ac)))
+        med = [((m.get("tipo") or {}).get("nome") or "") for m in ((api or {}).get("especSeguranca") or {}).get("medidas") or []]
+        if any("viatura" in m.lower() for m in med):
+            impl = [f for f in atuais if re.search(r"implanta|situa", os.path.basename(f), re.I)] or atuais
+            feitos, _ = recortes_ambientes(impl, ["viaturas", "viatura", "acesso"], os.path.join(pasta, "recortes-licoes"), maximo=3)
+            L.append("?? Campo 4 tem Acesso de Viaturas: o quadro não prova a via. Conferir a largura livre do arruamento "
+                     "interno, mínimo 6 m (RT 10/2024, 5.1.2, a); sem cota legível, \"largura do arruamento interno não "
+                     "conferida\". Fora da CIA anterior é aviso (lição 31)%s." % (
+                         (": " + ", ".join(os.path.relpath(a, pasta) for _, a in feitos)) if feitos else ""))
+        if antes:
+            ta = "\n".join(texto_pdf(f) for f in antes)
+            b = [x for x in busca_termos(termos_dos_itens(cia_txt), ta, txt) if x[1] or x[2]]
+            if b:
+                L.append("   Termos dos itens da CIA no texto inteiro das pranchas (antes → depois): %s (lição 32)."
+                         % "; ".join("%s %d→%d" % x for x in b))
+            if re.search(r"\bescala\b", cia_txt or "", re.I):
+                try:
+                    import palpite_local as pl
+                    wa, wd = pl.palavras(antes[0])[0], pl.palavras(atuais[0])[0]
+                    r = razao_escala(wa.get(min(wa)) or [], wd.get(min(wd)) or []) if wa and wd else None
+                except Exception:  # noqa: BLE001
+                    r = None
+                if r:
+                    L.append("?? Item de escala: distância entre os mesmos rótulos mudou na razão %.2f (depois/antes); perto "
+                             "de 0,5 indica 1:50 → 1:100. Indício, não prova: confirmar por cota (lição 33)." % r)
+    docs = []
+    try:
+        docs = docs_resumo(api)
+    except Exception:  # noqa: BLE001
+        pass
+    if docs:
+        L.append("   ARTs e documentos dos envolvidos (o mais recente de cada papel vale; lição 29): %s." % "; ".join(
+            "%s %s%s" % (d["papel"], d["arquivo"] or d["id"], " (mais recente)" if d["mais_recente"] else " (anterior)")
+            for d in docs))
     for d in itens_desenho(cia_txt):
         L.append("?? Item de desenho: \"%s...\". Sem mudança de texto não prova nada: \"não dá para ver\" + recorte "
                  "(lição 20)." % d)

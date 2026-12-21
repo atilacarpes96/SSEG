@@ -726,6 +726,28 @@ def main():
     caso("lições da reanálise: nota de porta mantida aberta / Anexo D é achada (lição 22)",
          bool(_lr.ABERTA.search("PORTA DE ENROLAR PERMANECERÁ TOTALMENTE ABERTA")) and bool(_lr.ABERTA.search("conforme Anexo D"))
          and not _lr.ABERTA.search("porta abre no sentido de fuga"))
+    caso("lições da reanálise: extintor abaixo de 10-B é apontado, 2-A:20-B:C não (lição 24; RT 14, 5.4.3.2)",
+         _lr.extintores_fracos("PQS 2-A:20-B:C; CO2 5-B:C; AP 2-A; PQS 2-A:10-B:C") == ["5-B:C"])
+    caso("lições da reanálise: quadro de áreas da planta lido em m² (lição 26)",
+         _lr.area_quadro("ÁREA TOTAL CONSTRUÍDA: 1.361,17 m²\nÁREA TOTAL: 4.058,48 m²") == 4058.48)
+    caso("lições da reanálise: termos dos itens da CIA contados antes → depois no texto inteiro (lição 32)",
+         _lr.busca_termos(_lr.termos_dos_itens("Numerar as botoeiras; IBCs de resíduos"), "BOTOEIRA 1 BOTOEIRA 1 IBC",
+                          "BOTOEIRA 1 BOTOEIRA 2") == [("botoeira", 2, 2), ("IBC", 1, 0)])
+    _wa = [("rot%02d" % i, i * 30.0, (i % 5) * 40.0, i * 30.0 + 10, (i % 5) * 40.0 + 5, "") for i in range(12)]
+    _wd = [(w[0], w[1] / 2, w[2] / 2, w[3] / 2, w[4] / 2, "") for w in _wa]
+    caso("lições da reanálise: razão de escala pela distância entre os mesmos rótulos (lição 33)",
+         _lr.razao_escala(_wa, _wd) == 0.5)
+    import revisar_cia as _rc
+    class _S:
+        def __init__(self): self.a = []
+        def titulo(self, *x): pass
+        def ok(self, *x): pass
+        def atencao(self, m): self.a.append(m)
+        def pergunta(self, m): self.a.append(m)
+    _s = _S()
+    _rc.confere_autotutela([("c1", "- Deverá X.\n\nda Portaria CBMRS/DSPCI n.º 010/2018."), ("c2", "- Deverá Y.\n\n" + _rc.AUTOTUTELA)], None, _s)
+    caso("revisão da CIA: parágrafo de autotutela quebrado é acusado, o inteiro não (lição 28)",
+         len(_s.a) == 1 and _s.a[0].startswith("c1"))
     mk = lambda d, t: {"dthMarco": ms(t), "descricao": d}  # noqa: E731
     caso("lições da reanálise: laudo deferido depois da última CIA é apontado, o de antes não",
          [x.split(" ", 1)[1] for x in _lr.entre_analises([
