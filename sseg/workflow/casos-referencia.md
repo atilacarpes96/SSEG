@@ -284,3 +284,11 @@ colega decidiu). A pré-análise da reanálise traz as conferências automática
   dispensado pela própria CIA, não REITERO; o que restar de dúvida vai como aviso (A00009804AB001, lição 18).
 - **JSON do SOL não é a tela do RT:** o campo existir no JSON (ex.: subsolo por ocupação subsidiária) não prova que o
   RT consegue editá-lo (lição 19).
+- **Item de desenho** (linha de chamada, cor, fachada, sentido de abertura) sem mudança no texto da planta: "não dá
+  para ver" + recorte, nunca REITERO só porque o texto não mudou (A00045247AB001, lição 20).
+- **Ambiente citado na CIA:** procurar o nome na planta nova e olhar em volta, mesmo sem mudança de texto (lição 21).
+- **Porta "mantida aberta" (Anexo D):** RT 11, 5.5.4.9 só para saída em comunicação direta com o exterior térreo (e,
+  pela nota, acesso de ocupação autônoma em mista), fora de F-5, F-6, F-11, F-12, L e M-2; porta interna não cabe
+  (lição 22).
+- **Copa/refeitório em F-8:** população pelos assentos fixos desenhados, RT 11, Anexo A, Nota N ("será admitido o
+  layout dos assentos fixos (permanente) apresentado em planta baixa") (lição 23).

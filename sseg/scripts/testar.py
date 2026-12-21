@@ -717,7 +717,15 @@ def main():
          _lr.medidas_lxa("200x220 160x220") - _lr.medidas_lxa("220x220 160x220") == {"200x220"})
     caso("lições da reanálise: item da CIA com ressalva \"desconsiderar\" é apontado, o sem ressalva não (lição 18)",
          len(_lr.ressalvas("1. Outros\n - REITERO: informar o subsolo na D-1. Caso o sistema não permita a correção, "
-                           "desconsiderar esta notificação.\n - Marcar o J-4 como definidora.")) == 1)
+                           "desconsiderar esta notificação.\n - Marcar o J-4 como definidora.\n - Ao informar o pavimento de maior "
+                           "população, deve-se desconsiderar o pavimento de descarga.")) == 1)
+    caso("lições da reanálise: ambientes citados na CIA saem sem depender de acento (lição 21)",
+         _lr.ambientes_citados("Na COPA dos funcionários e na tesouraria; refeitorio ao lado.") == ["copa", "refeitório", "tesouraria"])
+    caso("lições da reanálise: item de desenho é separado do item de texto (lição 20)",
+         len(_lr.itens_desenho("1. Outros\n - Indicar linha de chamada em vermelho na implantação.\n - Informar a população.")) == 1)
+    caso("lições da reanálise: nota de porta mantida aberta / Anexo D é achada (lição 22)",
+         bool(_lr.ABERTA.search("PORTA DE ENROLAR PERMANECERÁ TOTALMENTE ABERTA")) and bool(_lr.ABERTA.search("conforme Anexo D"))
+         and not _lr.ABERTA.search("porta abre no sentido de fuga"))
     mk = lambda d, t: {"dthMarco": ms(t), "descricao": d}  # noqa: E731
     caso("lições da reanálise: laudo deferido depois da última CIA é apontado, o de antes não",
          [x.split(" ", 1)[1] for x in _lr.entre_analises([
