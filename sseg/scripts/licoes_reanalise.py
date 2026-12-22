@@ -9,6 +9,9 @@ analistas). As 17 lições foram aprovadas pelo Átila em 20/12/2026, com três 
   - a 10 só com a parte que tem norma: população por compartimento na planta (RT de Implantação, 6.3.6.1.2.4,
     Nota 02); distribuir a população limitada por laudo entre os compartimentos é aviso, não regra;
   - a 4 cita o item 5.8.4.1 da RT 11; a 12 só entra com as medidas exigidas para a ocupação, cada uma com a norma dela.
+Lições 42 a 45 (reanálise do A00048630AA001 pela Sd Faleiro) aprovadas pelo Átila em 22/12/2026, com duas correções dele:
+detecção não se cobra em planta (RT 05 P1.1, Anexo L, Tabela L.2: na análise, só o memorial) e a aba de 0,90 m pode estar
+em outra fachada. Conferidas no PDF: Tabelas L.1 e L.2; RT 05 P07, 5.5; RT 04, 5.3.7, 5.3.8 e 5.3.8.1.
 Lições 37 a 41 (treino às cegas do A00010683AA002) aprovadas pelo Átila em 21/12/2026: conta da população com a área da
 planta nova, circulação somada à sala, um item só para a diferença com o campo 3, capacidade do GLP desenhada em linhas
 e retirada parcial de símbolo ou legenda. Conferidas no PDF: RT 11, 5.3 e Notas (B), (H) e (P) da Tabela 1; RT de
@@ -27,6 +30,7 @@ A pré-análise (pre_analise.py) chama secao() quando é reanálise. O que dá p
 
 import datetime
 import glob
+import html
 import os
 import re
 import subprocess
@@ -59,6 +63,16 @@ DENSIDADE = {"B": 1 / 15, "C": 1 / 5, "D": 1 / 7, "F-1": 1 / 3, "F-2": 1, "F-5":
              "F-10": 2, "F-11": 2, "F-12": 2, "F-4": 1 / 3, "G-4": 1 / 20, "G-5": 1 / 20, "H-1": 1 / 7, "H-6": 1 / 7,
              "H-4": 1 / 7, "H-5": 1 / 7, "I": 1 / 10, "J": 1 / 30, "L-1": 1 / 3, "L-2": 1 / 10, "L-3": 1 / 10,
              "M-2": 1 / 10, "M-3": 1 / 10, "M-5": 1 / 10}
+# Lição 42: o que o laudo costuma prometer → nome da medida no campo 4 e onde se confere na análise (RT 05 P1.1, Anexo L:
+# Tabela L.1, coluna "A" = memorial e planta; Tabela L.2 = só os dados do memorial, existência na vistoria).
+PROMESSAS = (("detecção", r"detec[çc][ãa]o|detector", "detec", False), ("alarme", r"alarme", "alarme", True),
+             ("chuveiros automáticos", r"chuveiros? autom|sprinkler", "chuveiro", False),
+             ("controle de fumaça", r"controle de fuma[çc]a|exaust[ãa]o de fuma", "fuma", False),
+             ("iluminação de emergência", r"ilumina[çc][ãa]o de (?:emerg|aclar)", "ilumina", False),
+             ("brigada", r"brigad", "brigada", False), ("plano de emergência", r"plano de emerg", "plano", False),
+             ("extintores", r"extintor", "extintor", True), ("hidrantes", r"hidrante|mangotinho", "hidrante", True))
+COMPENSA = re.compile(r"medidas? compensat[óo]rias? propost|como medidas? compensat[óo]ria", re.I)
+NORMA_ANTIGA = re.compile(r"37\.?380")
 RESSALVA = re.compile(r"desconsiderar\s+(est[ae]|a presente)\s+(notifica|exig|item|inconformidade)|"
                       r"caso o sistema n[ãa]o permit|se o sistema n[ãa]o permit", re.I)
 
@@ -127,6 +141,18 @@ ROTEIRO = [
     "central; sem ele o item fica \"não dá para ver\", nunca REITERO (lição 40).",
     "Item gráfico sem efeito na segurança (símbolo ou legenda a retirar): se o RT tirou a maior parte e sobrou resto, não "
     "reiterar sozinho; dizer o que sobrou e onde, e perguntar ao analista se aceita (lição 41).",
+    "Laudo deferido: conferir cada medida que ele promete só onde ela se analisa. Campo 4 e memorial para todas; planta só "
+    "para o que a coluna \"A\" da Tabela L.1 manda representar (RT 05 Parte 1.1, Anexo L). Detecção não se cobra em planta: "
+    "é da Tabela L.2, só memorial na análise (lição 42).",
+    "Isolamento de riscos por norma antiga (Decreto 37.380/97): ver antes se a edificação é regularizada. A dispensa da "
+    "norma atual é só das existentes regularizadas entre 28/04/1997 e 26/12/2013, fora F-6 (RT 05 Parte 07, 5.5, c, e "
+    "5.5.1); a não regularizada segue a RT 04/2022 (lição 43).",
+    "Áreas isoladas uma sobre a outra com menos de 3,00 m entre as aberturas (RT 04, 5.3.7): com 1,20 m ou mais, procurar aba "
+    "ou marquise corta-fogo, recuo ou projeção de 0,90 m (podem somar) em TODAS as fachadas, no corte e na planta baixa "
+    "(5.3.8 e 5.3.8.1). Faltando fachada: \"não dá para ver\" e pedir as que faltam, sem dizer que a distância está errada "
+    "(lição 44).",
+    "Isolamento de riscos contestado: avisar o analista de quais medidas voltam se ele cair (a edificação inteira, com as "
+    "ocupações e as áreas das partes, nas tabelas do Decreto). É aviso, não exigência (lição 45).",
     "Exigência de documento: conferir na lista de documentos do processo (seção \"Documentos dos envolvidos\") "
     "antes de reiterar (lição 17). Cadastro da análise anterior: \"O que mudou no cadastro\" (lição 16).",
 ]
@@ -443,6 +469,47 @@ def linhas_37_41(cia_txt, txt_antes, txt_depois, api, recortes=()):
     if GRAFICO.search(" ".join(cia.split())):
         L.append("?? A CIA mandou retirar símbolo ou legenda: se sobrou só parte, não reiterar sozinho; dizer o que sobrou e "
                  "perguntar ao analista se aceita (lição 41).")
+    return L + linhas_42_45(cia, txt_depois, api)
+
+
+def linhas_42_45(cia_txt, txt_depois, api):
+    """Laudo com promessa, isolamento por norma antiga, distância vertical e isolamento contestado (lições 42 a 45).
+    Entra pela linhas_37_41, que a pré-análise e o treino às cegas já chamam."""
+    L, api = [], api or {}
+    esp = api.get("especSeguranca") or {}
+    medidas = [(((m.get("tipo") or {}).get("nome") or ""), ((m.get("norma") or {}).get("nome") or "")) for m in esp.get("medidas") or []]
+    laudo = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", (esp.get("laudo") or {}).get("txtClob") or "")).split())
+    m = COMPENSA.search(laudo)
+    if m:
+        no4, fora = [], []
+        for nome, padrao, chave, planta in PROMESSAS:
+            if re.search(padrao, laudo[m.start():], re.I):
+                (no4 if any(chave in t.lower() for t, _ in medidas) else fora).append(
+                    nome + (" (campo 4 e planta)" if planta else " (só campo 4 e memorial)"))
+        if no4 or fora:
+            L.append("?? O laudo cita, na parte das medidas compensatórias: %s. Onde conferir está entre parênteses; detecção não se "
+                     "cobra em planta (RT 05 Parte 1.1, Anexo L). Ver se o laudo foi deferido (lição 42)." % "; ".join(
+                         (["no campo 4: " + ", ".join(no4)] if no4 else []) + (["NÃO achei no campo 4: " + ", ".join(fora)] if fora else [])))
+    iso = [n for t, n in medidas if "isolamento" in t.lower()]
+    if not iso:
+        return L
+    if any(NORMA_ANTIGA.search(n) for n in iso) or NORMA_ANTIGA.search(txt_depois or ""):
+        reg = (api.get("caracteristica") or {}).get("regularizada")
+        L.append("?? Isolamento de riscos com o Decreto 37.380/97 no campo 4 ou na planta; no SOL a edificação está como %s. %s (RT 05 "
+                 "Parte 07, 5.5, c) (lição 43)." % (
+                     "existente regularizada" if reg else "não regularizada" if reg is False else "\"sem informação de regularização\"",
+                     "A norma antiga só vale se foi regularizada entre 28/04/1997 e 26/12/2013: conferir a data no comprovante" if reg
+                     else "A dispensa da norma atual é só das regularizadas entre 28/04/1997 e 26/12/2013: confirmar a situação; "
+                          "não regularizada segue a RT 04/2022"))
+    corpo = (cia_txt or "").split("seguintes inconformidades")[-1]
+    if re.search(r"isolamento|\bisolad[ao]s?\b", corpo, re.I):
+        fach = sorted({" ".join(x.split()).upper() for x in re.findall(r"\bfachada[ \t]+(?:[A-H]\b|principal|frontal|fundos|lateral\w*"
+                                                                      r"(?:[ \t]+(?:direita|esquerda))?)", txt_depois or "", re.I)})
+        L.append("?? A CIA trata do isolamento de riscos. Fachadas com título no texto da planta nova: %s. Áreas isoladas uma sobre a "
+                 "outra: antes de apontar distância vertical menor que 3,00 m, procurar aba, recuo ou projeção de 0,90 m em todas "
+                 "as fachadas; faltando fachada, \"não dá para ver\" (RT 04, 5.3.7 e 5.3.8) (lição 44)." % (", ".join(fach) or "nenhuma"))
+        L.append("?? Se o isolamento cair, as medidas passam a ser as da edificação inteira: avisar o analista de quais voltam "
+                 "(lição 45).")
     return L
 
 
@@ -563,7 +630,7 @@ def secao(pasta, api, marcos_lista=None, cia_txt=""):
             L += linhas_37_41(cia_txt, "\n".join(texto_pdf(f) for f in antes), txt, api,
                               [(n, os.path.relpath(a, pasta)) for n, a in rec])
         except Exception as e:  # noqa: BLE001
-            L.append("?? As conferências das lições 37 a 41 falharam (%s): seguir o roteiro." % e)
+            L.append("?? As conferências das lições 37 a 45 falharam (%s): seguir o roteiro." % e)
     docs = []
     try:
         docs = docs_resumo(api)

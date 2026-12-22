@@ -755,6 +755,19 @@ def main():
     caso("lições da reanálise: circulação somada, GLP sem kg nunca REITERO e retirada parcial saem como pergunta (lições 38 a 41)",
          all(x in _l for x in ("(1 → 0)", "nunca REITERO", "(lição 41)", "somando 6; campo 3 do SOL: 7")) and "!!" not in _l
          and _lr.linhas_37_41("- Corrigir a escada.", "", "", {}) == [])
+    _md = lambda t, n="": {"tipo": {"nome": t}, "norma": {"nome": n}}
+    _ap = {"caracteristica": {"regularizada": False}, "especSeguranca": {
+        "laudo": {"txtClob": "<p>Sem alarme no prédio.</p><p>Como medida compensat&oacute;ria, ser&aacute; instalada detec&ccedil;&atilde;o e haver&aacute; brigadistas.</p>"},
+        "medidas": [_md("Detecção de Incêndio"), _md("Isolamento de Risco entre Edificações", "Decreto Estadual 37.380/97")]}}
+    _l = _lr.linhas_42_45("apresentou as seguintes inconformidades\n- Adequar isolamento entre áreas", "Fachada A\nCorte AA", _ap)
+    caso("lições da reanálise: laudo confere no campo 4 (detecção nunca em planta), norma antiga, fachadas e isolamento (lições 42 a 45)",
+         len(_l) == 4 and "no campo 4: detecção (só campo 4 e memorial)" in _l[0] and "NÃO achei no campo 4: brigada" in _l[0]
+         and "alarme" not in _l[0] and "como não regularizada" in _l[1] and "nova: FACHADA A." in _l[2] and "(lição 45)" in _l[3]
+         and not any(x.startswith("!!") for x in _l), str(_l))
+    _ap["caracteristica"]["regularizada"] = True
+    caso("lições da reanálise: regularizada pede a data; sem laudo e sem isolamento não sai nada (lições 42 a 45)",
+         "conferir a data" in _lr.linhas_42_45("", "", _ap)[1] and len(_lr.linhas_42_45("", "", _ap)) == 2
+         and _lr.linhas_42_45("- Isolamento", "Fachada A", {}) == [])
     import revisar_cia as _rc
     class _S:
         def __init__(self): self.a = []

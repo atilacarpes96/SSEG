@@ -304,3 +304,10 @@ colega decidiu). A pré-análise da reanálise traz as conferências automática
   crescendo = circulação somada, cumprido. Diferença com o campo 3 = um item só, com a soma (dado de cada compartimento:
   RT de Implantação, 6.3.6.1.2.4, Nota 02). GLP sem "kg" no texto pode estar desenhado ("2 X P45" em linhas): sem ver a
   central, "não dá para ver", nunca REITERO. Símbolo ou legenda retirados em parte: perguntar se aceita o que sobrou.
+- **Reanálise do A00048630AA001 (22/12), lições 42 a 45:** com laudo deferido, cada medida prometida se confere só onde ela
+  se analisa: campo 4 e memorial; planta só para o que a coluna "A" da Tabela L.1 manda representar (RT 05 Parte 1.1,
+  Anexo L). Detecção é da Tabela L.2: não se cobra em planta. Isolamento pelo Decreto 37.380/97 só cabe na existente
+  regularizada entre 28/04/1997 e 26/12/2013 (RT 05 Parte 07, 5.5, c); a não regularizada segue a RT 04/2022. Distância
+  vertical entre aberturas menor que 3,00 m (RT 04, 5.3.7): procurar aba, recuo ou projeção de 0,90 m em todas as
+  fachadas (5.3.8); faltando fachada, pedir a que falta, sem dizer que a distância está errada. Isolamento contestado:
+  avisar o analista de quais medidas voltam se ele cair.
