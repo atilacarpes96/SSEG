@@ -816,6 +816,24 @@ def main():
         _l46.arquivos_do_processo = _arq
     caso("lição 97: arquivo com número maior que o da CIA é novo; menor é o mesmo, com proposta de REITERO",
          len(l97) == 2 and "arquivo novo" in l97[0] and l97[1].startswith("??") and "REITERO" in l97[1], str(l97))
+    _blo = _l69.blocos
+    nota101 = "* Sem armazenamento de açúcar e | túneis de serviço. | * Devido a inconsistência no sistema do CREA, o número | não aparece na ART. O número correto é 11575."
+    _l69.blocos = lambda f: ((1, 0, 0, 1, 1, nota101),) if f == "nota.pdf" else ((1, 0, 0, 1, 1, "SILO | SECADOR"),)
+    _l46.arquivos_do_processo = lambda api: ([("ART", 100, "", True)] if api else [], None)
+    try:
+        ex101 = "seguintes inconformidades: a ART difere do endereço."
+        a101, b101 = _l69.linhas_explicacao_art(ex101, ["nota.pdf"]), _l69.linhas_explicacao_art(ex101, ["outra.pdf"])
+        d101 = [_l69.linhas_documentos(ex101, None, {"x": 1}, 500, None, [f])[0] for f in ("nota.pdf", "outra.pdf")]
+        s102 = _l69.linhas_silo("seguintes inconformidades: silo sem chuveiros automáticos, B.20.1.1.", ["nota.pdf", "outra.pdf"])
+        n102 = _l69.linhas_silo("seguintes inconformidades: loja sem chuveiros automáticos.", ["nota.pdf"])
+    finally:
+        _l69.blocos, _l46.arquivos_do_processo = _blo, _arq
+    caso("lição 101: explicação do RT para a ART é mostrada com pergunta, sem propor REITERO; sem explicação, nada muda",
+         len(a101) == 1 and "11575" in a101[0] and "açúcar" not in a101[0] and "Perguntar" in a101[0] and b101 == []
+         and "sem propor REITERO" in d101[0] and "Propor REITERO" in d101[1], str((a101, d101)))
+    caso("lição 102: silo traz os quatro fatos com os itens da RT 22; fora de silo, nada",
+         len(s102) == 5 and all(any(i in x for x in s102) for i in ("B.20.1.1", "B.20.2.1, a", "B.20.2.1, b", "B.16.3", "B.17.3.2"))
+         and "nada escrito" in s102[3] and "SECADOR" in s102[4] and n102 == [], str(s102))
     c91 = _l69.citacoes("seguintes inconformidades:\n- Antecâmara, itens 5.12.3.2.2 e 5.12.3.2.3 e Tabela 1 da RT CBMRS nº 11 - Parte 01/2016.")
     caso("lição 91: itens e tabela citados na CIA ligados à norma, com o texto da base",
          [(x[0], x[2], x[3]) for x in c91] == [("RT11", "item", "5.12.3.2.2"), ("RT11", "item", "5.12.3.2.3"), ("RT11", "tabela", "1")]

@@ -333,4 +333,8 @@ colega decidiu). A pré-análise da reanálise traz as conferências automática
   (88); laudo que limita um setor pede soma por setor (70). **Antecâmara do elevador:** o 5.12.3.2.3 da RT 11 dispensa só a ventilação;
   a antecâmara enclausurada do 5.12.3.2.2 continua (90). **Viaturas:** símbolo sem cota não cumpre; via de 6 m por 4,5 m de altura e
   portão ou pórtico, se houver, de 4 m por 4,5 m (RT 10/2024, 5.1.2 e 5.1.3) (95). **Não viraram regra:** porta de correr pelo 5.5.4.9
-  (o caso teve recurso deferido) (77) e módulos fotovoltaicos só em nota (85): mostrar os fatos e perguntar.
+  (o caso teve recurso deferido) (77) e módulos fotovoltaicos só em nota (85): mostrar os fatos e perguntar. **ART divergente com explicação do RT na planta (101):** mostrar a
+  explicação e perguntar se aceita ou quer a correção, sem REITERO automático (orientação CBMRS/CREA, 6.2, a: "esclarecida ou
+  corrigida"). **Chuveiros e resfriamento em silo (102, RT 22/2023):** "sem açúcar e sem túnel" não encerra; conferir açúcar
+  (B.20.1.1), túnel acima de 100 m ou sem cobertura total de hidrantes (B.20.2.1, a, e B.17.3.2), transportador de correia totalmente
+  enclausurado (B.20.2.1, b) e secador sem abafamento possível (B.16.3).

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-licoes_69_100.py — conferências da reanálise tiradas das rodadas às cegas de 22 e 23/12/2026 (A00022285AC001 duas vezes,
+licoes_69_100.py — lições 69 a 102: conferências da reanálise tiradas das rodadas às cegas de 22 e 23/12/2026 (A00022285AC001 duas vezes,
 A00050273AA001, A00035508AA002, A00041059AA002 e A00050425AB001), aprovadas pelo Átila em 23/12/2026. Continua o
 licoes_46_67.py; quem chama é o licoes_reanalise.secao (pré-análise) e o treino às cegas.
 
@@ -15,13 +15,12 @@ Conferido no PDF em 23/12/2026, antes de aplicar:
   94  RT 18, 9.4: detecção em todos os ambientes, com as ressalvas das notas das tabelas
   95  RT 10/2024, 5.1.2 (via: 6 m e 4,5 m) e 5.1.3 (portão ou pórtico: 4 m e 4,5 m); RT 05 Parte 1.1, Anexo L, Tabela L.1, Acesso de
       Viaturas: "Representação e dimensões do pórtico" e "Dimensões dos acessos internos, quando obrigatórios"
-Três lições das rodadas NÃO entraram, porque a letra não sustenta:
+  101 RT de Implantação, 6.3.6.1.1.1: o endereço da edificação é conferido na ART; orientação CBMRS/CREA de 2026, 6.2, a: divergência
+      "esclarecida ou corrigida". Versão ajustada, aprovada pelo Átila em 23/12/2026: mostra a explicação do RT e pergunta
+  102 RT 22/2023, B.16.1 a B.16.3, B.17.3.2, B.20.1.1, B.20.1.1.1 e B.20.2.1: versão corrigida, aprovada pelo Átila em 23/12/2026
+Uma lição das rodadas NÃO entrou, porque a letra não sustenta:
   - hidrante externo acima de 30 m sem afastamento → REITERO: a NBR 13714 não está em normas/pdf, e a RT 17, 5.2.8, só "recomenda" o
-    afastamento;
-  - nota que explica a divergência da ART → REITERO: o 6.3.6.1.1.1 manda conferir o endereço, sem dizer que só a correção serve, e a
-    orientação CBMRS/CREA de 2026 (6.2, a) aceita a divergência "esclarecida ou corrigida";
-  - silo sem açúcar e sem túnel acima de 100 m → não reiterar: a RT 22/2023, B.20.2.1, b, também pede resfriamento nos transportadores de
-    correias totalmente enclausurados, e o B.16.3 pode pedi-lo nos secadores.
+    afastamento.
 
 Tudo aqui é fato ou pergunta para o analista. Nada vira exigência sozinho.
 """
@@ -77,10 +76,15 @@ ROTEIRO = [
     "9.4) (lição 94).",
     "Acesso de viaturas: \"cumprida\" só com a via interna e o portão ou pórtico, se houver, representados e cotados. Símbolo sem cota: propor REITERO dizendo "
     "quais medidas faltam, e o analista decide (RT 10/2024, 5.1.2 e 5.1.3; RT 05 Parte 1.1, Tabela L.1) (lição 95).",
-    "Exigência de documento e o arquivo é o mesmo da análise anterior: propor REITERO, com confirmação do analista (lição 97).",
+    "Exigência de documento e o arquivo é o mesmo da análise anterior: propor REITERO, com confirmação do analista, salvo ART com explicação do RT "
+    "(lição 101) (lição 97).",
     "Antes de fechar, reabrir cada recorte citado como evidência e confirmar que ele mostra o que está escrito (lição 99).",
     "Moega: separar o item em ocupação e população, área e distância. Sem área no rótulo, dizer \"área não encontrada no rótulo\" e perguntar se aceita; não "
     "há dispensa geral de área (lição 100).",
+    "Dado da ART divergente com explicação do RT: mostrar a explicação e perguntar ao analista se aceita ou se quer a ART corrigida. Nunca propor REITERO nem "
+    "\"cumprida\" sozinho: a orientação CBMRS/CREA (6.2, a) aceita divergência \"esclarecida ou corrigida\" (RT de Implantação, 6.3.6.1.1.1) (lição 101).",
+    "Chuveiros e resfriamento em silo: não basta \"sem açúcar e sem túnel\". Conferir um a um os itens B.20.1.1, B.20.2.1, B.16.3 e B.17.3.2 da RT 22/2023; fato que a "
+    "planta não mostra é pergunta ao analista (lição 102).",
 ]
 
 
@@ -623,7 +627,7 @@ def _doc_local(pasta, i):
     return next((os.path.join(d, f) for f in sorted(os.listdir(d)) if f.startswith("%d-" % i) and f.lower().endswith(".pdf")), None) if os.path.isdir(d) else None
 
 
-def linhas_documentos(cia_txt, anterior, api, cia_id=None, pasta=None):
+def linhas_documentos(cia_txt, anterior, api, cia_id=None, pasta=None, pdfs=()):
     """Documento citado na CIA: mesmo arquivo ou arquivo novo (lição 97) e só o dado que interessa dele, sem nome (lição 96). Sem a ficha
     anterior, compara com o número da própria CIA no SOL: os arquivos são numerados em sequência."""
     import licoes_46_67 as l46
@@ -638,7 +642,8 @@ def linhas_documentos(cia_txt, anterior, api, cia_id=None, pasta=None):
         novo = i not in antes if antes is not None else i > int(cia_id) if cia_id else None
         L.append("%s %s, arquivo mais recente %d%s: %s (lição 97)." % (
             "  " if novo else "??", N, i, " de " + d if d else "", "arquivo novo, enviado depois da CIA" if novo else
-            "sem como saber se é novo" if novo is None else "mesmo arquivo da análise anterior. Propor REITERO, com confirmação do analista"))
+            "sem como saber se é novo" if novo is None else "mesmo arquivo da análise anterior. " + ("O RT explica a divergência na planta: perguntar, sem propor REITERO (lição 101)" if nome == "ART/RRT" and explicacoes_da_art(pdfs)
+                                                    else "Propor REITERO, com confirmação do analista")))
         arq = _doc_local(pasta, i)
         if not arq:
             continue
@@ -654,6 +659,49 @@ def linhas_documentos(cia_txt, anterior, api, cia_id=None, pasta=None):
             r = dados_do_comprovante(txt)
             L.append("?? %s %d: tipo: %s; órgão: %s; datas no documento: %s (lição 96; RT 05 Parte 07, 6.2)." % (
                 N, i, r["tipo"] or "não identifiquei", r["orgao"] or "não identifiquei", ", ".join(r["datas"]) or "nenhuma"))
+    return L
+
+
+DIVERGE = re.compile(r"diverg|inconsist|difer|incorret|corret[oa]|n[ãa]o est[ãa]o? sendo|n[ãa]o (?:aparece|exibe|permite|comporta)|esclarec|erro", re.I)
+
+
+def explicacoes_da_art(pdfs):
+    """[(prancha, frase)] das notas em que o RT explica a divergência da ART/RRT (lição 101)."""
+    out = {}
+    for f in pdfs:
+        for *_x, t in blocos(f):
+            for nota in re.split(r"(?:^|\s)[*•]\s+", t.replace(" | ", " ")):
+                if re.search(r"\bART\b|\bRRT\b", nota) and DIVERGE.search(nota) and len(nota.split()) >= 6:
+                    out.setdefault(_chave(nota), (_base(f), nota))
+    return list(out.values())
+
+
+def linhas_explicacao_art(cia_txt, pdfs):
+    """A explicação do RT e a pergunta ao analista, sem propor REITERO (lição 101)."""
+    if not re.search(TIPOS_DOC[0][1], exigencias(cia_txt)):
+        return []
+    return ["?? O RT explica na planta a divergência da ART (%s): \"%s\". Perguntar ao analista: aceita o esclarecimento ou quer a ART corrigida? Sem REITERO automático: a "
+            "orientação CBMRS/CREA (6.2, a) aceita divergência \"esclarecida ou corrigida\" (RT de Implantação, 6.3.6.1.1.1) (lição 101)." % (_curto(rot, 40), _curto(t, 420))
+            for rot, t in explicacoes_da_art(pdfs)[:3]]
+
+
+SILO = (("açúcar (B.20.1.1: chuveiros tipo dilúvio nas correias transportadoras e nos elevadores de caneca; exceções: ar comprimido no transporte a granel e, nas correias, "
+         "umedecimento, B.20.1.1.1)", r"a[çc][úu]car"),
+        ("túnel de serviço (B.20.2.1, a: resfriamento acima de 100 m; B.17.3.2: também no túnel que os hidrantes não cobrem por inteiro)", r"t[úu]ne(?:l|is)\b"),
+        ("transportador de correia totalmente enclausurado (B.20.2.1, b: resfriamento no interior)", r"transportador|\bcorreias?\b|enclausurad|\bredler|\bfita\b"),
+        ("secador (B.16.3: resfriamento só se não der para atender o abafamento do B.16.1 nem a alternativa do B.16.2)", r"\bsecador(?:es)?\b|abafamento"))
+
+
+def linhas_silo(cia_txt, pdfs):
+    """Fatos que decidem chuveiros e resfriamento na unidade armazenadora, com o que a planta escreve de cada um (lição 102)."""
+    ex = exigencias(cia_txt)
+    if not re.search(r"chuveiro|resfriamento|aspersor|sprinkler", ex, re.I) or not re.search(r"\bsilos?\b|armazenador|\bgr[ãa]os\b|\bM-5\b|B\.(?:16|17|20)\.|\b0?22/2023", cia_txt, re.I):
+        return []
+    L = ["?? Chuveiros e resfriamento em unidade armazenadora: conferir os quatro fatos abaixo antes de aceitar ou reiterar. Fora deles, resfriamento em outro local é a critério do "
+         "RT (RT 22/2023, B.20.2.1, c) (lição 102)."]
+    for nome, pad in SILO:
+        ach = list(dict.fromkeys(_curto(t, 260) for _r, t, _o in notas(pdfs, re.compile(pad, re.I)).values()))
+        L.append("?? %s. Na planta: %s (lição 102)." % (nome[0].upper() + nome[1:], "; ".join("\"%s\"" % x for x in ach[:3]) if ach else "nada escrito, perguntar ao analista"))
     return L
 
 
@@ -804,10 +852,12 @@ def camadas_da_rodada(cia_txt, pdfs):
 # ------------------------------------------------------------------ montagem
 
 def linhas(cia_txt, antes, depois, api, anterior, destino, rel=lambda a: a, meio=(), eventos=(), corte=None, cia_id=None, pasta=None):
-    """Todas as linhas das lições 69 a 100 que dependem da pasta. Cada bloco falha sozinho."""
+    """Todas as linhas das lições 69 a 102 que dependem da pasta. Cada bloco falha sozinho."""
     L = []
     partes = (("recurso", lambda: linhas_recurso(meio, eventos, corte)),
-              ("documentos", lambda: linhas_documentos(cia_txt, anterior, api, cia_id, pasta)),
+              ("documentos", lambda: linhas_documentos(cia_txt, anterior, api, cia_id, pasta, depois)),
+              ("explicação da ART", lambda: linhas_explicacao_art(cia_txt, depois)),
+              ("chuveiros e resfriamento em silo", lambda: linhas_silo(cia_txt, depois)),
               ("pranchas idênticas", lambda: linhas_iguais(antes, depois)),
               ("riscos", lambda: linhas_riscos(anterior, api, depois)),
               ("total de população", lambda: linhas_populacao(texto_da_populacao(depois), api) if depois else []),
