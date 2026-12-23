@@ -8,6 +8,8 @@ Roda no fim do sol_caixa.py (8h, 12h e 16h), em segundo plano, nos processos da 
 (têm cia-ultima.txt). Para cada um, só o que falta:
   1. despachos de recurso e de inviabilidade (despachos.py) — o fato do histórico em cada exigência;
   2. as plantas que a última CIA analisou e as novas (palpite_local.baixar_plantas), pela sessão do SOL do servidor;
+  2b. com as pranchas na pasta, a pré-análise é refeita (as lições de planta precisam delas; também quando entra lição
+     nova), em pre_analise_em_dia;
   3. a IA local do PC de casa classifica, monta os fatos e dá a cor (palpite_local.automatico). PC de casa fora:
      fica para a próxima rodada; o analista vê "só pré-análise" e o Claude do chat julga com `palpite veredito`;
   4. o resumo-ia.md (resumo_ia.py), que a 1ª mensagem do chat leva;
@@ -44,6 +46,21 @@ def _log(t):
     print("%s %s" % (time.strftime("%H:%M:%S"), t), flush=True)
 
 
+def pre_analise_em_dia(cod, p):
+    """(23/12/2026, ok do Átila) A pré-análise do sol_caixa.py sai antes de as pranchas baixarem: aqui, já com elas na
+    pasta, refaz. Também quando entrou lição nova. Vale para os processos dos outros analistas (sem modelo)."""
+    try:
+        import pre_analise
+        motivo = pre_analise.refazer(p)
+        if not motivo:
+            return ""
+        pre_analise.PROCESSOS = os.path.dirname(p)
+        sit, txt = pre_analise.pre_analisar(cod)
+        return "pré-análise refeita (%s): %s" % (motivo, txt if sit == "feita" else sit + " " + txt)
+    except Exception as e:  # noqa: BLE001 — sem ela, o resto segue
+        return "pré-análise: %s" % str(e)[:80]
+
+
 def preparar(cod, sessao):
     """Devolve uma linha com o que foi feito no processo."""
     p = os.path.join(PROCESSOS, cod)
@@ -65,6 +82,7 @@ def preparar(cod, sessao):
             feito.append("%d planta(s)%s" % (len(r["baixadas"]), " (%d falha)" % len(r["falhas"]) if r["falhas"] else ""))
         except Exception as e:  # noqa: BLE001
             feito.append("plantas: %s" % str(e)[:80])
+    feito.append(pre_analise_em_dia(cod, p))
     sit = pl.situacao(p)
     if sit["estado"] != "palpites":  # IA local (PC de casa), sem token: vale também para os outros analistas
         n, motivo = pl.automatico(p, aviso=lambda t: None)
@@ -92,6 +110,7 @@ def primeira(cod, p, sessao):
             feito.append("%d planta(s)%s" % (len(r["baixadas"]), " (%d falha)" % len(r["falhas"]) if r["falhas"] else ""))
         except Exception as e:  # noqa: BLE001
             feito.append("plantas: %s" % str(e)[:80])
+    feito.append(pre_analise_em_dia(cod, p))
     cam = os.path.join(p, "camadas.txt")
     pdfs = glob.glob(os.path.join(glob.escape(os.path.join(p, pl.SUB)), "*.pdf"))
     if pdfs and (not os.path.isfile(cam) or os.path.getmtime(cam) < max(os.path.getmtime(f) for f in pdfs)):

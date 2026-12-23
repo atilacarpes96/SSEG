@@ -713,9 +713,13 @@ class Api:
             raise RuntimeError("Falta o Python ou o SSEG nesta pasta (Configuração).")
         if not os.path.isdir(pasta):
             raise RuntimeError("Não há pasta %s na pasta dos processos." % codigo)
+        env = {**os.environ, "PYTHONUTF8": "1"}
+        pop = instalar.localizar().get("poppler")
+        if pop:  # 2.20.14: as lições leem o texto das pranchas; o pdftotext do Git (sem acento) vem antes no PATH
+            env["PATH"] = os.path.dirname(pop) + os.pathsep + env.get("PATH", "")
         p = subprocess.run([py, script, codigo, "--forcar", "--pasta", cfg["processos"]], capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=300, creationflags=base.SEM_JANELA,
-                           stdin=subprocess.DEVNULL, env={**os.environ, "PYTHONUTF8": "1"})
+                           encoding="utf-8", errors="replace", timeout=900, creationflags=base.SEM_JANELA,
+                           stdin=subprocess.DEVNULL, env=env)
         saida = (p.stdout or "").strip()
         if p.returncode or " erro " in saida or "sem-json" in saida:
             raise RuntimeError((saida or p.stderr or "a pré-análise não rodou").strip()[-400:])
@@ -1562,7 +1566,13 @@ class Api:
         (camadas.py --ia; perto de 1 minuto por pedaço, cache ao lado da prancha). ia_pronta diz se este PC tem a IA."""
         pasta = self._pasta_proc(codigo)
         m = self._palpite()
-        if any(p["lado"] == "depois" and not p["tem"] for p in m.plantas(pasta)):
+        faltam = {p["lado"] for p in m.plantas(pasta) if not p["tem"]}
+        if faltam == {"antes"}:  # 2.20.14: as lições comparam com a prancha anterior; sem o SOL aberto, segue sem ela
+            try:
+                self.palpites_plantas(codigo)
+            except Exception as e:  # noqa: BLE001
+                self._log("Pranchas anteriores de %s não baixadas: %s" % (codigo, str(e)[:160]))
+        if "depois" in faltam:
             r = self.palpites_plantas(codigo)
             if r.get("acao"):
                 return {"ok": False, "acao": r["acao"], "msg": "Para ler as camadas o programa baixa as pranchas do SOL: " + r.get("msg", "")}

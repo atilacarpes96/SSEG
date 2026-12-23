@@ -1739,6 +1739,22 @@ def main():
     caso("pré-análise da reanálise: planta nova, notificada a substituída, população e medida que saiu",
          "NOVO planta baixa: CIA02" in t and "Adequar a classificação" in t and "População total: 60 → 81" in t
          and "campo 4, saiu: Plano de Emergência" in t, t[-400:])
+    # 23/12/2026 (ok do Átila): pré-análise refeita quando chega prancha ou lição nova; nunca troca a que leu mais pranchas
+    with tempfile.TemporaryDirectory() as _tr:
+        _pt = os.path.join(_tr, "pre-analise.txt")
+        _wr = lambda t: open(_pt, "w", encoding="utf-8").write(t)  # noqa: E731
+        _r0 = pa_m.refazer(_tr)                                            # sem pré-análise: nada a refazer
+        _wr("texto antigo, sem a marca\n"); _r1 = pa_m.refazer(_tr)
+        _wr("x\n" + pa_m.feita_com(_tr) + "\n"); _r2 = pa_m.refazer(_tr)
+        os.mkdir(os.path.join(_tr, "plantas"))
+        open(os.path.join(_tr, "plantas", "PLANTA BAIXA - terreo (2685542).pdf"), "w").close(); _r3 = pa_m.refazer(_tr)
+        _wr("x\n" + pa_m.feita_com(_tr) + "\n"); _r4 = pa_m.refazer(_tr)
+        _wr("x\n[feita com: lições até 1; pranchas: 2685542]\n"); _r5 = pa_m.refazer(_tr)
+        _wr("x\n[feita com: lições até 999; pranchas: 2685542]\n"); _r6 = pa_m.refazer(_tr)   # clone atrasado
+        _wr("x\n[feita com: lições até 1; pranchas: 2685542, 99999]\n"); _r7 = pa_m.refazer(_tr)  # feita no servidor
+    caso("pré-análise: refaz com prancha nova ou lição nova; em dia, clone atrasado ou com menos pranchas, não",
+         _r0 == "" and "lição" in _r1 and _r2 == "" and "pranchas" in _r3 and _r4 == "" and "lição" in _r5
+         and _r6 == "" and _r7 == "" and pa_m.licoes_ate() >= 104, str((_r0, _r1, _r2, _r3, _r4, _r5, _r6, _r7, pa_m.licoes_ate())))
     # 21. sol_base.py --pastas (28/10/2026): Marcos da base vão às pastas; o que o sol_caixa leu depois fica
     import sol_base as sb_m
     with tempfile.TemporaryDirectory() as tmp:

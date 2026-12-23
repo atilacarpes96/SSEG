@@ -168,7 +168,14 @@ def montar(clone, pasta):
         with open(pa, encoding="utf-8") as fh:
             texto = fh.read()
         velha = bool(arq) and os.path.getmtime(pa) < os.path.getmtime(arq)
-        pre = {"texto": texto, "velha": velha, "data": int(os.path.getmtime(pa)),
+        try:  # 2.20.14: prancha baixada ou lição nova depois da pré-análise (pre_analise.refazer, no clone)
+            if os.path.join(clone, "sseg", "scripts") not in sys.path:
+                sys.path.insert(0, os.path.join(clone, "sseg", "scripts"))
+            import pre_analise
+            refazer = "o SOL mudou depois da pré-análise" if velha else pre_analise.refazer(pasta)
+        except Exception:  # noqa: BLE001 — clone antigo, sem a função: vale só a data do JSON
+            refazer = "o SOL mudou depois da pré-análise" if velha else ""
+        pre = {"texto": texto, "velha": velha, "refazer": refazer, "data": int(os.path.getmtime(pa)),
                "marcas": [l for l in texto.splitlines() if l.startswith(("XX", "!!", "??"))]}
         if not velha:
             auto["4"] = "pré-análise documental (script, sem Claude): pre-analise.txt"

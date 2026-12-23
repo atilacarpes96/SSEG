@@ -4651,17 +4651,22 @@ function pintarChecklist() {
               nr.abertas.map(t => "- " + t).join("\n");
           } catch (err) { /* sem a data da CIA: não mexe na tela */ }
         }
-        let p = pa;
-        if (pa.velha) {
-          avisar("O SOL mudou depois da pré-análise: refazendo (script)…");
-          await api("processo_pre_analise", [cod]);
-          const d2 = await api("processo_abrir", [cod]);
-          p = (d2 && d2.pre_analise) || pa;
-        }
         if (!(PR.camadas && PR.camadas.codigo === cod)) {
           avisar("Lendo as camadas das pranchas (a 1ª vez baixa as pranchas do SOL)…");
           const c = await api("camadas", [cod, false]);
           if (c && c.ok) PR.camadas = { codigo: cod, texto: c.texto, achados: c.fatos.filter(f => !f.obs && !f.ia).length };
+        }
+        // 2.20.14 (ok do Átila, 23/12/2026): a pré-análise vem depois das pranchas, senão as lições de planta ficam de fora
+        let p = pa;
+        const d1 = await api("processo_abrir", [cod]);
+        if (d1 && d1.pre_analise) p = d1.pre_analise;
+        if (p.refazer) {
+          avisar("Refazendo a pré-análise (script): " + p.refazer + "…");
+          try {
+            await api("processo_pre_analise", [cod]);
+            const d2 = await api("processo_abrir", [cod]);
+            p = (d2 && d2.pre_analise) || p;
+          } catch (err) { if (p.velha) throw err; /* prancha ou lição nova: começa com a que há, com o aviso na tela */ }
         }
         let palp = false;
         if (reanalise) {
@@ -4687,14 +4692,15 @@ function pintarChecklist() {
     const conteudo = [
       legendaSelos(),
       pa.velha ? el("p", { class: "sub", style: "color:var(--verm)" }, "O JSON do SOL mudou depois da pré-análise: clique em Refazer pré-análise.") : null,
+      !pa.velha && pa.refazer ? el("p", { class: "sub" }, "A pré-análise será refeita ao começar: " + pa.refazer + ".") : null,
       pa.marcas.length ? el("div", { class: "pre-marcas" }, ...pa.marcas.map(l => el("div", { style: "color:" + cor(l) }, l)))
         : el("p", { class: "sub" }, "Nenhum ponto marcado."),
       // 2.17.0 (pedido do Átila, 01/12/2026: "um botão só, reanalisar"): um botão faz a ordem inteira — pré-análise em
       // dia, camadas, quadro azul se houver palpite, e uma mensagem só ao chat, que entrega o amarelo e diz o próximo passo.
       el("div", { class: "pre-etapas" },
         el("button", { class: "bt chamativo comecar", title: reanalise
-            ? "Faz tudo na ordem: refaz a pré-análise se o SOL mudou, lê as camadas das pranchas, mostra o quadro azul se já houver palpites e manda ao chat o que sobrou. O chat entrega as perguntas amarelas e diz o próximo passo."
-            : "Faz tudo na ordem: refaz a pré-análise se o SOL mudou, lê as camadas das pranchas e manda ao chat numa mensagem só. O chat entrega as perguntas amarelas e diz o próximo passo.",
+            ? "Faz tudo na ordem: baixa as pranchas e lê as camadas, refaz a pré-análise se o SOL mudou, chegou prancha ou há lição nova, mostra o quadro azul se já houver palpites e manda ao chat o que sobrou. O chat entrega as perguntas amarelas e diz o próximo passo."
+            : "Faz tudo na ordem: baixa as pranchas e lê as camadas, refaz a pré-análise se o SOL mudou, chegou prancha ou há lição nova, e manda ao chat numa mensagem só. O chat entrega as perguntas amarelas e diz o próximo passo.",
           on: { click: comecar } }, "▶ ", reanalise ? "Começar reanálise" : "Começar análise",
           PR.preEnviada ? el("span", { class: "feito-tag" }, "✓ começada") : null)),
       el("p", { class: "pre-dica" }, reanalise ? "Um clique: com palpites prontos, o quadro azul aparece primeiro; sem eles, o Claude começa pelas perguntas amarelas." :

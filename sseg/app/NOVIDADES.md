@@ -4,6 +4,11 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.20.14
+
+- **A pré-análise agora sai com as pranchas lidas.** Ao clicar em "Começar análise" ou "Começar reanálise", o programa primeiro baixa as pranchas do SOL e depois refaz a pré-análise. Antes ela saía sem as pranchas, e as conferências de planta da reanálise (população, portas que mudaram, quadro de áreas, isolamento) ficavam de fora.
+- **Lição nova chega ao processo aberto.** Se entrou lição nova depois da pré-análise, ela é refeita ao começar. A tela avisa o motivo.
+
 ## 2.20.13
 
 - **Lacuna da notificação em vermelho até ser preenchida.** Trecho [entre colchetes] (ex.: "[confirmar a ocupação da lavanderia: D-1]"), "____", "XX m²" ou "???" no texto fica destacado em vermelho no cartão do chat e na coluna CIA, com o aviso "Falta preencher". Copiar o item, copiar a medida, copiar a CIA e Lançar no SOL ficam travados até preencher. A linha fechada da coluna CIA mostra "✎ preencher".

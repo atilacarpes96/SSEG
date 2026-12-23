@@ -463,6 +463,56 @@ def atualizacao_ppci(pasta):
     return ""
 
 
+# (23/12/2026, ok do Átila) As lições de planta só rodam com as pranchas na pasta, e a pré-análise saía antes de elas
+# baixarem. A última linha do pre-analise.txt guarda com o que ela foi feita; faltando prancha ou lição, refaz.
+FEITA_COM = re.compile(r"^\[feita com: lições até (\d+); pranchas: ([^\]]*)\]$", re.M)
+
+
+def licoes_ate():
+    """Nº da última lição que este clone tem. É número, e não hash: o PC atrasado não desfaz a pré-análise do servidor."""
+    n = 0
+    for f in glob.glob(os.path.join(AQUI, "licoes_*.py")) + [os.path.join(AQUI, "quadro_isolamento.py")]:
+        try:
+            with open(f, encoding="utf-8") as fh:
+                t = fh.read()
+        except OSError:
+            continue
+        for a, b in re.findall(r"\bli(?:ção|ções) (\d{1,3})\b(?: a (\d{1,3})\b)?", t):
+            n = max(n, int(b or a))
+    return n
+
+
+def pranchas(pasta):
+    """Ids no SOL das pranchas baixadas em <pasta>/plantas/ (sem id no nome: o nome do arquivo)."""
+    out = set()
+    for f in glob.glob(os.path.join(glob.escape(os.path.join(pasta, "plantas")), "*.pdf")):
+        n = os.path.basename(f)
+        m = re.search(r"\((\d{4,})\)\.pdf$|^(?:depois|antes)-(\d+)-", n, re.I)
+        out.add((m.group(1) or m.group(2)) if m else re.sub(r"[\],;]", " ", n).strip())
+    return out
+
+
+def feita_com(pasta):
+    return "[feita com: lições até %d; pranchas: %s]" % (licoes_ate(), ", ".join(sorted(pranchas(pasta))) or "nenhuma")
+
+
+def refazer(pasta):
+    """Motivo para refazer a pré-análise que já existe, ou "". Nunca troca uma feita com pranchas que esta pasta não
+    tem (a do servidor, no PC que ainda não baixou): perderia as conferências de planta."""
+    try:
+        with open(os.path.join(pasta, "pre-analise.txt"), encoding="utf-8") as fh:
+            m = FEITA_COM.findall(fh.read())
+    except OSError:
+        return ""
+    licao, antes = (int(m[-1][0]), {x.strip() for x in m[-1][1].split(",")} - {"", "nenhuma"}) if m else (0, set())
+    agora = pranchas(pasta)
+    if antes - agora:
+        return ""
+    if agora - antes:
+        return "chegaram pranchas depois da pré-análise"
+    return "há lição nova desde a pré-análise" if licoes_ate() > licao else ""
+
+
 def pre_analisar(codigo, forcar=False):
     """(situação, texto curto). Grava pre-analise.json e pre-analise.txt na pasta do processo."""
     pasta = os.path.join(PROCESSOS, codigo)
@@ -480,9 +530,8 @@ def pre_analisar(codigo, forcar=False):
     anteriores = glob.glob(os.path.join(pasta, "anterior-api-*.json"))  # JSON da análise anterior (2.3.23)
     docs_dir = os.path.join(pasta, "documentos")  # documentos dos envolvidos (documentos.py): refaz quando chegam
     notas_arq = os.path.join(pasta, "notas.json")  # notas da análise técnica do SOL: refaz quando chegam
-    plantas_dir = os.path.join(pasta, "plantas")  # (04/12/2026) refaz quando chegam: a nota de atualização de PPCI vem delas
-    base = max([os.path.getmtime(a) for a in [api_arq, resumo_arq, cia_arq, docs_dir, notas_arq, plantas_dir] + anteriores if os.path.exists(a)])
-    if not forcar and os.path.exists(saida_txt) and os.path.getmtime(saida_txt) >= base:
+    base = max([os.path.getmtime(a) for a in [api_arq, resumo_arq, cia_arq, docs_dir, notas_arq] + anteriores if os.path.exists(a)])
+    if not forcar and os.path.exists(saida_txt) and os.path.getmtime(saida_txt) >= base and not refazer(pasta):
         return "em-dia", "já feita"
     with open(api_arq, encoding="utf-8") as fh:
         api = json.load(fh)
@@ -549,7 +598,8 @@ def pre_analisar(codigo, forcar=False):
     except Exception as e:  # noqa: BLE001 — a pré-análise sai mesmo sem esta seção
         cab += "Edificações isoladas (lição 68): não consegui montar o quadro (%s).\n\n" % e
     with open(saida_txt, "w", encoding="utf-8") as fh:
-        fh.write(cab + cadastro(api) + "\n" + r.stdout + (("\n[erro do check]\n" + r.stderr) if r.returncode else "") + secao_cia(cia_arq, marcos))
+        fh.write(cab + cadastro(api) + "\n" + r.stdout + (("\n[erro do check]\n" + r.stderr) if r.returncode else "") + secao_cia(cia_arq, marcos).rstrip("\n")
+                 + "\n\n" + feita_com(pasta) + "\n")
     marcas = sum(1 for l in r.stdout.splitlines() if l.startswith(("!!", "??", "XX")))
     return ("feita" if not r.returncode else "erro"), "%d ponto(s) marcados" % marcas
 
