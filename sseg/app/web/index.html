@@ -5674,7 +5674,8 @@ async function pintarPlantas(caixa, codigo) {
   const botao = el("button", { class: "bt" + (ach.length ? " link" : ""), disabled: !!e.rodando,
     title: "Outro Claude olha os recortes das pranchas enquanto você trabalha. Usa a sua cota (cerca de US$ 0,35 e 1 a 2 minutos por processo).",
     on: { click: async ev => { await api("conferir_plantas", [codigo], ev.currentTarget); avisar("Conferindo as plantas por fora: pode seguir trabalhando."); pintarPlantas(caixa, codigo); } } },
-    selo("claude"), e.rodando ? "Conferindo as plantas…" : ach.length || e.estado === "pronto" ? "Conferir de novo" : "Conferir plantas");
+    selo("claude"), e.rodando ? "Conferindo as plantas…" : e.estado === "pronto" ? "Conferir a planta nova" : "Conferir plantas");
+  if (e.em_dia && !e.rodando) botao.hidden = true;   // as mesmas pranchas não são pagas duas vezes
   const cartao = a => {
     const recs = el("div", { class: "pal-par" }, ...a.recortes.map(id => {
       const r = (e.recortes || []).find(x => x.id === id) || {}, leg = [r.prancha, r.lado === "antes" ? "planta anterior" : r.lado === "depois" ? "planta nova" : ""].filter(Boolean).join(" · ");
@@ -5697,8 +5698,8 @@ async function pintarPlantas(caixa, codigo) {
     const sim = ach.filter(a => a.resposta === "procede");
     pe.replaceChildren(...(sim.length ? [el("button", { class: "bt p", on: { click: () => {
       chatEnviar(ctxDe(codigo, PR.fluxo, ""), "Achados da planta que conferi e procedem. Para cada um, veja se já há exigência igual na CIA em construção, ache o dispositivo e confira o item no PDF; " +
-        "com fundamento, proponha o texto em sseg-exigencia (não grave: eu salvo no cartão); sem fundamento, diga isso em uma linha.\n\n" +
-        sim.map(a => "- " + a.titulo + " (" + a.onde + "): " + a.descricao).join("\n"));
+        "com fundamento, proponha o texto em sseg-exigencia (não grave: eu salvo no cartão); sem fundamento, diga isso em uma linha. As plantas já foram olhadas: não reabra as pranchas para estes pontos; se precisar ver, abra só o recorte citado (pasta plantas/conferencia).\n\n" +
+        sim.map(a => "- " + a.titulo + " (" + a.onde + "): " + a.descricao + " [recorte: " + a.recortes.map(id => ((e.recortes || []).find(x => x.id === id) || {}).arquivo).filter(Boolean).join(", ") + "]").join("\n"));
     } } }, selo("claude"), "Mandar ao chat os que procedem (" + sim.length + ")")] : []));
   };
   pintarPe();

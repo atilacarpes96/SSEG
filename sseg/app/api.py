@@ -1435,6 +1435,8 @@ class Api:
         m, pasta = self._conferir(), self._pasta_proc(codigo)
         if not m.liberado(self._cfg().get("analista") or ""):
             raise RuntimeError("A conferência das plantas ainda está em teste.")
+        if m.estado(pasta, bool(self._conf_rodadas.get(codigo))).get("em_dia"):
+            return True  # 2.20.17: já olhadas; mostrar o resultado não gasta cota
         py, claude = instalar.localizar().get("python"), self._claude or instalar.localizar().get("claude")
         if not py or not claude:
             raise RuntimeError("Falta o Python ou o Claude Code (Configuração → Programas).")

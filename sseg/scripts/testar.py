@@ -1772,17 +1772,25 @@ def main():
          len(_ach) == 1 and _ach[0]["recortes"] == ["r01"] and _ach[0]["certeza"] == "nao_da_para_ver" and "123" not in _ach[0]["descricao"], str(_ach))
     with tempfile.TemporaryDirectory() as _tc:
         _guarda = cp_m.montar
+        _ga, _ids, _cham = cp_m.ativas, ["1"], []
+        cp_m.ativas = lambda p, baixadas=False: list(_ids)
         cp_m.montar = lambda p: ([{"id": "r01", "arquivo": "x.jpg", "prancha": "T", "pagina": 1, "lado": "ativa"}], {"pedacos": 1, "vistos": 1})
         os.makedirs(os.path.join(_tc, cp_m.SUB)); open(os.path.join(_tc, cp_m.SUB, "x.jpg"), "wb").close()
         _bom = lambda c, m: ('{"achados":[{"titulo":"a","descricao":"d","certeza":"vejo","recortes":["r01"]}]}', 0.3)  # noqa: E731
         try:
             _c1 = cp_m.rodar(_tc, "claude", _bom)
             cp_m.responder(_tc, 1, "procede")
+            _c1b = cp_m.rodar(_tc, "claude", lambda c, m: _cham.append(1) or ("", 9))
+            _emdia = cp_m.estado(_tc)["em_dia"]
+            _ids.append("2")   # prancha nova: aí sim o Claude olha de novo
+            _emdia2 = cp_m.estado(_tc)["em_dia"]
             _c2 = cp_m.rodar(_tc, "claude", lambda c, m: ("não sei", 0.1))
             _c3 = dict(_c2, estado="rodando"); cp_m.gravar(_tc, _c3)
             _c4 = cp_m.estado(_tc, False)
         finally:
-            cp_m.montar = _guarda
+            cp_m.montar, cp_m.ativas = _guarda, _ga
+    caso("conferir plantas: mesma prancha não chama o Claude de novo; prancha nova chama",
+         not _cham and _c1b["achados"][0]["resposta"] == "procede" and _emdia and not _emdia2, str((_cham, _emdia, _emdia2)))
     caso("conferir plantas: resposta marcada fica no placar ao rodar de novo; erro e rodada interrompida aparecem; só o piloto vê",
          _c1["estado"] == "pronto" and _c2["estado"] == "erro" and _c2["passadas"][0]["achados"][0]["resposta"] == "procede"
          and _c4["estado"] == "erro" and cp_m.liberado("Sd Carpes") and not cp_m.liberado("Sd Patrick") and not cp_m.liberado(""), str((_c1, _c2, _c4)))

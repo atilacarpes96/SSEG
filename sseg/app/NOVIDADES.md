@@ -4,6 +4,10 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.20.17
+
+- "Conferir plantas" (em teste, só para o Sd Carpes): planta que o Claude já olhou não é paga de novo. O botão só volta quando entra prancha nova ou quando a conferência falha.
+
 ## 2.20.16
 
 - "Achados da planta" (em teste, só para o Sd Carpes): o quadro não pisca mais nem recarrega os recortes a cada marca no checklist.

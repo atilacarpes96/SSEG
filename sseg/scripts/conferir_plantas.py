@@ -266,13 +266,25 @@ def chamar(claude, msg):
     return res.get("result") or "", res.get("total_cost_usd") or 0
 
 
+def ativas(pasta, baixadas=False):
+    """Identificador de cada prancha ativa (só as que estão no PC, com `baixadas`)."""
+    return sorted(str(p["id"]) for p in pl.plantas(pasta) if p["lado"] == "depois" and (p["tem"] or not baixadas))
+
+
+def ja_vistas(d, ids):
+    """O Claude já olhou estas pranchas? Então só se mostra o resultado, sem gastar cota de novo (Átila, 23/12/2026)."""
+    return bool(d.get("estado") == "pronto" and ids and set(ids) <= set(d.get("plantas") or []))
+
+
 def rodar(pasta, claude, chamar_=chamar):
-    velho = ler(pasta)
+    velho, ids = ler(pasta), ativas(pasta, True)
+    if ja_vistas(velho, ids):
+        return velho
     passadas = velho.get("passadas") or []
     if any(a.get("resposta") for a in velho.get("achados") or []):   # o que ele já marcou conta no placar
         passadas.append({k: velho.get(k) for k in ("quando", "custo", "segundos", "achados")})
     d = {"estado": "rodando", "quando": time.strftime("%Y-%m-%d %H:%M"), "inicio": time.time(), "etapa": "recortando as pranchas",
-         "modelo": MODELO, "esforco": ESFORCO, "achados": [], "recortes": [], "passadas": passadas}
+         "modelo": MODELO, "esforco": ESFORCO, "achados": [], "recortes": [], "plantas": ids, "passadas": passadas}
     gravar(pasta, d)
     try:
         recs, d["cobertura"] = montar(pasta)
@@ -301,6 +313,7 @@ def estado(pasta, rodando=False):
     if d.get("estado") == "rodando" and not rodando:
         d.update(estado="erro", erro="a conferência foi interrompida: clique em Conferir plantas de novo")
     d.pop("passadas", None)
+    d["em_dia"] = ja_vistas(d, ativas(pasta))
     return d
 
 
@@ -319,7 +332,14 @@ def recorte(pasta, ident):
     r = next((r for r in ler(pasta).get("recortes") or [] if r.get("id") == ident), None)
     if not r:
         raise RuntimeError("Não há esse recorte.")
-    with open(os.path.join(pasta, SUB, os.path.basename(r["arquivo"])), "rb") as fh:
+    arq = os.path.join(pasta, SUB, os.path.basename(r["arquivo"]))
+    if not os.path.isfile(arq):   # conferido em outro PC: recorta de novo da prancha daqui, sem Claude
+        dados = pl.recorte(os.path.join(pasta, pl.SUB, os.path.basename(r["pdf"])), r["pagina"], r["caixa"], 0, dpi=DPI, jpeg=True)
+        os.makedirs(os.path.dirname(arq), exist_ok=True)
+        with open(arq, "wb") as fh:
+            fh.write(dados)
+        return dados
+    with open(arq, "rb") as fh:
         return fh.read()
 
 
