@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-licoes_69_100.py — lições 69 a 102: conferências da reanálise tiradas das rodadas às cegas de 22 e 23/12/2026 (A00022285AC001 duas vezes,
+licoes_69_100.py — lições 69 a 104: conferências da reanálise tiradas das rodadas às cegas de 22 e 23/12/2026 (A00022285AC001 duas vezes,
 A00050273AA001, A00035508AA002, A00041059AA002 e A00050425AB001), aprovadas pelo Átila em 23/12/2026. Continua o
 licoes_46_67.py; quem chama é o licoes_reanalise.secao (pré-análise) e o treino às cegas.
 
@@ -18,6 +18,8 @@ Conferido no PDF em 23/12/2026, antes de aplicar:
   101 RT de Implantação, 6.3.6.1.1.1: o endereço da edificação é conferido na ART; orientação CBMRS/CREA de 2026, 6.2, a: divergência
       "esclarecida ou corrigida". Versão ajustada, aprovada pelo Átila em 23/12/2026: mostra a explicação do RT e pergunta
   102 RT 22/2023, B.16.1 a B.16.3, B.17.3.2, B.20.1.1, B.20.1.1.1 e B.20.2.1: versão corrigida, aprovada pelo Átila em 23/12/2026
+  103, 104 (A00004190AC001, comparação com a decisão, aprovadas em 23/12/2026) RT de Implantação, 7.3, b: em planta baixa, "a classe e a
+      capacidade de armazenamento para as áreas de armazenamento de GLP, de acordo com a norma ABNT NBR 15514" (a NBR não está na base)
 Uma lição das rodadas NÃO entrou, porque a letra não sustenta:
   - hidrante externo acima de 30 m sem afastamento → REITERO: a NBR 13714 não está em normas/pdf, e a RT 17, 5.2.8, só "recomenda" o
     afastamento.
@@ -85,6 +87,10 @@ ROTEIRO = [
     "\"cumprida\" sozinho: a orientação CBMRS/CREA (6.2, a) aceita divergência \"esclarecida ou corrigida\" (RT de Implantação, 6.3.6.1.1.1) (lição 101).",
     "Chuveiros e resfriamento em silo: não basta \"sem açúcar e sem túnel\". Conferir um a um os itens B.20.1.1, B.20.2.1, B.16.3 e B.17.3.2 da RT 22/2023; fato que a "
     "planta não mostra é pergunta ao analista (lição 102).",
+    "Item que pede o cadastro e a planta (\"mantendo a mesma informação em planta baixa\"): são dois pedidos, decididos em separado. Cadastro corrigido com a prancha "
+    "idêntica: dizer \"planta não atualizada\", mostrar o que ela já traz e perguntar ao analista se aceita, sem REITERO automático (lição 103).",
+    "Área de armazenamento de GLP (revenda, M-2) não é central de GLP: ler a classe e os kg escritos na planta e comparar a soma das áreas com o cadastro (RT de "
+    "Implantação, 7.3, b) (lição 104).",
 ]
 
 
@@ -347,6 +353,83 @@ def linhas_frases(cia_txt, antes, depois, destino, rel, maximo=8):
 
 
 # ------------------------------------------------------------------ cadastro × planta
+
+PEDE_PLANTA = re.compile(r"(?:\bmantendo\b|\bmesmas?\s+informa[çc]|\btamb[ée]m\b|\b(?:bem|assim)\s+como\b|\bmemorial\s+e\b|\bcampo\s+\d\s+e\b)[^.;]{0,90}?\bplantas?\b", re.I)
+PEDE_CADASTRO = re.compile(r"\bmemorial\b|\bcadastr|\bcampos?\b|\bdever[áa]\s+(?:informar|declarar|especificar|corrigir)", re.I)
+
+
+def linhas_planta_junto(cia_txt, antes, depois):
+    """Item da CIA que pede o cadastro e também a planta, com a prancha igual à anterior: pergunta, nunca REITERO sozinho (lição 103)."""
+    if not antes or not depois:
+        return []
+    r = pranchas_iguais(antes, depois)
+    pb = [x for x in r if re.search(r"planta[ _-]*baixa", os.path.basename(x[0]), re.I)] or r
+    if not all(igual for _f, igual in pb):
+        return []
+    L = []
+    for item in re.split(r"\n\s*-\s+", exigencias(cia_txt))[1:]:
+        item = " ".join(item.split())
+        m = PEDE_PLANTA.search(item)
+        if m and PEDE_CADASTRO.search(item):
+            L.append("?? Planta não atualizada: a CIA pede o cadastro e também a planta (\"%s\"), e a planta baixa é o mesmo arquivo da análise anterior. Decidir os dois "
+                     "pedidos em separado; mostrar o que a planta já traz e perguntar ao analista se aceita, sem REITERO automático (lição 103)." % _curto(m.group(0), 120))
+    return L
+
+
+KG = re.compile(r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?\s*kg", re.I)
+CLASSE_GLP = re.compile(r"\bclasse\s+([IVX]+)\b", re.I)
+
+
+def _kg(t):
+    return [int(x.replace(".", "")) for x in KG.findall(t or "")]
+
+
+def _mil(n):
+    return "{:,}".format(n).replace(",", ".")
+
+
+def area_glp(api):
+    """Os riscos "Área de armazenamento GLP" do cadastro (revenda ou depósito); central de GLP é outro risco (lição 104)."""
+    return [r for r in (api or {}).get("especsRiscos") or [] if (r.get("risco") or {}).get("tipo") == "GLP_ARMAZENAMENTO"
+            or re.search(r"armazenamento\s+(?:de\s+)?glp", _sa((r.get("risco") or {}).get("descricao") or ""), re.I)]
+
+
+def linhas_area_glp(pdfs, api):
+    """Classe e kg de cada área de armazenamento de GLP escritos na planta, somados e comparados com o cadastro (lição 104)."""
+    riscos = area_glp(api)
+    if not riscos or not pdfs:
+        return []
+    cad = "; ".join(str(r.get("classe") or "classe não informada") for r in riscos)
+    limite = sum(max(_kg(r.get("classe")) or [0]) for r in riscos)
+    por, escritos = {}, set()
+    for f in pdfs:
+        for _p, _x0, _y0, _x1, _y1, t in blocos(f):
+            t = t.replace(" | ", " ")
+            kg = _kg(t)
+            if not kg or re.search(r"extintor|\bcentral\b", t, re.I):
+                continue
+            escritos.update(kg)
+            c = CLASSE_GLP.search(t)
+            if c and len(set(kg)) == 1 and not re.search(r"\btotal", t, re.I):
+                por.setdefault(f, []).append((c.group(1).upper(), kg[0]))
+    if not por:
+        return ["?? Área de armazenamento de GLP: cadastro com %s; não achei a classe e os kg no texto da planta (podem estar desenhados em linhas). Olhar a prancha antes de "
+                "concluir (RT de Implantação, 7.3, b) (lição 104)." % cad]
+    f, areas = max(por.items(), key=lambda x: sum(k for _c, k in x[1]))  # a mesma área se repete em outra prancha: vale uma só
+    soma = sum(k for _c, k in areas)
+    if not limite:
+        marca, frase = "??", "o cadastro não traz os kg"
+    elif soma > limite:
+        marca, frase = "!!", "a soma passa do que o cadastro declara"
+    elif soma < limite:
+        marca, frase = "??", "a soma é menor que o limite da classe declarada; conferir se a classe é essa"
+    else:
+        marca, frase = "  ", "a soma bate com o cadastro"
+    if len(areas) > 1 and soma not in escritos:
+        frase += "; o total não está escrito na planta, só o de cada área"
+    return ["%s Área de armazenamento de GLP na planta (%s): %s; soma %s kg. Cadastro: %s. %s (RT de Implantação, 7.3, b) (lição 104)." % (
+        marca, _curto(_base(f), 40), " + ".join("classe %s, %s kg" % (c, _mil(k)) for c, k in areas), _mil(soma), cad, frase[0].upper() + frase[1:])]
+
 
 def _riscos(api):
     out = {}
@@ -852,13 +935,15 @@ def camadas_da_rodada(cia_txt, pdfs):
 # ------------------------------------------------------------------ montagem
 
 def linhas(cia_txt, antes, depois, api, anterior, destino, rel=lambda a: a, meio=(), eventos=(), corte=None, cia_id=None, pasta=None):
-    """Todas as linhas das lições 69 a 102 que dependem da pasta. Cada bloco falha sozinho."""
+    """Todas as linhas das lições 69 a 104 que dependem da pasta. Cada bloco falha sozinho."""
     L = []
     partes = (("recurso", lambda: linhas_recurso(meio, eventos, corte)),
               ("documentos", lambda: linhas_documentos(cia_txt, anterior, api, cia_id, pasta, depois)),
               ("explicação da ART", lambda: linhas_explicacao_art(cia_txt, depois)),
               ("chuveiros e resfriamento em silo", lambda: linhas_silo(cia_txt, depois)),
               ("pranchas idênticas", lambda: linhas_iguais(antes, depois)),
+              ("planta pedida junto com o cadastro", lambda: linhas_planta_junto(cia_txt, antes, depois)),
+              ("área de armazenamento de GLP", lambda: linhas_area_glp(depois, api)),
               ("riscos", lambda: linhas_riscos(anterior, api, depois)),
               ("total de população", lambda: linhas_populacao(texto_da_populacao(depois), api) if depois else []),
               ("reunião de público", lambda: linhas_reuniao(cia_txt, depois, api, destino, rel)),

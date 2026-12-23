@@ -337,4 +337,7 @@ colega decidiu). A pré-análise da reanálise traz as conferências automática
   explicação e perguntar se aceita ou quer a correção, sem REITERO automático (orientação CBMRS/CREA, 6.2, a: "esclarecida ou
   corrigida"). **Chuveiros e resfriamento em silo (102, RT 22/2023):** "sem açúcar e sem túnel" não encerra; conferir açúcar
   (B.20.1.1), túnel acima de 100 m ou sem cobertura total de hidrantes (B.20.2.1, a, e B.17.3.2), transportador de correia totalmente
-  enclausurado (B.20.2.1, b) e secador sem abafamento possível (B.16.3).
+  enclausurado (B.20.2.1, b) e secador sem abafamento possível (B.16.3). **Cadastro e planta no mesmo item (103, A00004190AC001):**
+  "mantendo a mesma informação em planta baixa" é pedido separado; prancha idêntica é "planta não atualizada", com pergunta ao analista,
+  sem REITERO automático. **Área de armazenamento de GLP, M-2 (104):** não é central; ler a classe e os kg de cada área na planta e
+  comparar a soma com o cadastro (RT de Implantação, 7.3, b).

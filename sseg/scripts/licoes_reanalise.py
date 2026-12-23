@@ -9,6 +9,8 @@ analistas). As 17 lições foram aprovadas pelo Átila em 20/12/2026, com três 
   - a 10 só com a parte que tem norma: população por compartimento na planta (RT de Implantação, 6.3.6.1.2.4,
     Nota 02); distribuir a população limitada por laudo entre os compartimentos é aviso, não regra;
   - a 4 cita o item 5.8.4.1 da RT 11; a 12 só entra com as medidas exigidas para a ocupação, cada uma com a norma dela.
+Lições 103 e 104 (comparação do A00004190AC001 com a decisão) aprovadas pelo Átila em 23/12/2026: licoes_69_100.py; daqui mudou a linha da
+central de GLP (40), que não sai mais para área de armazenamento de revenda.
 Lições 69 a 100 (rodadas às cegas de 22 e 23/12) aprovadas pelo Átila em 23/12/2026: estão no licoes_69_100.py, com o que foi conferido
 no PDF e as três que não entraram; daqui mudaram a leitura da população (70 e 86), os recortes (74, 84 e 98) e a linha de viaturas (95).
 Lições 46 a 67 (rodadas às cegas de 22/12) aprovadas pelo Átila em 23/12/2026: estão no licoes_46_67.py, com o que foi conferido
@@ -505,6 +507,7 @@ def recortes_licoes_37_40(pdfs, cia_txt, destino):
 
 def linhas_37_41(cia_txt, txt_antes, txt_depois, api, recortes=()):
     """Linhas das lições 37 a 41 para a pré-análise e para o treino às cegas. `recortes`: [(nome, caminho mostrado)]."""
+    import licoes_69_100 as l69
     import licoes_46_67 as l46
     L, car = [], ((api or {}).get("caracteristica") or {})
     cia = cia_txt or ""
@@ -527,7 +530,8 @@ def linhas_37_41(cia_txt, txt_antes, txt_depois, api, recortes=()):
     if a and not d and len((txt_depois or "").split()) >= 0.5 * len((txt_antes or "").split()):  # texto não virou desenho
         L.append("?? Os rótulos \"Circ.\" sumiram da planta (%d → 0): se as salas vizinhas cresceram em área parecida, a "
                  "circulação foi somada a elas e o pedido está cumprido (lição 38)." % a)
-    if re.search(r"\bGLP\b", cia):
+    # 23/12/2026 (lição 104): área de armazenamento de revenda não é central; a linha da central só sai se a CIA falar de central
+    if re.search(r"\bGLP\b", cia) and (re.search(r"\bcentra(?:l|is)\b", cia, re.I) or not l69.area_glp(api)):
         glp = [r for k, r in recortes if k == "central_glp"]
         cap = sorted({" ".join(x.split()) for x in CAP_GLP.findall(txt_depois or "")})
         L.append("?? Central de GLP: %s; %s (lição 40)." % (

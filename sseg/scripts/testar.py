@@ -834,6 +834,32 @@ def main():
     caso("lição 102: silo traz os quatro fatos com os itens da RT 22; fora de silo, nada",
          len(s102) == 5 and all(any(i in x for x in s102) for i in ("B.20.1.1", "B.20.2.1, a", "B.20.2.1, b", "B.16.3", "B.17.3.2"))
          and "nada escrito" in s102[3] and "SECADOR" in s102[4] and n102 == [], str(s102))
+    # Lições 103 e 104 (A00004190AC001, aprovadas em 23/12/2026)
+    cia103 = ("seguintes inconformidades:\n 1. Outros\n   - No campo \"Outros\" deverá especificar as duas áreas.\n   - Deverá informar a classe e a capacidade total "
+              "de GLP,\n   mantendo   a mesma informação em   planta\n   baixa. Observar item 7.3.")
+    with tempfile.TemporaryDirectory() as d103:
+        arq103 = []
+        for nome, dado in (("a_PLANTA_BAIXA_1.pdf", b"x"), ("d_PLANTA_BAIXA_1.pdf", b"x"), ("d_PLANTA_BAIXA_2.pdf", b"y")):
+            arq103.append(os.path.join(d103, nome))
+            with open(arq103[-1], "wb") as fh:
+                fh.write(dado)
+        l103 = _l69.linhas_planta_junto(cia103, arq103[:1], arq103[1:2])
+        n103 = (_l69.linhas_planta_junto(cia103, arq103[:1], arq103[2:]), _l69.linhas_planta_junto(cia103.replace("mantendo", "conforme").replace("mesma", ""), arq103[:1], arq103[1:2]))
+    caso("lição 103: cadastro e planta no mesmo item, com a prancha idêntica, vira pergunta; prancha nova ou só cadastro, nada",
+         len(l103) == 1 and l103[0].startswith("??") and "sem REITERO automático" in l103[0] and n103 == ([], []), str((l103, n103)))
+    glp104 = lambda classe: {"especsRiscos": [{"risco": {"tipo": "GLP_ARMAZENAMENTO", "descricao": "Área de armazenamento GLP"}, "classe": classe}]}  # noqa: E731
+    rot104 = (1, 0, 0, 1, 1, "PLANTE CLASSE III ( DESCOBERTO) | = 6.240Kg GLP")
+    _l69.blocos = lambda f: (rot104, rot104) if f == "planta.pdf" else (rot104, (1, 0, 0, 1, 1, "EXTINTOR 4 kg")) if f == "impl.pdf" else ()
+    try:
+        g104 = [_l69.linhas_area_glp(["planta.pdf", "impl.pdf"], glp104(c)) for c in ("IV – Até 12.480 kg", "III – Até 6.240 kg")]
+        v104 = _l69.linhas_area_glp(["vazia.pdf"], glp104("III – Até 6.240 kg"))
+    finally:
+        _l69.blocos = _blo
+    cen104 = [any("Central de GLP" in x for x in _lr.linhas_37_41("seguintes inconformidades: " + t, "", "6.240Kg", a)) for t, a in (
+        ("informar a classe do GLP", glp104("III")), ("representar a central de GLP", glp104("III")), ("informar a capacidade do GLP", {}))]
+    caso("lição 104: soma as áreas de GLP da planta e compara com o cadastro; linha da central só quando é central",
+         "soma 12.480 kg" in g104[0][0] and g104[0][0].startswith("  ") and "total não está escrito" in g104[0][0] and g104[1][0].startswith("!!")
+         and v104[0].startswith("??") and _l69.linhas_area_glp(["planta.pdf"], {}) == [] and cen104 == [False, True, True], str((g104, v104, cen104)))
     c91 = _l69.citacoes("seguintes inconformidades:\n- Antecâmara, itens 5.12.3.2.2 e 5.12.3.2.3 e Tabela 1 da RT CBMRS nº 11 - Parte 01/2016.")
     caso("lição 91: itens e tabela citados na CIA ligados à norma, com o texto da base",
          [(x[0], x[2], x[3]) for x in c91] == [("RT11", "item", "5.12.3.2.2"), ("RT11", "item", "5.12.3.2.3"), ("RT11", "tabela", "1")]
