@@ -80,8 +80,9 @@ exigência procede — isso fica no agente principal, nunca no subagente leve.
   conclui, não diz que algo "não existe": a decisão é do principal.
 - `sol-leitor` (Haiku 5.5) — lê páginas do SOL no Chrome e devolve só o resumo pedido (vários
   processos, todas as abas). Só navega e lê: nunca analisa, reprova, salva ou distribui.
-- `revisor-cia` (Sonnet) — revisão final da CIA de fora do raciocínio que a produziu, conforme
+- `revisor-cia` (Sonnet 5.6) — revisão final da CIA de fora do raciocínio que a produziu, conforme
   `ppci-revisao-cia`. Opus só nos casos que a skill lista.
+- `corretor-cia` (Opus 5.6) — reescreve as exigências que o analista mandou corrigir na revisão.
 
 ## Hooks (`.claude/settings.json`, desde 05/10/2026)
 

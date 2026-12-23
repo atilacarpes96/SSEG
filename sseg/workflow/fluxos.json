@@ -10,9 +10,9 @@
    ],
    "pede_codigo": false,
    "prompt": "Vou começar a analisar PPCI. Siga a skill ppci-abertura-sessao.",
-   "modelo": "claude-sonnet-5-5",
-   "esforco": "high",
-   "modelo_texto": "Sonnet 5.5 alto",
+   "modelo": "claude-sonnet-5-6",
+   "esforco": "medium",
+   "modelo_texto": "Sonnet 5.6 médio",
    "grupo": "pesado"
   },
   {
@@ -27,9 +27,9 @@
    ],
    "pede_codigo": true,
    "prompt": "Analisar o processo {codigo}. Siga a skill ppci-analise-processo.",
-   "modelo": "claude-sonnet-5-5",
-   "esforco": "high",
-   "modelo_texto": "Sonnet 5.5 alto",
+   "modelo": "claude-sonnet-5-6",
+   "esforco": "medium",
+   "modelo_texto": "Sonnet 5.6 médio",
    "grupo": "pesado"
   },
   {
@@ -42,9 +42,9 @@
    ],
    "pede_codigo": true,
    "prompt": "Revisa a CIA do processo {codigo}.",
-   "modelo": "claude-sonnet-5-5",
-   "esforco": "high",
-   "modelo_texto": "Sonnet 5.5 alto",
+   "modelo": "claude-sonnet-5-6",
+   "esforco": "medium",
+   "modelo_texto": "Sonnet 5.6 médio",
    "grupo": "pesado"
   },
   {
@@ -59,7 +59,7 @@
    "modelo": "claude-sonnet-5-5",
    "esforco": "high",
    "modelo_texto": "Sonnet 5.5 alto",
-   "grupo": "pesado"
+   "grupo": "escrita"
   },
   {
    "id": "norma",
@@ -73,7 +73,7 @@
    "modelo": "claude-sonnet-5-5",
    "esforco": "high",
    "modelo_texto": "Sonnet 5.5 alto",
-   "grupo": "pesado"
+   "grupo": "escrita"
   },
   {
    "id": "notificacao",

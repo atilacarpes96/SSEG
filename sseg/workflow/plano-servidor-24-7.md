@@ -72,7 +72,7 @@ navegador do trabalho. Dois caminhos, testados nesta ordem:
 
 O caminho 2 virou o arranjo, sem esperar o teste nº 1:
 
-- **Processo no trabalho:** app do Claude → Novo → **Local** → pasta do SSEG, Sonnet 5.5 alto,
+- **Processo no trabalho:** app do Claude → Novo → **Local** → pasta do SSEG, Sonnet 5.6 médio,
   uma conversa por processo (é o "novo chat" do Cowork). Arquivos do SOL e Chrome logado estão
   no PC, então os três subagentes funcionam ali, `sol-leitor` incluído.
 - **Ao abrir e ao arquivar o processo:** `sseg.py enviar` leva JSON da API, `<N>.pdf`, CIA e

@@ -135,8 +135,8 @@ processo, nunca `Carpes` inteira nem recursivo.
 6. **Delegar tarefa mecânica a subagente com modelo leve** (Haiku 5.5), que não consome o
    contexto principal: extrair texto de planta, montar o `<N>.json`, comparar duas análises,
    resolver célula de tabela, gerar PDF. Enquadramento de ocupação, aplicação de nota, escolha
-   de definidora e redação de notificação ficam na conversa principal (Sonnet 5.5 alto desde
-   06/10/2026; ver `workflow/politica-modelo-e-custo.md`).
+   de definidora e redação de notificação ficam na conversa principal (Sonnet 5.6 médio desde
+   23/12/2026; ver `workflow/politica-modelo-e-custo.md`).
 7. **Da API do SOL, trazer só o resumo filtrado na página** (receita em
    `sol-cbmrs-navegador`, "Trazer o texto para a conversa"). Nunca o JSON bruto em fatias.
 8. **`device_commit_files` com todos os arquivos numa chamada só** (`1.pdf`, `1.json`,
@@ -321,9 +321,9 @@ conversa; correção sugerida vira rascunho no mesmo item). Fora do SSEG.exe:
 
 ⭐ **Depois de arquivar, lembrar a revisão final em uma linha, sem rodá-la aqui:**
 
-> Revisão final: abra uma conversa nova em Sonnet 5.5 alto e cole "revisa a CIA do processo <código>".
+> Revisão final: abra uma conversa nova em Sonnet 5.6 médio e cole "revisa a CIA do processo <código>".
 
-Trocar por Opus 5.5 no lembrete só nos casos que a `ppci-revisao-cia` lista (tese nova sem
+Trocar por Opus 5.6 no lembrete só nos casos que a `ppci-revisao-cia` lista (tese nova sem
 modelo no banco não conferida pelo analista, fundamento só de `normas/md/`, divergência entre o
 Sonnet e o analista).
 

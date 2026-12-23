@@ -180,10 +180,12 @@ def agentes():
 
 POLITICA = "sseg/workflow/politica-modelo-e-custo.md"
 GRUPOS_POLITICA = {
-    "pesado": r"análise de processo e revisão final da CIA em\s+(\w+ 5\.5)\s+(baixo|médio|alto|máximo)",
-    "leve": r"pergunta rápida, notificação avulsa com modelo do banco\s+e sincronização em\s+(\w+ 5\.5)\s+(baixo|médio|alto|máximo)",
+    "pesado": r"análise de processo e revisão final da CIA em\s+(\w+ 5\.\d)\s+(baixo|médio|alto|máximo)",
+    "leve": r"pergunta rápida, notificação avulsa com modelo do banco\s+e sincronização em\s+(\w+ 5\.\d)\s+(baixo|médio|alto|máximo)",
+    "escrita": r"minuta, despacho e incorporação de norma em\s+(\w+ 5\.\d)\s+(baixo|médio|alto|máximo)",
 }
-MODELO_ID = {"Sonnet 5.5": "claude-sonnet-5-5", "Opus 5.5": "claude-opus-5-5", "Haiku 5.5": "claude-haiku-5-5"}
+MODELO_ID = {"Sonnet 5.6": "claude-sonnet-5-6", "Opus 5.6": "claude-opus-5-6",
+             "Sonnet 5.5": "claude-sonnet-5-5", "Opus 5.5": "claude-opus-5-5", "Haiku 5.5": "claude-haiku-5-5"}
 ESFORCO_ID = {"baixo": "low", "médio": "medium", "alto": "high", "máximo": "max"}
 
 FLUXOS = [
@@ -194,9 +196,9 @@ FLUXOS = [
      "Analisar o processo {codigo}. Siga a skill ppci-analise-processo."),
     ("revisao", "Revisar CIA", "pesado", "ppci-revisao-cia", ["revisor-cia", "corretor-cia"], True,
      "Revisa a CIA do processo {codigo}."),
-    ("minuta", "Minuta ou despacho", "pesado", "ppci-minuta-despacho", ["localizador-normas"], False,
+    ("minuta", "Minuta ou despacho", "escrita", "ppci-minuta-despacho", ["localizador-normas"], False,
      "Preciso de uma minuta (ata de consulta técnica ou despacho de recurso). Siga a skill ppci-minuta-despacho. "),
-    ("norma", "Incorporar norma", "pesado", "ppci-incorporar-norma", ["localizador-normas"], False,
+    ("norma", "Incorporar norma", "escrita", "ppci-incorporar-norma", ["localizador-normas"], False,
      "Norma nova para a base. Siga a skill ppci-incorporar-norma. "),
     ("notificacao", "Notificação avulsa", "leve", "ppci-notificacao-cia", ["localizador-normas"], False,
      "Preciso de uma notificação, sem rodar a análise do processo. Siga a skill ppci-notificacao-cia. "),
@@ -405,8 +407,8 @@ DESATUALIZADAS = [
      "Desde 02/10/2026 o repositório é a FONTE das skills; a conta é cópia."),
     (r"O canônico são os docs do Projeto|[Oo] projeto é a versão canônica",
      "CLAUDE.md: o repositório é a fonte; o projeto do claude.ai recebe pelo GitHub sincronizado."),
-    (r"toda conversa abre em Sonnet 5\.5 médio|[Rr]evisão final[^.\n]{0,60}Sonnet 5\.5 médio|Sonnet 5\.5 médio, padrão",
-     "Desde 06/10/2026, análise de processo e revisão final em Sonnet 5.5 alto; médio só para pergunta rápida e notificação avulsa (politica-modelo-e-custo)."),
+    (r"toda conversa abre em Sonnet 5\.5 médio|[Rr]evisão final[^.\n]{0,60}Sonnet 5\.5 (?:médio|alto)|Sonnet 5\.5 médio, padrão",
+     "Desde 23/12/2026, análise de processo e revisão final em Sonnet 5.6 médio; pergunta rápida e notificação avulsa em Haiku 5.5 médio (politica-modelo-e-custo)."),
 ]
 
 CODIGO = re.compile(r"\bA000\d{5}[A-Z]{2}\d{3}\b")

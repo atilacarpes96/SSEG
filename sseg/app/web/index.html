@@ -1086,7 +1086,7 @@ footer { color: var(--suave); }
         </div>
         <div class="col-borda" data-borda="2" title="Arraste para mudar a largura das colunas (duplo clique volta ao padrão)"></div>
         <div class="coluna" data-col="cia">
-          <h2>CIA em construção <button class="bt link copiar-cia" id="pr-copiar-cia" title="Copia a CIA inteira, no formato da caixa do SOL">⧉ copiar</button><span class="cia-etapas"><button class="bt etapa rev" id="pr-revisar" title="Revisão final da CIA pelo subagente revisor-cia (Sonnet 5.5, lê a CIA de fora, sem o raciocínio desta conversa), aqui mesmo. Faça antes de lançar no SOL."><i>1</i><span class="quem claude" title="Vai para o chat do Claude">✳ Claude</span>Revisão final</button><button class="bt etapa lan so-pc" id="pr-lancar" title="Grava as exigências salvas no campo Outros de cada item no SOL e aprova o resto; sem exigência (CA), aprova tudo. Mostra tudo antes e pede confirmação; não emite a CIA nem o CA."><i>2</i><span class="quem script" title="Roda aqui no PC, sem IA">⚙ script</span>Lançar no SOL</button></span></h2>
+          <h2>CIA em construção <button class="bt link copiar-cia" id="pr-copiar-cia" title="Copia a CIA inteira, no formato da caixa do SOL">⧉ copiar</button><span class="cia-etapas"><button class="bt etapa rev" id="pr-revisar" title="Revisão final da CIA pelo subagente revisor-cia (Sonnet 5.6, lê a CIA de fora, sem o raciocínio desta conversa), aqui mesmo. Faça antes de lançar no SOL."><i>1</i><span class="quem claude" title="Vai para o chat do Claude">✳ Claude</span>Revisão final</button><button class="bt etapa lan so-pc" id="pr-lancar" title="Grava as exigências salvas no campo Outros de cada item no SOL e aprova o resto; sem exigência (CA), aprova tudo. Mostra tudo antes e pede confirmação; não emite a CIA nem o CA."><i>2</i><span class="quem script" title="Roda aqui no PC, sem IA">⚙ script</span>Lançar no SOL</button></span></h2>
           <div class="rola" id="pr-cia"></div>
         </div>
       </div>
@@ -4489,7 +4489,7 @@ function renderProcesso(d) {
   const nAn = nomeAnalise((d.caixa || {}).tipo) || ((d.marcos || {}).analise ? d.marcos.analise + "ª análise" : "");
   $("#pr-cod").replaceChildren(d.codigo, nAn ? el("span", { class: "tag", style: "margin-left:6px", title: (d.caixa || {}).tipo ? "Da planilha de distribuição" : "Contado nos Marcos do SOL" }, nAn) : "");
   const an = (ESTADO.info && ESTADO.info.fluxos || []).find(f => f.id === "analise");
-  PR.fluxo = an || { modelo: "claude-sonnet-5-5", esforco: "high", modelo_texto: "Sonnet 5.5 alto" };
+  PR.fluxo = an || { modelo: "claude-sonnet-5-6", esforco: "medium", modelo_texto: "Sonnet 5.6 médio" };
   $("#pr-modelo").textContent = "· " + PR.fluxo.modelo_texto;
   // cabeçalho enxuto (2.3.13, pedido do Átila): código, razão social, nº de medidas; o resto no title
   $("#pr-tags").replaceChildren(...[

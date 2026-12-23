@@ -198,7 +198,7 @@ def integrar(arq, d, novidade, push=True):
         if ruins:
             raise RuntimeError("arquivo que não pode ir ao Git: " + ", ".join(ruins))
         git("commit", "-q", "-m", "%s%s (%s do %s, conferida pela rotina do servidor)\n\n%s\n\nCorreção %s (correcao.py).\n\n"
-            "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" % (
+            "Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>" % (
                 "SSEG.exe %s: " % versao if versao else "", d["titulo"], "mudança" if d.get("tipo") == "mudanca" else "correção",
                 quem, d.get("porque", "")[:1500], d["id"]), cwd=pasta)
         h = git("rev-parse", "--short", "HEAD", cwd=pasta).stdout.strip()

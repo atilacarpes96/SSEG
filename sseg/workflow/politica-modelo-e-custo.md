@@ -1,6 +1,6 @@
 ---
 name: politica-modelo-e-custo
-description: Decisão de 03/09/2026 sobre qual modelo usar em cada tipo de tarefa do SSEG — por que a rota de "modelo leve para tarefa simples" foi avaliada e descartada, e quais são as alavancas de economia que sobraram (revisada em 08/10/2026 com o teste de 280 execuções: análise de processo e revisão final em Sonnet 5.5 alto; pergunta rápida, notificação avulsa e subagentes mecânicos em Haiku 5.5 médio)
+description: Decisão de 03/09/2026 sobre qual modelo usar em cada tipo de tarefa do SSEG — por que a rota de "modelo leve para tarefa simples" foi avaliada e descartada, e quais são as alavancas de economia que sobraram (revisada em 23/12/2026: análise de processo, planta e revisão final em Sonnet 5.6 médio; correção da CIA em Opus 5.6; pergunta rápida, notificação avulsa e subagentes mecânicos em Haiku 5.5 médio)
 sources: [cowork]
 ---
 
@@ -60,27 +60,25 @@ médio, que também é o modelo dos subagentes mecânicos (`localizador-normas`,
    buscando em conversa antiga (medição de 25/09/2026, abaixo).
 2. **Esforço, não modelo.** Baixar o esforço num modelo forte é mais seguro que trocar por um
    modelo fraco: mantém-se a calibragem e o conhecimento, gasta-se menos deliberação. Desde
-   06/10/2026 (testes no fim deste doc): **análise de processo e revisão final da CIA em
-   Sonnet 5.5 alto**; desde 08/10/2026, **pergunta rápida, notificação avulsa com modelo do banco
-   e sincronização em Haiku 5.5 médio**. Na definidora o Sonnet médio errou feio 1 vez em 4 e o
-   alto nenhuma; na revisão o médio reescreveu texto que estava certo. O Haiku 5.5 médio empatou
-   com o Sonnet alto no conjunto, mas ficou abaixo na definidora (86) e na revisão (88). Esforço máximo não se justifica: no Opus, o alto empatou com o médio (99 × 98)
-   custando 34% a mais, e o máximo nem foi medido. O esforço fica o mesmo até o fim da conversa,
-   porque trocar no meio pode reiniciar o cache. **Opus 5.5 só em caso realmente necessário**,
-   os listados em `ppci-revisao-cia`: tese nova sem modelo no banco que o analista não tenha
+   23/12/2026 (decisão do Átila, teste de 22/12 no fim deste doc): **análise de processo e revisão final da CIA em
+   Sonnet 5.6 médio**, inclusive a reanálise e a leitura de planta dentro da conversa; o texto corrigido
+   da CIA (`corretor-cia`) em **Opus 5.6 médio**; treino às cegas em **Opus 5.6 médio**; programação do
+   SSEG (pedidos e correções dos analistas) em **Sonnet 5.6 alto**. Continuam como estavam, porque
+   ficaram fora do teste: **minuta, despacho e incorporação de norma em Sonnet 5.5 alto** e, desde
+   08/10/2026, **pergunta rápida, notificação avulsa com modelo do banco
+   e sincronização em Haiku 5.5 médio**. O esforço fica o mesmo até o fim da conversa,
+   porque trocar no meio pode reiniciar o cache. **Opus 5.6 na conversa só em três casos**, por escolha do
+   analista ao abrir: (a) planta difícil (linha apagada, vão que não se lê); (b) laudo de inviabilidade,
+   **só para listar pontos fracos**, nunca para dizer se defere: os modelos indeferem demais; (c) os casos
+   de `ppci-revisao-cia`: tese nova sem modelo no banco que o analista não tenha
    conferido na fonte, fundamento lido apenas em `normas/md/`, ou divergência entre o Sonnet e
    o analista sobre um fundamento. O que pega erro é abrir o PDF, não o esforço. Esforço menor
-   reduz o pensamento; texto mais curto se pede no prompt. Haiku 5.5 no máximo não compensa:
-   15 vezes os tokens de saída do Sonnet alto e 4 minutos por tarefa.
-   **Exceção desde 10/11/2026 (decisão do Átila):** o texto corrigido na revisão final do SSEG.exe
-   sai do subagente `corretor-cia` em **Fable 5.2**, o modelo mais forte, depois que o analista
-   responde cada ponto do revisor. É o texto que vai ao RT; o custo fica contido porque ele só
-   reescreve as exigências que o analista mandou corrigir.
-   **Desde 17/11/2026 (decisão do Átila), o `corretor-cia` roda no Opus 5.5:** a cota semanal do Fable 5.2
-   acabava antes e a correção travava (erro 429). De 10 a 17/11/2026 ele rodou no Fable 5.2.
+   reduz o pensamento; texto mais curto se pede no prompt. O `corretor-cia` é exceção ao Sonnet porque é o
+   texto que vai ao RT; o custo fica contido, ele só reescreve o que o analista mandou corrigir.
    *Histórico:* de 24 a 29/09/2026 o padrão foi Opus 5.5 médio, inclusive na revisão final; de
    30/09 a 05/10/2026, Sonnet 5.5 médio em toda conversa; até 07/10/2026, Haiku 4.5 nos
-   subagentes e Sonnet 5.5 médio na pergunta rápida.
+   subagentes e Sonnet 5.5 médio na pergunta rápida; de 06/10 a 22/12/2026, Sonnet 5.5 alto na análise e na
+   revisão; `corretor-cia` no Fable 5.2 de 10 a 17/11/2026 (ficava sem cota) e no Opus 5.5 até 22/12/2026.
 3. **Menos rodadas no navegador.** Da API do SOL, só o resumo filtrado dentro da página vem
    para a conversa, nunca o JSON bruto em fatias; login, modal e gravação se conferem por
    JS/API, não por screenshot (`sol-cbmrs-navegador`). Todas as ferramentas numa única
@@ -231,3 +229,21 @@ a comparação é por tokens.
   máximo, que chegou perto, custa e demora demais.
 - Decisão do Átila, 08/10/2026: Haiku 5.5 médio na pergunta rápida e na notificação avulsa, e
   nos subagentes `localizador-normas` e `sol-leitor`.
+
+**Registro — Sonnet 5.6 e Opus 5.6, 22/12/2026** (nota · custo em US$ de API · tempo por execução; médio, salvo o Sonnet 5.5 alto):
+
+| Teste | Opus 5.5 | Opus 5.6 | Sonnet 5.5 alto | Sonnet 5.6 |
+|---|---|---|---|---|
+| Análise, 47 casos curtos | 100% · 0,026 · 4 s | 100% · 0,023 · 3 s | 100% · 0,013 · 4 s | 97,9% · 0,012 · 3 s |
+| Texto de 3 processos | 95,2% · 0,43 · 65 s | 97,4% · 0,68 · 49 s | 97,9% · 0,36 · 79 s | 97,9% · 0,26 · 33 s |
+| Planta, certas em 50 | 38 · 0,73 · 136 s | 41 · 0,68 · 92 s | 30 · 0,44 · 153 s | 41 · 0,36 · 84 s |
+| Laudos, 1º grupo (28) e 2º (26) | 57% e 85% | 54% e 88% | 55% e 58% | 54% e 58% |
+| Revisão: texto certo mantido · erro achado | 89% · 89% | 100% · 100% | 89% · 93% | 100% · 100% |
+| Correção da CIA, 12 casos | 96,9% | 100% | 100% | 97,9% |
+| Treino às cegas, certos/errados em 71 | 32/13 | 35/10 | 27/8 | 30/8 |
+| Programação, 8 tarefas | 100% · 0,49 | 100% · 0,81 | 87,5% · 0,31 | 93,8% · 0,28 (alto: 100% · 0,40) |
+
+- Quase toda diferença é de um ou dois casos e pode ser acaso; o que pesou foi empatar gastando menos tempo e custo.
+- Só o Opus 5.6 viu linha de porta apagada na planta. Nenhum modelo serve para decidir inviabilidade.
+- Os casos curtos de análise e de CIA foram escritos pelo próprio Claude e ficaram fáceis; minuta, despacho,
+  incorporação de norma e subagentes mecânicos não foram testados.

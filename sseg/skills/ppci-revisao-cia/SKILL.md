@@ -21,17 +21,17 @@ e `python -c`). Entrega por exigência (id, veredito ok/corrigir/conferir, probl
 dito em palavras, fundamento), **sem texto novo**. Desde 10/11/2026 são duas fases: a conversa principal
 mostra o que o revisor apontou num quadro (`sseg-revisao` com `"fase": "perguntas"`) e **o analista
 responde cada ponto** (Corrigir, Manter ou o que ele quer); com as respostas, o subagente `corretor-cia`
-(Opus 5.5 desde 17/11/2026; de 10 a 17/11 foi o Fable 5.2, que ficava sem cota) escreve o texto inteiro novo, que volta no cartão de
+(Opus 5.6 desde 23/12/2026) escreve o texto inteiro novo, que volta no cartão de
 sempre com Aplicar (troca o texto final; o anterior fica guardado) ou Ignorar. "Pedir ajuste" num texto
 revisado também vai ao `corretor-cia`. Ninguém grava sem o clique. O resto desta skill vale igual.
 
 Fora do SSEG.exe, roda numa **conversa nova**, depois de "atualizar a pasta" no `ppci-analise-processo`. O motivo
 de existir é ler a CIA de fora, sem o raciocínio que a produziu: na mesma conversa o modelo
-tende a concordar com o que ele mesmo decidiu. Modelo: **Sonnet 5.5 alto**, escolhido pelo
-usuário ao abrir a conversa (desde 06/10/2026: no teste de modelos, o alto pegou todos os erros
-plantados nas duas rodadas, e o baixo e o médio reescreveram um texto que estava certo — ver
+tende a concordar com o que ele mesmo decidiu. Modelo: **Sonnet 5.6 médio**, escolhido pelo
+usuário ao abrir a conversa (desde 23/12/2026: no teste de modelos, achou os 14 erros plantados
+e não mexeu em nenhum dos 14 textos certos, nas duas rodadas — ver
 `workflow/politica-modelo-e-custo.md`). Durante a análise o próprio analista já confere cada
-notificação, então a revisão final é uma segunda leitura, não a primeira defesa. **Opus 5.5 só
+notificação, então a revisão final é uma segunda leitura, não a primeira defesa. **Opus 5.6 só
 em caso realmente necessário:** tese nova sem modelo no banco que o analista não tenha
 conferido na fonte, fundamento lido apenas em `normas/md/`, ou divergência entre o Sonnet e o
 analista sobre um fundamento. O que pega erro aqui é abrir o PDF, não o esforço. Revisão sem

@@ -12,6 +12,19 @@ próprio Claude, dentro do projeto SSEG (Cowork ou Claude Code), e o Claude faz 
 Formato, que o `scripts/painel.py` lê: título `## DD/MM/AAAA — assunto`, o texto do que mudou
 e o subtítulo `### Prompt para atualizar` seguido de um bloco de código com o prompt.
 
+## 23/12/2026 — Modelos novos: Sonnet 5.6 e Opus 5.6
+
+- **O que mudou:** análise, reanálise, leitura de planta e revisão final da CIA passam do Sonnet 5.5 alto para o **Sonnet 5.6 médio**; o `corretor-cia` passa do Opus 5.5 para o **Opus 5.6 médio** (decisão do Sd Carpes, depois do teste de 22/12). Empataram ou melhoraram na nota, em menos tempo.
+- **Opus 5.6 na conversa,** por escolha do analista: planta difícil; laudo de inviabilidade, só para listar pontos fracos (não para decidir); e os casos que a `ppci-revisao-cia` lista.
+- **Não mudou:** minuta, despacho e incorporação de norma (Sonnet 5.5 alto); pergunta rápida, notificação avulsa, `localizador-normas` e `sol-leitor` (Haiku 5.5).
+- **Onde:** `workflow/politica-modelo-e-custo.md`, `workflow/fluxos.json`, `.claude/agents/`, skills `ppci-analise-processo` e `ppci-revisao-cia`.
+
+### Prompt para atualizar
+
+```text
+Atualize o meu lado do SSEG para a versão de 23/12/2026 (Sonnet 5.6 e Opus 5.6). No chat do SSEG.exe não há nada a instalar: o programa puxa sozinho e as conversas novas já abrem no modelo novo. No Claude Code, rode git pull e abra uma sessão nova; confira em .claude/agents/ que revisor-cia está com model: claude-sonnet-5-6 e corretor-cia com model: claude-opus-5-6. No claude.ai/Cowork, troque as skills ppci-analise-processo e ppci-revisao-cia da conta pelas de sseg/skills/ (zip com <nome>/SKILL.md), salve o cartão e abra as conversas de análise e de revisão em Sonnet 5.6 médio.
+```
+
 ## 17/12/2026 — IN 072/2026 (ART do PPCI/PSPCI) na base
 
 - **O que mudou:** entrou na base a **IN 072/CBMRS/DSPCI/2026** (DOE 242, vigente desde 14/12/2026), versão normativa da orientação de ART de 09/11/2026 (`normas/in-072-2026-art-ppci.md`, PDF `IN72.pdf`). Os códigos são os mesmos (A.1/A.4, V.1/V.4, R.1/R.3), e agora valem também para o PSPCI. Art. 3º, §4º: PPCI só com ART de medidas específicas não é admitido. Art. 26: ART emitida antes de 14/12/2026 é aceita sem código, qualquer que seja o protocolo. Cobrar a falta do código sozinha continua dependendo da chefia. A checagem "ART: há A.1 ou A.4?" da skill `ppci-analise-processo` passou a citar a IN.
