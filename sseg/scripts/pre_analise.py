@@ -532,7 +532,7 @@ def pre_analisar(codigo, forcar=False):
                     marcos_lista = json.load(fh)
             except (OSError, ValueError):
                 marcos_lista = []
-            cab += licoes_reanalise.secao(pasta, api, marcos_lista, cia_txt, bool(anterior))
+            cab += licoes_reanalise.secao(pasta, api, marcos_lista, cia_txt, bool(anterior), anterior)
         except Exception as e:  # noqa: BLE001 — a pré-análise sai mesmo sem esta seção
             cab += "Conferências da reanálise: não consegui rodar (%s).\n\n" % e
         try:  # assinatura digital dentro do PDF de cada documento de envolvido (pdfsig, sem IA)

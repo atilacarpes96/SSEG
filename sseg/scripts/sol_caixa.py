@@ -267,6 +267,14 @@ def baixar_documentos(aba, codigo, ident, linha, raiz=None):
             raise RuntimeError("SOL respondeu %s" % d["status"])
         return base64.b64decode(d.get("b64") or "")
     n, falhas = documentos.baixar(pasta, api, um)
+    try:  # 23/12/2026 (lição 96): ART da segurança e comprovante de existência, só quando a CIA cita
+        import licoes_69_100
+        with open(os.path.join(pasta, "cia-ultima.txt"), encoding="utf-8") as fh:
+            n += licoes_69_100.baixar_citados(pasta, api, um, fh.read())
+    except PermissionError:
+        raise
+    except (RuntimeError, OSError, ValueError) as e:
+        falhas.append("documento citado na CIA: %s" % e)
     if n:
         linha["documentos"] = n
     if falhas:

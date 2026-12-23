@@ -779,6 +779,47 @@ def main():
     _rc.confere_autotutela([("c1", "- Deverá X.\n\nda Portaria CBMRS/DSPCI n.º 010/2018."), ("c2", "- Deverá Y.\n\n" + _rc.AUTOTUTELA)], None, _s)
     caso("revisão da CIA: parágrafo de autotutela quebrado é acusado, o inteiro não (lição 28)",
          len(_s.a) == 1 and _s.a[0].startswith("c1"))
+    # Lições 69 a 100 (rodadas às cegas de 22 e 23/12, aprovadas em 23/12/2026)
+    import licoes_46_67 as _l46
+    import licoes_69_100 as _l69
+    caso("lições 69 a 100: tudo vazio não gera linha nem quebra",
+         _l69.linhas("", [], [], {}, None, "") == [] and _l69.linhas_recurso([], []) == [] and _l69.citacoes("") == [], str(_l69.linhas("", [], [], {}, None, "")))
+    pop86 = _lr.populacao_planta("P: 2 pessoas\nP: 2 pessoas\nPo. Total: 3 pessoas")
+    caso("lições 70 e 86: \"P: 2 pessoas\", \"Po. Total\" e o rótulo \"conforme (...): 1.212 pessoas\" são lidos",
+         pop86 == (4, 3, 2) and _lr.populacao_planta("População conforme (RT 11): 1.212 pessoas\nPop.: 2 pessoas")[0] == 1214, str(pop86))
+    caso("lição 86: total escrito diferente da soma e do campo 3 é conferir",
+         [x[:2] for x in _l69.linhas_populacao("P: 2 pessoas\nP: 2 pessoas\nPo. Total: 3 pessoas", {"caracteristica": {"populacaoTotal": 4}})] == ["??"])
+    laudo70 = {"especSeguranca": {"laudo": {"txtClob": "<p>limitar a população em 50 pessoas no ginásio</p>"}}, "caracteristica": {"populacaoTotal": 52}}
+    caso("lição 70: laudo que limita um setor manda somar por setor",
+         any("lição 70" in x for x in _l69.linhas_populacao("90 PESSOAS\n2 PESSOAS", laudo70)), str(_l69.linhas_populacao("90 PESSOAS\n2 PESSOAS", laudo70)))
+    cia84 = "Ocupação: depósito de GLP\nforam constatadas as seguintes inconformidades:\n- Representar os módulos, item 5.5.4.9 da RT CBMRS nº 11.\nO PPCI deverá ser encaminhado de novo"
+    caso("lição 84: termo do cabeçalho da CIA não entra nas exigências",
+         "GLP" not in _l69.exigencias(cia84) and "módulos" in _l69.exigencias(cia84) and "encaminhado" not in _l69.exigencias(cia84))
+    risco = lambda *n: {"especsRiscos": [{"risco": {"descricao": x}} for x in n]}  # noqa: E731
+    caso("lição 71: risco que entrou ou saiu do cadastro é mostrado; igual, não",
+         [x[:2] for x in _l69.riscos_mudados(risco("Subestação elétrica"), risco("Caldeira"))] == [("entrou", "Caldeira"), ("saiu", "Subestação elétrica")]
+         and _l69.riscos_mudados(risco("Caldeira"), risco("Caldeira")) == [], str(_l69.riscos_mudados(risco("Subestação elétrica"), risco("Caldeira"))))
+    rec73 = ["Finalização de análise de Recurso"]
+    caso("lição 73: recurso com resultado mostra o resultado; sem, vira pergunta",
+         "deferido" in _l69.linhas_recurso(rec73, [{"tipo": "recurso", "data": "2026-10-29", "resultado": "deferido", "texto": ""}])[0]
+         and "Primeira pergunta" in _l69.linhas_recurso(rec73, [])[0])
+    art96 = ("ART Numero\nEndereço: RUA X 11575      Telefone\nEndereço da Obra/Serviço: RUA X %s            CPF/CNPJ: 1\n"
+             "ART registrada (paga) no CREA-RS em 26/08/2026")
+    d96 = [_l69.dados_da_art(art96 % n, 11575) for n in (1157, 11575)]
+    caso("lição 96: número da ART é o da obra, não o do contratante, e sai sem nome nem documento",
+         [x["bate_com_o_sol"] for x in d96] == [False, True] and d96[0]["data"] == "26/08/2026" and not any("RUA" in str(x) or "CPF" in str(x) for x in d96), str(d96))
+    _arq = _l46.arquivos_do_processo
+    _l46.arquivos_do_processo = lambda api: ([("ART", 900, "", True), ("comprovante da edificação", 100, "", True)] if api else [], None)
+    try:
+        l97 = _l69.linhas_documentos("seguintes inconformidades: corrigir a ART. Falta comprovação da existência.", None, {"x": 1}, 500)
+    finally:
+        _l46.arquivos_do_processo = _arq
+    caso("lição 97: arquivo com número maior que o da CIA é novo; menor é o mesmo, com proposta de REITERO",
+         len(l97) == 2 and "arquivo novo" in l97[0] and l97[1].startswith("??") and "REITERO" in l97[1], str(l97))
+    c91 = _l69.citacoes("seguintes inconformidades:\n- Antecâmara, itens 5.12.3.2.2 e 5.12.3.2.3 e Tabela 1 da RT CBMRS nº 11 - Parte 01/2016.")
+    caso("lição 91: itens e tabela citados na CIA ligados à norma, com o texto da base",
+         [(x[0], x[2], x[3]) for x in c91] == [("RT11", "item", "5.12.3.2.2"), ("RT11", "item", "5.12.3.2.3"), ("RT11", "tabela", "1")]
+         and "dispensável a ventilação" in (_l69.texto_do_item("RT11", "5.12.3.2.3") or "") and _l69.texto_do_item("RT11", "99.9.9") is None, str(c91))
     # Lições 46 a 67 (rodadas às cegas de 22/12, aprovadas em 23/12/2026)
     import licoes_46_67 as _l46
     med46 = lambda *ids: {"especSeguranca": {"medidas": [{"id": i, "tipo": {"nome": "M%d" % i}} for i in ids]}}  # noqa: E731

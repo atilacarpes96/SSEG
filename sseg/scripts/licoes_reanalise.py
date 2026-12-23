@@ -9,6 +9,8 @@ analistas). As 17 lições foram aprovadas pelo Átila em 20/12/2026, com três 
   - a 10 só com a parte que tem norma: população por compartimento na planta (RT de Implantação, 6.3.6.1.2.4,
     Nota 02); distribuir a população limitada por laudo entre os compartimentos é aviso, não regra;
   - a 4 cita o item 5.8.4.1 da RT 11; a 12 só entra com as medidas exigidas para a ocupação, cada uma com a norma dela.
+Lições 69 a 100 (rodadas às cegas de 22 e 23/12) aprovadas pelo Átila em 23/12/2026: estão no licoes_69_100.py, com o que foi conferido
+no PDF e as três que não entraram; daqui mudaram a leitura da população (70 e 86), os recortes (74, 84 e 98) e a linha de viaturas (95).
 Lições 46 a 67 (rodadas às cegas de 22/12) aprovadas pelo Átila em 23/12/2026: estão no licoes_46_67.py, com o que foi conferido
 no PDF; a 57 (contagem "População máxima NN pessoas"), a 61 (campo 3 maior que a planta é só aviso) e a 67 (múltiplo exato do campo
 3) mudaram linhas daqui.
@@ -38,7 +40,10 @@ import os
 import re
 import subprocess
 
-POP = re.compile(r"POPULA[ÇC][ÃA]O\s*(TOTAL)?[^=:\n]{0,20}[=:]\s*(\d{1,5})", re.I)
+# 23/12/2026 (lições 70 e 86): também "Pop.: 2 pessoas", "P: 2 pessoas", "Po. Total: 3", "População conforme (...): 1.212"
+POP = re.compile(r"(?:\bPOPULA[ÇC][ÃA]O|\bPOP\b\.?|\bPO\.)\s*(TOTAL)?(?:[^=:\n]{0,20}|\s*conforme[^=:\n]{0,90})[=:]\s*(\d{1,3}\.\d{3}|\d{1,5})(?![\d,])|"
+                 r"(?<![\w.])P()\s*[:=]\s*(\d{1,3}\.\d{3}|\d{1,5})(?=\s*PESSOA)", re.I)
+PLACA = re.compile(r"placa|lota[çc][ãa]o|sinaliza[çc]", re.I)
 MEDIDA = re.compile(r"\b(\d{2,3}(?:[.,]\d)?)\s*[xX]\s*(\d{2,3}(?:[.,]\d)?)\b")
 DESATIVADA = re.compile(r"desativad[ao]s?", re.I)
 DESENHO = re.compile(r"linha de chamada|\bcor\b|na cor|em vermelho|fachada|sentido de abertura|hachur|representa[çc]",
@@ -185,6 +190,19 @@ def entre_analises(marcos_lista):
     return out
 
 
+def _id_da_cia(pasta):
+    """Número do arquivo da última CIA na pasta (cia-<id>.txt), ou None."""
+    ids = [int(m.group(1)) for f in glob.glob(os.path.join(pasta, "cia-*.txt")) for m in [re.search(r"cia-(\d+)\.txt$", f)] if m]
+    return max(ids) if ids else None
+
+
+def _data_da_cia(marcos_lista):
+    """Data (AAAA-MM-DD) da última CIA nos Marcos, ou None."""
+    ds = [_ms(m.get("dthMarco")) for m in marcos_lista or [] if re.match(r"Conclus[ãa]o de an[áa]lise t[ée]cnica - CIA", m.get("descricao") or "")]
+    ds = [d for d in ds if d]
+    return max(ds).strftime("%Y-%m-%d") if ds else None
+
+
 def texto_pdf(arq):
     try:
         r = subprocess.run(["pdftotext", "-layout", arq, "-"], capture_output=True, text=True, encoding="utf-8",
@@ -198,10 +216,11 @@ def populacao_planta(txt):
     """(soma dos rótulos de compartimento, total declarado na planta ou None, nº de rótulos)."""
     soma, total, n = 0, None, 0
     for m in POP.finditer(txt or ""):
+        v = int((m.group(2) or m.group(4)).replace(".", ""))
         if m.group(1):
-            total = int(m.group(2))
-        else:
-            soma += int(m.group(2))
+            total = v
+        elif not PLACA.search(m.group(0)):  # placa de lotação e nota de sinalização não são compartimento (lição 70)
+            soma += v
             n += 1
     if not n:  # 23/12/2026 (lição 57): "População máxima 54 pessoas", sem "=" nem ":", era contado como zero rótulo
         v = pessoas_planta(txt)
@@ -257,32 +276,53 @@ def itens_desenho(cia_txt):
 
 
 def recortes_ambientes(pdfs, nomes, destino, maximo=8):
-    """Recorta a planta em volta de cada ambiente citado (lição 21). Devolve [(nome, arquivo)] e [nomes sem rótulo]."""
+    """Recorta a planta em volta de cada ambiente citado (lição 21). Devolve [(nome, arquivo)] e [nomes sem rótulo].
+    23/12/2026 (lições 74, 84 e 98): fora a legenda e o carimbo, primeiro a nota do desenho, com a caixa de texto inteira."""
+    import licoes_69_100 as l69
     import palpite_local as pl
     feitos, sem = [], []
     for nome in nomes:
-        achou = False
-        for pdf in pdfs:
+        pontos, legenda = [], False
+        for i, pdf in enumerate(pdfs):
             try:
                 ws, tam = pl.palavras(pdf)
             except Exception:  # noqa: BLE001
                 continue
+            bl = l69.blocos(pdf)
             for pg in sorted(ws):
-                for (x, y) in pl.ocorrencias(ws[pg], nome)[:2]:
-                    if sum(1 for n, _ in feitos if n == nome) >= 2:
-                        break
-                    if len(feitos) >= maximo:
-                        return feitos, sem
-                    os.makedirs(destino, exist_ok=True)
-                    arq = os.path.join(destino, "amb%02d_%s.jpg" % (len(feitos) + 1, re.sub(r"\W+", "_", nome)[:20]))
-                    try:
-                        open(arq, "wb").write(pl.recorte(pdf, pg, pl._caixa(x, y, tam[pg]), 0, dpi=110, jpeg=True))
-                        feitos.append((nome, arq))
-                        achou = True
-                    except Exception:  # noqa: BLE001
-                        pass
-        if not achou:
-            sem.append(nome)
+                oc = [(0, x, y) for x, y in pl.ocorrencias(ws[pg], nome)]
+                if nome == "porta":
+                    oc += [(1, x, y) for x, y in l69.pontos_da_porta(ws[pg])]
+                for extra, x, y in oc:
+                    if l69.na_legenda(ws[pg], tam[pg], x, y):
+                        legenda = True
+                        continue
+                    nota = any(b[0] == pg and b[1] - 2 <= x <= b[3] + 2 and b[2] - 2 <= y <= b[4] + 2 and len(b[5].split()) >= 3 for b in bl)
+                    pontos.append((extra, 0 if nota else 1, i, pdf, pg, x, y, tam[pg]))
+        n, onde = 0, []
+        for _e, _n, _i, pdf, pg, x, y, t in sorted(pontos, key=lambda p: p[:3]):
+            if n >= 2:
+                break
+            if len(feitos) >= maximo:
+                return feitos, sem
+            if any(o[0] == pdf and o[1] == pg and abs(o[2] - x) < 120 and abs(o[3] - y) < 120 for o in onde):
+                continue
+            os.makedirs(destino, exist_ok=True)
+            arq = os.path.join(destino, "amb%02d_%s.jpg" % (len(feitos) + 1, re.sub(r"\W+", "_", nome)[:20]))
+            cx = pl._caixa(x, y, t)
+            if nome in l69.TERMOS_FOTO:  # a ponta da linha de chamada fica longe do rótulo
+                cx = [cx[0] - 120, cx[1] - 120, cx[2] + 120, cx[3] + 120]
+            try:
+                dados = pl.recorte(pdf, pg, l69.caixa_do_texto(pdf, pg, x, y, cx), 0, dpi=110, jpeg=True)
+            except Exception:  # noqa: BLE001
+                continue
+            with open(arq, "wb") as fh:
+                fh.write(dados)
+            feitos.append((nome, arq))
+            onde.append((pdf, pg, x, y))
+            n += 1
+        if not n:
+            sem.append(nome + (" (só na legenda)" if legenda else ""))
     return feitos, sem
 
 
@@ -308,8 +348,12 @@ def termos_dos_itens(cia_txt):
     """Termos de equipamento/ambiente citados nos itens da CIA (lições 32 e 35)."""
     import unicodedata
     sa = lambda s: "".join(c for c in unicodedata.normalize("NFKD", s.lower()) if not unicodedata.combining(c))  # noqa: E731
+    import licoes_69_100 as l69
+    cia_txt = l69.exigencias(cia_txt)  # 23/12/2026 (lição 84): sem o cabeçalho, onde o nome da ocupação trazia "GLP"
     txt = sa(cia_txt or "")
     out = [x for x in TERMOS_ITEM if re.search(r"\b%s" % re.escape(sa(x)), txt)] + ambientes_citados(cia_txt)
+    if l69.FOTO.search(cia_txt):
+        out = list(l69.TERMOS_FOTO) + out
     return list(dict.fromkeys(out))
 
 
@@ -426,17 +470,20 @@ def centrais_glp(pdf):
 
 def recortes_licoes_37_40(pdfs, cia_txt, destino):
     """Recortes dos rótulos \"n PESSOAS\" (se a CIA fala de população) e da central de GLP (se a CIA fala dela)."""
+    import licoes_69_100 as l69
     import palpite_local as pl
     import time
+    cia_txt = l69.exigencias(cia_txt)  # lição 84: sem o cabeçalho da CIA
     alvos, fim = [], time.time() + 60  # planta pesada leva ~20 s; a pré-análise não pode ficar minutos nisso
     for pdf in pdfs:
         if re.search(r"popula[çc]", cia_txt or "", re.I):
             try:
-                ws, _ = pl.palavras(pdf)
+                ws, tam = pl.palavras(pdf)
             except Exception:  # noqa: BLE001
-                ws = {}
+                ws, tam = {}, {}
             for pg in sorted(ws):
-                alvos += [("populacao", pdf, pg, x, y) for termo in ("pessoas", "pessoa") for x, y in pl.ocorrencias(ws[pg], termo)[:6]]
+                alvos += [("populacao", pdf, pg, x, y) for termo in ("pessoas", "pessoa")
+                          for x, y in [o for o in pl.ocorrencias(ws[pg], termo) if not l69.na_legenda(ws[pg], tam[pg], *o)][:6]]
         if re.search(r"\bGLP\b", cia_txt or "") and time.time() < fim:
             alvos += [("central_glp", pdf, pg, x, y) for pg, x, y in centrais_glp(pdf)[:3]]
     feitos, conta = [], {}
@@ -447,7 +494,7 @@ def recortes_licoes_37_40(pdfs, cia_txt, destino):
         arq = os.path.join(destino, "%s_%02d.jpg" % (nome, conta[nome]))
         try:
             os.makedirs(destino, exist_ok=True)
-            dados = pl.recorte(pdf, pg, [x - 170, y - 110, x + 170, y + 110], 0, dpi=130, jpeg=True)
+            dados = pl.recorte(pdf, pg, l69.caixa_do_texto(pdf, pg, x, y, [x - 170, y - 110, x + 170, y + 110]), 0, dpi=130, jpeg=True)
             with open(arq, "wb") as fh:
                 fh.write(dados)
             feitos.append((nome, arq))
@@ -553,10 +600,11 @@ def docs_resumo(api):
     return out
 
 
-def secao(pasta, api, marcos_lista=None, cia_txt="", tem_anterior=False):
+def secao(pasta, api, marcos_lista=None, cia_txt="", tem_anterior=False, anterior=None):
     """tem_anterior: a pasta tem o cadastro da análise anterior ("O que mudou no cadastro" já sai na pré-análise)."""
     import licoes_46_67 as l46
-    L = ["== Conferências da reanálise (lições aprovadas de 20 a 23/12/2026, licoes_reanalise.py e licoes_46_67.py) =="]
+    import licoes_69_100 as l69
+    L = ["== Conferências da reanálise (lições aprovadas de 20 a 23/12/2026: licoes_reanalise.py, licoes_46_67.py e licoes_69_100.py) =="]
     meio = entre_analises(marcos_lista)
     if meio:
         L.append("!! Entre a última CIA e esta análise: %s. Item que sumiu pode ter saído por isso, e não por correção "
@@ -568,7 +616,7 @@ def secao(pasta, api, marcos_lista=None, cia_txt="", tem_anterior=False):
         if des:
             L.append("!! A planta tem área marcada \"%s\": área desativada continua sendo da edificação; conferir as "
                      "medidas dela (lição 8)." % ", ".join(des))
-        soma, total, n = populacao_planta(txt)
+        soma, total, n = populacao_planta(l69.texto_da_populacao(atuais))
         pop_sol = ((api or {}).get("caracteristica") or {}).get("populacaoTotal")
         if n:
             linha = "Rótulos de população na planta: %d, somando %d%s; campo 3 do SOL: %s." % (
@@ -602,7 +650,8 @@ def secao(pasta, api, marcos_lista=None, cia_txt="", tem_anterior=False):
         if ("F-8" in divs or re.search(r"\bF-8\b", txt)) and re.search(r"copa|refeit", (cia_txt or "") + txt, re.I):
             L.append("?? Copa/refeitório em F-8: a população pode sair dos assentos fixos desenhados (RT 11, Anexo A, "
                      "Nota N: \"será admitido o layout dos assentos fixos\"); contar os assentos na planta (lição 23).")
-        amb = ambientes_citados(cia_txt)
+        ex = l69.exigencias(cia_txt)
+        amb = ambientes_citados(ex) + (list(l69.TERMOS_FOTO) if l69.FOTO.search(ex) else [])
         if amb:
             feitos, sem = recortes_ambientes(atuais, amb, os.path.join(pasta, "recortes-licoes"))
             if feitos:
@@ -629,8 +678,8 @@ def secao(pasta, api, marcos_lista=None, cia_txt="", tem_anterior=False):
             impl = [f for f in atuais if re.search(r"implanta|situa", os.path.basename(f), re.I)] or atuais
             feitos, _ = recortes_ambientes(impl, ["viaturas", "viatura", "acesso"], os.path.join(pasta, "recortes-licoes"), maximo=3)
             L.append("?? Campo 4 tem Acesso de Viaturas: o quadro não prova a via. Conferir a largura livre do arruamento "
-                     "interno, mínimo 6 m (RT 10/2024, 5.1.2, a); sem cota legível, \"largura do arruamento interno não "
-                     "conferida\". Fora da CIA anterior é aviso (lição 31)%s." % (
+                     "interno, mínimo 6 m (RT 10/2024, 5.1.2, a), e o portão ou pórtico, se houver, mínimo 4 m por 4,5 m de altura "
+                     "(5.1.3); sem cota legível, \"largura do arruamento interno não conferida\". Fora da CIA anterior é aviso (lição 31)%s." % (
                          (": " + ", ".join(os.path.relpath(a, pasta) for _, a in feitos)) if feitos else ""))
         if antes:
             ta = "\n".join(texto_pdf(f) for f in antes)
@@ -667,6 +716,14 @@ def secao(pasta, api, marcos_lista=None, cia_txt="", tem_anterior=False):
                                      lambda a: os.path.relpath(a, pasta), l46.imagens_novas(pasta))
         except Exception as e:  # noqa: BLE001
             L.append("?? As conferências de prancha das lições 46 a 67 falharam (%s): seguir o roteiro." % e)
+    try:  # 23/12/2026: lições 69 a 100
+        import despachos
+        # prancha que o RT não trocou não vem repetida como "anterior": é a mesma nos dois lados
+        mantidas = [f for f in atuais if not _nova(f, api, marcos_lista)]
+        L += l69.linhas(cia_txt, antes + mantidas, atuais, api, anterior, os.path.join(pasta, "recortes-licoes"), lambda a: os.path.relpath(a, pasta),
+                        meio, despachos.eventos(pasta), _data_da_cia(marcos_lista), _id_da_cia(pasta), pasta)
+    except Exception as e:  # noqa: BLE001
+        L.append("?? As conferências das lições 69 a 100 falharam (%s): seguir o roteiro." % e)
     docs = []
     try:
         docs = docs_resumo(api)
@@ -685,5 +742,5 @@ def secao(pasta, api, marcos_lista=None, cia_txt="", tem_anterior=False):
     for r in ressalvas(cia_txt):
         L.append("?? Item da CIA anterior com ressalva de dispensa: \"%s...\". Dado sem mudança = dispensado pela própria "
                  "CIA, não REITERO; o resto é aviso (lição 18)." % r)
-    L += ["", "Roteiro da reanálise:"] + ["  - " + r for r in ROTEIRO + l46.ROTEIRO]
+    L += ["", "Roteiro da reanálise:"] + ["  - " + r for r in ROTEIRO + l46.ROTEIRO + l69.ROTEIRO]
     return "\n".join(L) + "\n\n"

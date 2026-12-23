@@ -323,3 +323,14 @@ colega decidiu). A pré-análise da reanálise traz as conferências automática
   pede na implantação a relação, em vermelho, de todas as medidas de cada uma. A pré-análise compara essa relação com a tabela da
   edificação e com o campo 4. Medida que falta é pergunta (a nota pode dispensar); a mais é aviso. Área, ocupação e população vão na
   camada da saída (6.3.6.1.2.4, Nota 02): estando na planta baixa, não se exige na implantação nem se reitera.
+- **Reanálise, lições 69 a 100 (A00022285AC001, A00050273AA001, A00035508AA002, A00041059AA002 e A00050425AB001, aprovadas em
+  23/12/2026).** A pré-análise já traz os fatos (`licoes_69_100.py`); a decisão é do analista. **O que mudou:** prancha idêntica à
+  anterior quer dizer que nada mudou no desenho (69); risco que entrou ou saiu do cadastro (71) e risco desenhado que não está nele
+  (78); frase completa da planta, antes e depois (75 e 80); ART ou comprovante, se é o mesmo arquivo (97) e o dado que interessa (96);
+  antes do REITERO, dizer o que mudou no desenho, mesmo com a justificativa igual (92). **Recurso entre as análises:** ver o resultado e
+  de qual item tratou, antes de tudo (73). **População (RT 11, Anexo A, Tabela 1):** a Nota N (layout de assentos fixos) só vale para
+  F-2, F-5 e F-8, contando os assentos desenhados (87); F-9 não tem essa nota (89); conferir também os vizinhos de reunião de público
+  (88); laudo que limita um setor pede soma por setor (70). **Antecâmara do elevador:** o 5.12.3.2.3 da RT 11 dispensa só a ventilação;
+  a antecâmara enclausurada do 5.12.3.2.2 continua (90). **Viaturas:** símbolo sem cota não cumpre; via de 6 m por 4,5 m de altura e
+  portão ou pórtico, se houver, de 4 m por 4,5 m (RT 10/2024, 5.1.2 e 5.1.3) (95). **Não viraram regra:** porta de correr pelo 5.5.4.9
+  (o caso teve recurso deferido) (77) e módulos fotovoltaicos só em nota (85): mostrar os fatos e perguntar.
