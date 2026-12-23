@@ -5658,15 +5658,19 @@ function abrirConversa(f, sugestao) {
 // analista clica. Achado é aviso; "procede" não grava na CIA: o que procede vai ao chat e volta como cartão para ele salvar.
 const CERTEZA = { vejo: "vejo no recorte", parece: "parece", nao_da_para_ver: "não dá para ver" };
 function plantasBloco(codigo) {
-  const caixa = el("div", { class: "bloco", id: "pr-plantas" });
-  pintarPlantas(caixa, codigo);
-  return caixa;
+  // o checklist se redesenha a cada marca: o quadro é o mesmo nó, senão pisca e recarrega os recortes
+  if (!PR.plantasNo || PR.plantasNo.dataset.codigo !== codigo) PR.plantasNo = el("div", { class: "bloco", id: "pr-plantas", "data-codigo": codigo }, el("b", {}, "Achados da planta"));
+  pintarPlantas(PR.plantasNo, codigo);
+  return PR.plantasNo;
 }
 async function pintarPlantas(caixa, codigo) {
   let e;
   try { e = await window.pywebview.api.conferencia_plantas(codigo); } catch (err) { caixa.hidden = true; return; }
   if (codigo !== PR.codigo) return;
   const ach = e.achados || [], cob = e.cobertura || {}, fundo = (PR.fundo || {})[codigo];
+  const marca = JSON.stringify([e, fundo || null]);
+  if (caixa.marca === marca) return;
+  caixa.marca = marca; caixa.hidden = false;
   const botao = el("button", { class: "bt" + (ach.length ? " link" : ""), disabled: !!e.rodando,
     title: "Outro Claude olha os recortes das pranchas enquanto você trabalha. Usa a sua cota (cerca de US$ 0,35 e 1 a 2 minutos por processo).",
     on: { click: async ev => { await api("conferir_plantas", [codigo], ev.currentTarget); avisar("Conferindo as plantas por fora: pode seguir trabalhando."); pintarPlantas(caixa, codigo); } } },
