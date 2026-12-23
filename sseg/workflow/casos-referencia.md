@@ -319,5 +319,7 @@ colega decidiu). A pré-análise da reanálise traz as conferências automática
   para aumentar o campo 3. CNH, procuração ou resposta à notificação no campo de plantas não cumpre exigência de documento
   (RT de Implantação, 6.3.6.1.2). Camada de extintor, alarme ou saída só está cumprida com a distância cotada, na saída até
   local seguro (RT 11, 5.5.2.1). Placa S3 (RT 12/2021, Anexo B, 3) tem dois usos: seguir em frente e vão sem porta; com porta
-  é S12 ou S14. **Não virou regra:** exigir área, ocupação e população de cada edificação isolada na implantação; o 6.3.3.1 só
-  pede ali a relação das medidas.
+  é S12 ou S14. **Edificações isoladas em PPCI único (lição 68):** o 6.3.3.1 só
+  pede na implantação a relação, em vermelho, de todas as medidas de cada uma. A pré-análise compara essa relação com a tabela da
+  edificação e com o campo 4. Medida que falta é pergunta (a nota pode dispensar); a mais é aviso. Área, ocupação e população vão na
+  camada da saída (6.3.6.1.2.4, Nota 02): estando na planta baixa, não se exige na implantação nem se reitera.

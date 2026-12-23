@@ -543,6 +543,11 @@ def pre_analisar(codigo, forcar=False):
     else:
         cab += ("1ª ANÁLISE: conferência completa do processo (definidora, tabela, normas do campo 4, travas e "
                 "o que só a planta responde).\n\n")
+    try:  # (23/12/2026) lição 68: edificações isoladas, lista vermelha da implantação × tabela × campo 4 (1ª análise e reanálise)
+        import quadro_isolamento
+        cab += quadro_isolamento.secao(pasta, api, p.get("situacao_existencia"))
+    except Exception as e:  # noqa: BLE001 — a pré-análise sai mesmo sem esta seção
+        cab += "Edificações isoladas (lição 68): não consegui montar o quadro (%s).\n\n" % e
     with open(saida_txt, "w", encoding="utf-8") as fh:
         fh.write(cab + cadastro(api) + "\n" + r.stdout + (("\n[erro do check]\n" + r.stderr) if r.returncode else "") + secao_cia(cia_arq, marcos))
     marcas = sum(1 for l in r.stdout.splitlines() if l.startswith(("!!", "??", "XX")))

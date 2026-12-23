@@ -833,7 +833,46 @@ def main():
     caso("lição 47: texto virado em desenho é lido pela IA local; desligada, diz o motivo e segue",
          lido == (["COFRE DE MUNIÇÕES"], 1, "") and sem == ([], 0, "desligada") and _l46.texto_virou_desenho(["a b c"])
          and not _l46.texto_virou_desenho(["palavra " * 80]), str((lido, sem)))
-    caso("lições 46 a 67: \"#16\" (área e população na implantação) não virou regra", not any("cada edificação isolada na implantação" in r for r in _l46.ROTEIRO))
+    import quadro_isolamento as _qi  # 23/12/2026: lição 68
+    caso("lição 68: nome da edificação", _qi.nomes("EDIFICAÇÃO 04 - CORTE") == ["4"] and _qi.nomes("Bloco L,K,J") == ["JKL"]
+         and _qi.nomes("EDIFICAÇÃO E ÁREAS DE RISCO") == [] and _qi.nomes("Planta Tipo - BLOCO E") == ["E"], str(_qi.nomes("Bloco L,K,J")))
+    api68 = {"caracteristica": {"alturaDescendente": 3, "areaConstruida": 2000.0, "ocupacoes": [{"cnae": {"divisao": "J-3"}}]},
+             "especSeguranca": {"medidas": [{"tipo": {"nome": n}} for n in ("Isolamento de Risco", "Saídas de Emergência", "Extintores de Incêndio",
+                                                                             "Brigada de Incêndio", "Iluminação de Emergência", "Detecção de Incêndio")]}}
+    d68 = _qi.dados_das_plantas([("Planta baixa 1", "EDIFICAÇÃO 01 - PLANTA GUARITA\nÁREA CONSTRUÍDA 13,24m2\nEDIFICAÇÃO 02 - PLANTA DEPÓSITO\n"
+                                  "ÁREA CONSTRUÍDA 900,00m2\nEDIFICAÇÃO 03 - PLANTA CASA\nÁREA CONSTRUÍDA 50,00m2\nÁREA TOTAL: 2000,00m2")], api68)
+    caso("lição 68: área de cada edificação pelo título, sem a do carimbo", [d68[k]["area"] for k in "123"] == [13.24, 900.0, 50.0], str(d68))
+    l68 = lambda n, *m: {"nome": n, "titulo": "", "como": "título da lista", "divisoes": [], "medidas": sorted(m), "outros": [], "caixa": [1, 2, 3, 4]}  # noqa: E731
+    base68 = ("saida", "extintores", "brigada", "iluminacao", "sinalizacao")
+    q68, s68 = _qi.quadro([l68("1", *base68), l68("2", *base68, "sprinkler"), l68(None, *base68)], d68, api68, "a construir")
+    caso("lição 68: lista completa, medida que falta, medida a mais e fora do campo 4", "lista completa" in q68[0] and "falta na lista" not in q68[0]
+         and "falta na lista" in q68[1] and "hidrantes" in q68[1] and "A mais que a tabela (só aviso): chuveiros automáticos" in q68[1]
+         and "fora do campo 4: sinalização" in q68[0] and s68 == [], "\n".join(q68))
+    caso("lição 68: edificação sem lista, lista sem dono e medida do campo 4 fora das listas",
+         any("sem lista ligada a ela: 3." in x for x in q68) and any("Lista sem edificação identificada" in x for x in q68)
+         and any("em nenhuma lista: detecção" in x for x in q68), "\n".join(q68))
+    s68 = "\n".join(_qi.linhas(api68, ["x.pdf"], [], "a construir"))
+    caso("lição 68: sem lista em texto vira pergunta; sem isolamento no campo 4 não roda", "Não achei a relação" in s68 and "6.3.3.1" in s68
+         and _qi.linhas({"especSeguranca": {"medidas": []}}, ["x.pdf"], [], "a construir") == [] and all(
+             l.startswith(("==", "??", "  ")) for l in s68.split("\n")), s68)
+    try:
+        import pymupdf as _mu
+    except ImportError:
+        _mu = None
+    if _mu:
+        with tempfile.TemporaryDirectory() as t68:
+            dc = _mu.open()
+            pg = dc.new_page(width=1000, height=800)
+            for k, t in enumerate(("MEDIDAS DE SEGURANÇA:", "EXTINTORES", "SAÍDAS DE EMERGÊNCIA", "BRIGADA DE INCÊNDIO")):
+                pg.insert_text((100, 100 + 10 * k), t, fontsize=8, color=(1, 0, 0))
+                pg.insert_text((600, 100 + 10 * k), t, fontsize=8, color=(0, 0, 0))
+            pg.insert_text((100, 300), "EDIFICAÇÃO 07", fontsize=8)
+            pg.insert_text((400, 300), "EDIFICAÇÃO 08", fontsize=8)
+            pg.draw_line((110, 134), (110, 290), color=(1, 0, 0))
+            dc.save(os.path.join(t68, "i.pdf"))
+            r68 = _qi.listas(os.path.join(t68, "i.pdf"))
+        caso("lição 68: lê só a lista vermelha e segue a linha de chamada até a edificação", len(r68) == 1 and r68[0]["nome"] == "7"
+             and r68[0]["medidas"] == ["brigada", "extintores", "saida"], str(r68))
     mk = lambda d, t: {"dthMarco": ms(t), "descricao": d}  # noqa: E731
     caso("lições da reanálise: laudo deferido depois da última CIA é apontado, o de antes não",
          [x.split(" ", 1)[1] for x in _lr.entre_analises([

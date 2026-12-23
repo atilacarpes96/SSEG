@@ -14,8 +14,8 @@ Conferido no PDF em 23/12/2026, antes de aplicar:
   61  RT 11, 5.3.6 e Anexo A, Nota B ("mínimos aceitáveis"): nada pune declarar mais que a soma
   62  RT 12/2021, Anexo B, 3: a S3 tem DOIS usos (seguir em frente; acima de vão sem porta); com porta é S12 ou S14
   63, 64  RT 05 P07, 5.6.2 e Anexo C (limitar a população é compensatória); RT de Implantação, 6.3.6.1.2.4, Nota 02
-Ficou de fora: "área, ocupação e população de cada edificação isolada na implantação". O 6.3.3.1 só pede ali a relação das
-medidas de cada uma; a Nota 02 pede esses dados na camada da saída de emergência.
+A lição 60 (medidas por edificação isolada) e a que ficou de fora em 22/12 (dados de cada edificação na implantação) viraram a lição
+68, em quadro_isolamento.py: o 6.3.3.1 só pede na implantação a relação das medidas; a Nota 02 pede os dados na camada da saída.
 
 Tudo aqui é fato ou pergunta para o analista. Nada vira exigência sozinho.
 """
@@ -223,13 +223,6 @@ def linhas_texto(cia_txt, txt_depois, api, tem_anterior=False):
                      "??" if fora else "  ", lim, sol, mem if mem is not None else "sem dado", pl if pl is not None else "sem dado",
                      "Se o laudo foi deferido, com %s fora do valor o item de população não está cumprido: propor REITERO ao analista. Como dividir o total entre os "
                      "compartimentos é critério dele" % " e ".join(fora) if fora else "Os valores batem"))
-    med = [((m.get("tipo") or {}).get("nome") or "") for m in (api.get("especSeguranca") or {}).get("medidas") or []]
-    if any("isolamento" in m.lower() for m in med):
-        eds = sorted({" ".join(x.upper().split()) for x in re.findall(r"\b(?:edifica[çc][ãa]o|bloco|pr[ée]dio|pavilh[ãa]o)[ \t]+(?:n[º°.o]*[ \t]*)?(?:\d{1,2}|[A-H])\b",
-                                                                     txt_depois or "", re.I)})
-        L.append("?? Isolamento de riscos no campo 4: as medidas se conferem por edificação isolada, cada uma com a área, a ocupação e a altura dela "
-                 "(`tabelas.py rota --situacao ... --area ... --altura ... --divisao ...`), e se comparam com a relação da implantação (RT de Implantação, "
-                 "6.3.3.1). Edificações com nome no texto: %s. Faltando a área de alguma, avisar (lição 60)." % (", ".join(eds[:10]) or "nenhuma"))
     return L
 
 
@@ -474,7 +467,8 @@ ROTEIRO = [
     "Documento (CNH, procuração, resposta à notificação) no campo de plantas não cumpre exigência de documento (lição 58).",
     "Item de camada de extintores, alarme, hidrantes ou saída: só cumprido com a distância máxima a percorrer cotada; na saída, até local "
     "seguro (lição 59).",
-    "Edificações isoladas: medidas pela tabela de cada uma, com a área, a ocupação e a altura dela (lição 60).",
+    "Edificações isoladas (PPCI único): seguir o quadro da lição 68. Medida que falta na lista vermelha é pergunta; dado de edificação fora da "
+    "implantação não é REITERO.",
     "Placas: ler o código, não só contar. S3 é para seguir em frente ou para vão sem porta; com porta é S12 ou S14 (lição 62).",
     "Laudo deferido: montar o quadro \"exigência que o laudo afasta | compensatória e onde ela aparece\". Limite de população vale igual no "
     "campo 3, no memorial e na planta. \"A diferença vem do laudo\" não cumpre o item sozinha (lições 63 e 64).",
