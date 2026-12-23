@@ -5,7 +5,7 @@ O analista clica em "Conferir plantas" no SSEG.exe e segue trabalhando. Aqui: re
 recortes a um Claude à parte (Sonnet 5.6 médio) e grava os achados em <processo>/conferencia-plantas.json. Achado é
 aviso: o analista marca "procede" ou "não procede", e nada vai para a CIA por aqui.
 
-  conferir_plantas.py rodar --pasta <processo> [--claude <executável>]
+  conferir_plantas.py rodar --pasta <processo> [--resto] [--claude <executável>]
   conferir_plantas.py recortes --pasta <processo>      só monta os recortes, sem chamar o Claude
   conferir_plantas.py placar <pasta dos processos>     quantos procederam, custo e tempo
 
@@ -31,7 +31,9 @@ ARQ = "conferencia-plantas.json"
 SUB = os.path.join("plantas", "conferencia")
 MODELO, ESFORCO = "claude-sonnet-5-6", "medium"
 PILOTO = ("carpes",)        # quem vê o botão; abrir para todos = PILOTO = ("",)
-MAX_IMAGENS = 28
+MAX_IMAGENS = 28            # 1ª rodada, e a de prancha nova
+LOTE = 30                   # imagens por chamada em "Conferir o resto"
+US_IMAGEM = 0.33 / 28       # medido em 23/12/2026; depois vale a média do próprio processo
 MAX_MUDANCAS = 8            # pares antes/depois, onde a prancha mudou
 LADO = 500                  # lado do pedaço, em pontos do PDF
 DPI = 170
@@ -80,6 +82,45 @@ def gravar(pasta, d):
     os.replace(tmp, os.path.join(pasta, ARQ))
 
 
+class trava:
+    """Um de cada vez no JSON: o analista marca "procede" enquanto a rodada grava achado novo."""
+    def __init__(self, pasta):
+        self.arq = os.path.join(pasta, ARQ + ".trava")
+
+    def __enter__(self):
+        for _ in range(100):
+            try:
+                os.close(os.open(self.arq, os.O_CREAT | os.O_EXCL))
+                return
+            except OSError:
+                try:
+                    if time.time() - os.path.getmtime(self.arq) > 10:   # sobrou de programa fechado no meio
+                        os.remove(self.arq)
+                except OSError:
+                    pass
+                time.sleep(0.05)
+        raise RuntimeError("a conferência das plantas está ocupada; tente de novo")
+
+    def __exit__(self, *_):
+        try:
+            os.remove(self.arq)
+        except OSError:
+            pass
+
+
+def _salvar(pasta, d):
+    """Grava a rodada sem perder o que o analista marcou enquanto ela corria."""
+    with trava(pasta):
+        marcas = {a.get("n"): a.get("resposta") for a in ler(pasta).get("achados") or []}
+        for a in d["achados"]:
+            a["resposta"] = marcas.get(a["n"], a.get("resposta") or "") or ""
+        gravar(pasta, d)
+
+
+def chave(r):
+    return "%s|%s|%s|%s" % (r["pdf"], r["pagina"], ",".join(str(round(v)) for v in r["caixa"]), r["lado"])
+
+
 # ------------------------------------------------------------------ recortes
 
 def _no_carimbo(caixa, tam):
@@ -126,9 +167,10 @@ def pedacos(ws, tam, lado=LADO):
     return out, fora
 
 
-def escolher(pasta):
+def escolher(pasta, vistos=(), novas=None, limite=MAX_IMAGENS):
     """([recorte], cobertura). Primeiro onde a prancha mudou (par antes/depois); depois as pranchas por pedaços, um de cada
-    por vez, a trocada antes da mantida, até MAX_IMAGENS."""
+    por vez, a trocada antes da mantida, até `limite` (None = tudo). O que está em `vistos` não volta; com `novas` (nomes
+    de arquivo), só entra pedaço dessas pranchas."""
     todas = pl.plantas(pasta)
     ativas = [p for p in todas if p["lado"] == "depois" and p["tem"]]
     pares, filas, total, fora, ruins, sem_texto = [], [], 0, 0, [], []
@@ -163,24 +205,31 @@ def escolher(pasta):
             fila += [(n, {"pdf": p["arquivo"], "pagina": pag, "caixa": cx, "prancha": rot, "lado": "ativa"}) for n, cx in ped]
         if fila:
             filas.append((p["nao_reenviada"], p["tipo"] != "PLANTA_BAIXA", sorted(fila, key=lambda t: -t[0])))
+    vistos = set(vistos)
+    entra = lambda r: chave(r) not in vistos and (novas is None or r["pdf"] in novas)  # noqa: E731
+    pend_pares = [(d, a) for _nota, d, a in sorted(pares, key=lambda t: -t[0]) if chave(d) not in vistos]
+    pend = {chave(r) for _m, _t, f in filas for _n, r in f} - vistos
     recs = []
-    for _nota, d, a in sorted(pares, key=lambda t: -t[0])[:MAX_MUDANCAS]:
+    for d, a in [x for x in pend_pares if entra(x[0])][:MAX_MUDANCAS if limite else None]:
         recs += [a, d]
-    n_pares, vistos = len(recs) // 2, 0
+    n_pares, n_ped = len(recs) // 2, 0
     for mantida in (False, True):
-        grupo = [f for m, _t, f in sorted(filas, key=lambda t: t[:2]) if m is mantida]
-        while any(grupo) and len(recs) < MAX_IMAGENS:
+        grupo = [[r for _n, r in f if entra(r)] for m, _t, f in sorted(filas, key=lambda t: t[:2]) if m is mantida]
+        while any(grupo) and (limite is None or len(recs) < limite):
             for f in grupo:
-                if f and len(recs) < MAX_IMAGENS:
-                    recs.append(f.pop(0)[1])
-                    vistos += 1
-    return recs, {"pranchas": len(ativas), "pedacos": total, "vistos": vistos, "mudancas": n_pares, "fora": fora,
+                if f and (limite is None or len(recs) < limite):
+                    recs.append(f.pop(0))
+                    n_ped += 1
+    return recs, {"pranchas": len(ativas), "pedacos": total, "vistos": total - len(pend) + n_ped,
+                  "mudancas": len(pares) - len(pend_pares) + n_pares, "fora": fora,
+                  "resto": len(pend) - n_ped + 2 * (len(pend_pares) - n_pares),
                   "ilegiveis": ruins, "sem_texto": sorted(set(sem_texto))}
 
 
-def montar(pasta):
-    """Gera os JPEG de escolher() em plantas/conferencia/. Devolve ([{id, arquivo, prancha, lado, ...}], cobertura)."""
-    recs, cob = escolher(pasta)
+def montar(pasta, vistos=(), novas=None, limite=MAX_IMAGENS, desde=0):
+    """Gera os JPEG de escolher() em plantas/conferencia/. Devolve ([{id, arquivo, prancha, lado, ...}], cobertura). Os
+    nomes continuam de `desde` (r29, r30...), para o achado antigo seguir apontando o recorte dele."""
+    recs, cob = escolher(pasta, vistos, novas, limite)
     destino = os.path.join(pasta, SUB)
     os.makedirs(destino, exist_ok=True)
     marca, out = time.strftime("%Y%m%d%H%M%S"), []
@@ -189,7 +238,7 @@ def montar(pasta):
             dados = pl.recorte(os.path.join(pasta, pl.SUB, r["pdf"]), r["pagina"], r["caixa"], 0, dpi=DPI, jpeg=True)
         except (RuntimeError, OSError, subprocess.SubprocessError):
             continue
-        ident = "r%02d" % (len(out) + 1)
+        ident = "r%02d" % (desde + len(out) + 1)
         arq = "%s-%s.jpg" % (marca, ident)
         with open(os.path.join(destino, arq), "wb") as fh:
             fh.write(dados)
@@ -208,9 +257,11 @@ def _texto(arq, limite):
         return "(não há)"
 
 
-def mensagem(pasta, recs):
+def mensagem(pasta, recs, achados=()):
     c = [{"type": "text", "text": PROMPT + "\n\n<pre_analise>\n" + _texto(os.path.join(pasta, "pre-analise.txt"), 45000)
-          + "\n</pre_analise>\n\n<ultima_cia>\n" + _texto(os.path.join(pasta, "cia-ultima.txt"), 20000) + "\n</ultima_cia>"}]
+          + "\n</pre_analise>\n\n<ultima_cia>\n" + _texto(os.path.join(pasta, "cia-ultima.txt"), 20000) + "\n</ultima_cia>"
+          + ("\n\n<ja_achados>\nVistos em outros recortes desta planta. Não repita; se um recorte de agora desmente um deles, diga em obs.\n"
+             + "\n".join("- %s (%s): %s" % (a["titulo"], a["onde"], a["descricao"]) for a in achados) + "\n</ja_achados>" if achados else "")}]
     for r in recs:
         c.append({"type": "text", "text": "%s: %s, página %d (%s)" % (r["id"], r["prancha"], r["pagina"], r["lado"])})
         with open(os.path.join(pasta, SUB, r["arquivo"]), "rb") as fh:
@@ -271,39 +322,64 @@ def ativas(pasta, baixadas=False):
     return sorted(str(p["id"]) for p in pl.plantas(pasta) if p["lado"] == "depois" and (p["tem"] or not baixadas))
 
 
-def ja_vistas(d, ids):
-    """O Claude já olhou estas pranchas? Então só se mostra o resultado, sem gastar cota de novo (Átila, 23/12/2026)."""
-    return bool(d.get("estado") == "pronto" and ids and set(ids) <= set(d.get("plantas") or []))
+def olhadas(d, pasta):
+    """Pranchas que o Claude já olhou neste processo. Conferência feita antes da 2.20.17 não guardava: sai dos recortes."""
+    if d.get("plantas") is not None:
+        return set(d["plantas"])
+    pdfs = {r.get("pdf") for r in d.get("recortes") or [] if r.get("lado") != "antes"} if d.get("estado") == "pronto" else set()
+    return {str(p["id"]) for p in pl.plantas(pasta) if p["arquivo"] in pdfs} if pdfs else set()
 
 
-def rodar(pasta, claude, chamar_=chamar):
-    velho, ids = ler(pasta), ativas(pasta, True)
-    if ja_vistas(velho, ids):
-        return velho
-    passadas = velho.get("passadas") or []
-    if any(a.get("resposta") for a in velho.get("achados") or []):   # o que ele já marcou conta no placar
-        passadas.append({k: velho.get(k) for k in ("quando", "custo", "segundos", "achados")})
-    d = {"estado": "rodando", "quando": time.strftime("%Y-%m-%d %H:%M"), "inicio": time.time(), "etapa": "recortando as pranchas",
-         "modelo": MODELO, "esforco": ESFORCO, "achados": [], "recortes": [], "plantas": ids, "passadas": passadas}
-    gravar(pasta, d)
+def rodar(pasta, claude, chamar_=chamar, resto=False):
+    """1ª vez: até MAX_IMAGENS recortes. Prancha nova: só os dela. `resto`: tudo o que falta, em lotes. O recorte já visto
+    não volta ao Claude, e o achado novo se soma aos antigos com a marca do analista (Átila, 23/12/2026)."""
+    d, ids = ler(pasta), ativas(pasta, True)
+    antes = olhadas(d, pasta)
+    novos = [i for i in ids if i not in antes]
+    if antes and not novos and not resto:
+        return d
+    recs0 = [r for r in d.get("recortes") or [] if r.get("pdf") and r.get("caixa")] if antes else []
+    d = {"estado": "rodando", "quando": time.strftime("%Y-%m-%d %H:%M"), "etapa": "recortando as pranchas", "modelo": MODELO,
+         "esforco": ESFORCO, "achados": (d.get("achados") or []) if antes else [], "recortes": recs0, "plantas": sorted(antes),
+         "cobertura": d.get("cobertura") or {}, "obs": d.get("obs") or "", "custo": d.get("custo") or 0,
+         "segundos": d.get("segundos") or 0, "rodadas": d.get("rodadas") or (1 if antes else 0), "passadas": d.get("passadas") or []}
+    ja, t0 = d["segundos"], time.time()
+    _salvar(pasta, d)
     try:
-        recs, d["cobertura"] = montar(pasta)
-        if not recs:
+        arqs = {str(p["id"]): p["arquivo"] for p in pl.plantas(pasta)} if antes and not resto else {}
+        recs, cob = montar(pasta, [chave(r) for r in recs0], {arqs.get(i) for i in novos} if arqs else None,
+                           None if resto else MAX_IMAGENS, max([int(r["id"][1:]) for r in recs0] or [0]))
+        if not recs and not antes:
             raise RuntimeError("não há recorte para conferir (sem prancha na pasta, ou o texto das pranchas virou desenho)")
-        d.update(recortes=recs, etapa="o Claude está olhando %d recortes" % len(recs))
-        gravar(pasta, d)
-        texto, d["custo"] = chamar_(claude, mensagem(pasta, recs))
-        d["achados"], d["obs"] = achados_de(texto, recs)
-        d["estado"] = "pronto"
-        usados = {r["arquivo"] for r in recs}
-        for f in glob.glob(os.path.join(glob.escape(os.path.join(pasta, SUB)), "*.jpg")):   # os da rodada anterior
-            if os.path.basename(f) not in usados:
-                os.remove(f)
+        n = -(-len(recs) // LOTE)
+        tam = -(-len(recs) // n) if n else 0
+        tam += tam % 2      # o par antes/depois vem junto, no começo da fila: lote par não o separa
+        lotes = [recs[i:i + tam] for i in range(0, len(recs), tam)] if n else []
+        faltou = len(recs)
+        for i, lote in enumerate(lotes):
+            d["etapa"] = "o Claude está olhando %d recortes%s" % (len(lote), " (parte %d de %d)" % (i + 1, len(lotes)) if len(lotes) > 1 else "")
+            _salvar(pasta, d)
+            texto, custo = chamar_(claude, mensagem(pasta, lote, d["achados"]))
+            d["custo"] = round(d["custo"] + (custo or 0), 4)
+            ach, obs = achados_de(texto, lote)
+            base = max([a["n"] for a in d["achados"]] or [0])
+            d["achados"] += [dict(a, n=base + a["n"]) for a in ach]
+            d["recortes"] = d["recortes"] + lote
+            d["obs"] = " ".join(x for x in (d["obs"], obs) if x)[:900]
+            # o lote pronto vale mesmo que o seguinte falhe: só o que faltou volta a ser cobrado
+            faltou -= len(lote)
+            d["cobertura"] = dict(cob, resto=cob["resto"] + faltou, vistos=cob["vistos"] - sum(r["lado"] == "ativa" for r in recs[len(recs) - faltou:]) if faltou else cob["vistos"])
+            d["plantas"] = sorted(antes | set(ids))
+            d["segundos"] = ja + round(time.time() - t0)
+            _salvar(pasta, d)
+        if not lotes:
+            d.update(cobertura=cob, plantas=sorted(antes | set(ids)))
+        d.update(estado="pronto", rodadas=d["rodadas"] + 1)
     except Exception as e:  # noqa: BLE001 — a tela mostra o motivo
         d.update(estado="erro", erro=str(e)[:300])
-    d["segundos"] = round(time.time() - d["inicio"])
+    d["segundos"] = ja + round(time.time() - t0)
     d.pop("etapa", None)
-    gravar(pasta, d)
+    _salvar(pasta, d)
     return d
 
 
@@ -313,19 +389,34 @@ def estado(pasta, rodando=False):
     if d.get("estado") == "rodando" and not rodando:
         d.update(estado="erro", erro="a conferência foi interrompida: clique em Conferir plantas de novo")
     d.pop("passadas", None)
-    d["em_dia"] = ja_vistas(d, ativas(pasta))
+    ids, antes = ativas(pasta), olhadas(d, pasta)
+    d["em_dia"] = bool(ids and antes and set(ids) <= antes)
+    d["olhada"] = bool(antes)
+    cob = d.get("cobertura") or {}
+    n = cob.get("resto", max(0, (cob.get("pedacos") or 0) - (cob.get("vistos") or 0))) if d["em_dia"] else 0
+    vistas = len(d.get("recortes") or [])
+    d["resto"], d["resto_custo"] = n, round(n * (d["custo"] / vistas if d.get("custo") and vistas else US_IMAGEM), 2)
+    d["resto_minutos"] = max(1, round(-(-n // LOTE) * 80 / 60)) if n else 0
+    # achado de prancha que já foi trocada continua à vista, com o aviso
+    if antes:
+        pdfs = {p["arquivo"] for p in pl.plantas(pasta) if p["lado"] == "depois"}
+        de = {r["id"]: r.get("pdf") for r in d.get("recortes") or [] if r.get("lado") != "antes"}
+        for x in d.get("achados") or []:
+            meus = [de[i] for i in x["recortes"] if de.get(i)]
+            x["antiga"] = bool(meus and pdfs and not any(m in pdfs for m in meus))
     return d
 
 
 def responder(pasta, n, resposta):
     if resposta and resposta not in RESPOSTAS:
         raise ValueError("resposta desconhecida")
-    d = ler(pasta)
-    a = next((a for a in d.get("achados") or [] if a.get("n") == n), None)
-    if not a:
-        raise ValueError("não há o achado %s" % n)
-    a["resposta"] = resposta or ""
-    gravar(pasta, d)
+    with trava(pasta):
+        d = ler(pasta)
+        a = next((a for a in d.get("achados") or [] if a.get("n") == n), None)
+        if not a:
+            raise ValueError("não há o achado %s" % n)
+        a["resposta"] = resposta or ""
+        gravar(pasta, d)
 
 
 def recorte(pasta, ident):
@@ -361,6 +452,7 @@ def main():
     ap.add_argument("acao", choices=("rodar", "recortes", "placar"))
     ap.add_argument("processos", nargs="?")
     ap.add_argument("--pasta")
+    ap.add_argument("--resto", action="store_true")
     ap.add_argument("--claude", default=shutil.which("claude") or "claude")
     a = ap.parse_args()
     if a.acao == "placar":
@@ -373,7 +465,7 @@ def main():
         r, cob = montar(a.pasta)
         print(len(r), "recorte(s)", json.dumps(cob, ensure_ascii=False))
         return 0
-    d = rodar(a.pasta, a.claude)
+    d = rodar(a.pasta, a.claude, resto=a.resto)
     print(d["estado"], d.get("erro") or "%d achado(s)" % len(d["achados"]), "US$ %.2f" % (d.get("custo") or 0), "%d s" % d["segundos"])
     return 0 if d["estado"] == "pronto" else 1
 

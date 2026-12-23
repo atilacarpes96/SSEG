@@ -5669,12 +5669,19 @@ async function pintarPlantas(caixa, codigo) {
   if (codigo !== PR.codigo) return;
   const ach = e.achados || [], cob = e.cobertura || {}, fundo = (PR.fundo || {})[codigo];
   const marca = JSON.stringify([e, fundo || null]);
+  clearTimeout(caixa.volta);
+  if (e.rodando) caixa.volta = setTimeout(() => { if (caixa.isConnected && codigo === PR.codigo) pintarPlantas(caixa, codigo); }, 8000);
   if (caixa.marca === marca) return;
   caixa.marca = marca; caixa.hidden = false;
   const botao = el("button", { class: "bt" + (ach.length ? " link" : ""), disabled: !!e.rodando,
     title: "Outro Claude olha os recortes das pranchas enquanto você trabalha. Usa a sua cota (cerca de US$ 0,35 e 1 a 2 minutos por processo).",
     on: { click: async ev => { await api("conferir_plantas", [codigo], ev.currentTarget); avisar("Conferindo as plantas por fora: pode seguir trabalhando."); pintarPlantas(caixa, codigo); } } },
-    selo("claude"), e.rodando ? "Conferindo as plantas…" : e.estado === "pronto" ? "Conferir a planta nova" : "Conferir plantas");
+    selo("claude"), e.rodando ? "Conferindo as plantas…" : e.olhada ? "Conferir a planta nova" : "Conferir plantas");
+  const usd = v => "US$ " + v.toFixed(2).replace(".", ",");
+  const resto = e.em_dia && e.resto && !e.rodando ? el("button", { class: "bt",
+    title: "Manda ao Claude só os recortes que ele ainda não viu, todos de uma vez. Os achados novos se somam a estes.",
+    on: { click: async ev => { await api("conferir_plantas", [codigo, true], ev.currentTarget); avisar("Conferindo o resto por fora: pode seguir trabalhando."); pintarPlantas(caixa, codigo); } } },
+    selo("claude"), "Conferir o resto (" + e.resto + "), cerca de " + usd(e.resto_custo) + " e " + e.resto_minutos + " min") : null;
   if (e.em_dia && !e.rodando) botao.hidden = true;   // as mesmas pranchas não são pagas duas vezes
   const cartao = a => {
     const recs = el("div", { class: "pal-par" }, ...a.recortes.map(id => {
@@ -5689,7 +5696,7 @@ async function pintarPlantas(caixa, codigo) {
       await api("conferencia_responder", [codigo, a.n, novo], ev.currentTarget);
       a.resposta = novo; bts.forEach((b, i) => b.classList.toggle("p", ["procede", "nao_procede"][i] === novo)); pintarPe();
     } } }, t));
-    return el("div", { class: "pal-item" }, el("div", {}, el("b", {}, a.n + ". " + a.titulo + " "), el("span", { class: "tag" }, CERTEZA[a.certeza] || "")),
+    return el("div", { class: "pal-item" }, el("div", {}, el("b", {}, a.n + ". " + a.titulo + " "), el("span", { class: "tag" }, CERTEZA[a.certeza] || ""), a.antiga ? el("span", { class: "tag" }, "planta anterior") : null),
       a.onde ? el("div", { class: "discreto", style: "margin:0" }, a.onde) : null, el("div", { class: "pal-ex" }, a.descricao),
       a.conferir ? el("div", { class: "sub", style: "margin:2px 0" }, "Confira: " + a.conferir) : null, recs, el("div", { class: "linha-bts" }, ...bts));
   };
@@ -5703,13 +5710,13 @@ async function pintarPlantas(caixa, codigo) {
     } } }, selo("claude"), "Mandar ao chat os que procedem (" + sim.length + ")")] : []));
   };
   pintarPe();
-  caixa.replaceChildren(...[el("b", {}, "Achados da planta" + (ach.length ? " (" + ach.length + ")" : "") + " "), botao,
+  caixa.replaceChildren(...[el("b", {}, "Achados da planta" + (ach.length ? " (" + ach.length + ")" : "") + " "), botao, resto,
     e.rodando ? el("p", { class: "sub" }, "Pode seguir trabalhando: " + (e.etapa || "preparando as pranchas") + ".") : null,
     !e.rodando && e.estado === "erro" ? el("p", { class: "sub", style: "color:var(--verm)" }, "Não terminou: " + e.erro) : null,
     fundo ? el("div", { class: "pal ambar" }, el("b", {}, "Lido por script: "), fundo.novas.length + " ponto(s) novo(s) na pré-análise, " + (fundo.achados || 0) + " achado(s) nas camadas. ",
       el("button", { class: "bt link", on: { click: () => { chatEnviar(ctxDe(codigo, PR.fluxo, ""), "Pontos lidos das pranchas depois que a conversa começou. Junte ao que já temos, sem repetir o que já foi respondido.\n\n" +
         fundo.novas.join("\n") + (fundo.camadas ? "\n\n" + CAMADAS_PEDIDO + fundo.camadas : "")); delete PR.fundo[codigo]; pintarPlantas(caixa, codigo); } } }, selo("claude"), "Mandar ao chat")) : null,
-    !e.rodando && e.estado === "pronto" ? el("p", { class: "sub" }, (ach.length ? "Aviso, não exigência: o Claude erra. Nada vai para a CIA sem você. " : "Nenhum achado nos recortes vistos. Isso não prova que a planta está certa. ") +
+    !e.rodando && e.olhada ? el("p", { class: "sub" }, (ach.length ? "Aviso, não exigência: o Claude erra. Nada vai para a CIA sem você. " : "Nenhum achado nos recortes vistos. Isso não prova que a planta está certa. ") +
       "Ele viu " + ((cob.vistos || 0) + " de " + (cob.pedacos || 0)) + " pedaços das pranchas ativas" + (cob.mudancas ? " e " + cob.mudancas + " lugar(es) que mudaram" : "") + "." +
       ((cob.sem_texto || []).length ? " Não viu, por ter o texto em desenho: " + cob.sem_texto.join("; ") + "." : "") +
       ((cob.ilegiveis || []).length ? " Não abriu: " + cob.ilegiveis.join("; ") + "." : "") + (e.obs ? " Obs.: " + e.obs : "")) : null,

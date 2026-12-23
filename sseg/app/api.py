@@ -1430,12 +1430,14 @@ class Api:
         t.start()
         return True
 
-    def conferir_plantas(self, codigo):
-        """Botão "Conferir plantas": começa a rodada por fora e volta na hora. O fim chega em SSEG.plantas."""
+    def conferir_plantas(self, codigo, resto=False):
+        """Botão "Conferir plantas" (ou "Conferir o resto", só os recortes ainda não vistos): começa a rodada por fora e volta
+        na hora. O fim chega em SSEG.plantas."""
         m, pasta = self._conferir(), self._pasta_proc(codigo)
         if not m.liberado(self._cfg().get("analista") or ""):
             raise RuntimeError("A conferência das plantas ainda está em teste.")
-        if m.estado(pasta, bool(self._conf_rodadas.get(codigo))).get("em_dia"):
+        e = m.estado(pasta, bool(self._conf_rodadas.get(codigo)))
+        if e.get("em_dia") and not (resto and e.get("resto")):
             return True  # 2.20.17: já olhadas; mostrar o resultado não gasta cota
         py, claude = instalar.localizar().get("python"), self._claude or instalar.localizar().get("claude")
         if not py or not claude:
@@ -1463,7 +1465,8 @@ class Api:
                     env["PATH"] = os.path.dirname(pop) + os.pathsep + env.get("PATH", "")
                     env["SSEG_POPPLER"] = os.path.dirname(pop)
                 p = subprocess.run([py, os.path.join(self._clone(), "sseg", "scripts", "conferir_plantas.py"), "rodar", "--pasta", pasta,
-                                    "--claude", claude], capture_output=True, stdin=subprocess.DEVNULL, timeout=1800,
+                                    "--claude", claude] + (["--resto"] if resto else []), capture_output=True, stdin=subprocess.DEVNULL,
+                                   timeout=7200 if resto else 1800,
                                    creationflags=base.SEM_JANELA, env=env)
                 d = m.ler(pasta)
                 if p.returncode or d.get("estado") != "pronto":

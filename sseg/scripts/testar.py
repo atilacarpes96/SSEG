@@ -1771,29 +1771,62 @@ def main():
     caso("conferir plantas: achado sem recorte cai, certeza desconhecida vira \"não dá para ver\", CPF sai",
          len(_ach) == 1 and _ach[0]["recortes"] == ["r01"] and _ach[0]["certeza"] == "nao_da_para_ver" and "123" not in _ach[0]["descricao"], str(_ach))
     with tempfile.TemporaryDirectory() as _tc:
-        _guarda = cp_m.montar
-        _ga, _ids, _cham = cp_m.ativas, ["1"], []
+        _guarda, _ga, _gp = cp_m.escolher, cp_m.ativas, cp_m.pl.plantas
+        _gr, _ids, _enviados = cp_m.pl.recorte, ["1"], []
+        _tudo = {"1": 87, "2": 5}
         cp_m.ativas = lambda p, baixadas=False: list(_ids)
-        cp_m.montar = lambda p: ([{"id": "r01", "arquivo": "x.jpg", "prancha": "T", "pagina": 1, "lado": "ativa"}], {"pedacos": 1, "vistos": 1})
-        os.makedirs(os.path.join(_tc, cp_m.SUB)); open(os.path.join(_tc, cp_m.SUB, "x.jpg"), "wb").close()
-        _bom = lambda c, m: ('{"achados":[{"titulo":"a","descricao":"d","certeza":"vejo","recortes":["r01"]}]}', 0.3)  # noqa: E731
+        cp_m.pl.plantas = lambda p: [{"id": i, "arquivo": i + ".pdf", "lado": "depois", "tem": True} for i in _ids]
+        cp_m.pl.recorte = lambda *a, **k: b"jpg"
+
+        def _esc(p, vistos=(), novas=None, limite=28):
+            t = [{"pdf": i + ".pdf", "pagina": 1, "caixa": [k, 0, k + 1, 1], "prancha": i, "lado": "ativa"} for i in _ids for k in range(_tudo[i])]
+            pend = [r for r in t if cp_m.chave(r) not in set(vistos)]
+            sai = [r for r in pend if novas is None or r["pdf"] in novas][:limite]
+            return sai, {"pedacos": len(t), "vistos": len(t) - len(pend) + len(sai), "resto": len(pend) - len(sai)}
+
+        def _cl(c, m):
+            ids = re.findall(r'"text": "(r\d+): (\d)', m)
+            _enviados.append(ids)
+            if len(_enviados) == 2:
+                cp_m.responder(_tc, 1, "procede")      # o analista marca enquanto a rodada corre
+            return json.dumps({"achados": [{"titulo": "a", "descricao": "d", "certeza": "vejo", "recortes": [ids[0][0]]}]}), 0.28
+        cp_m.escolher = _esc
         try:
-            _c1 = cp_m.rodar(_tc, "claude", _bom)
-            cp_m.responder(_tc, 1, "procede")
-            _c1b = cp_m.rodar(_tc, "claude", lambda c, m: _cham.append(1) or ("", 9))
-            _emdia = cp_m.estado(_tc)["em_dia"]
-            _ids.append("2")   # prancha nova: aí sim o Claude olha de novo
-            _emdia2 = cp_m.estado(_tc)["em_dia"]
-            _c2 = cp_m.rodar(_tc, "claude", lambda c, m: ("não sei", 0.1))
-            _c3 = dict(_c2, estado="rodando"); cp_m.gravar(_tc, _c3)
-            _c4 = cp_m.estado(_tc, False)
+            _c1 = cp_m.rodar(_tc, "claude", _cl)
+            _e1 = cp_m.estado(_tc)
+            cp_m.rodar(_tc, "claude", _cl)              # mesma prancha, sem pedir o resto: não chama
+            _n1 = len(_enviados)
+            _c2 = cp_m.rodar(_tc, "claude", _cl, resto=True)
+            _e2 = cp_m.estado(_tc)
+            _n2 = len(_enviados)
+            cp_m.rodar(_tc, "claude", _cl, resto=True)  # não sobrou nada: não chama
+            _n3 = len(_enviados)
+            _ids.append("2")                            # prancha nova: só os pedaços dela
+            _e3 = cp_m.estado(_tc)
+            _c3 = cp_m.rodar(_tc, "claude", _cl)
+            _ids.remove("1")
+            _e4 = cp_m.estado(_tc)
+            _ids.append("3"); _tudo["3"] = 70
+            cp_m.rodar(_tc, "claude", _cl)
+            _falha = lambda c, m: _cl(c, m) if len(_enviados) < 5 + 1 else ("não sei", 0.1)  # noqa: E731
+            _c5 = cp_m.rodar(_tc, "claude", _falha, resto=True)
+            _e5 = cp_m.estado(_tc)
+            cp_m.gravar(_tc, dict(_c5, estado="rodando"))
+            _e6 = cp_m.estado(_tc, False)
         finally:
-            cp_m.montar, cp_m.ativas = _guarda, _ga
-    caso("conferir plantas: mesma prancha não chama o Claude de novo; prancha nova chama",
-         not _cham and _c1b["achados"][0]["resposta"] == "procede" and _emdia and not _emdia2, str((_cham, _emdia, _emdia2)))
-    caso("conferir plantas: resposta marcada fica no placar ao rodar de novo; erro e rodada interrompida aparecem; só o piloto vê",
-         _c1["estado"] == "pronto" and _c2["estado"] == "erro" and _c2["passadas"][0]["achados"][0]["resposta"] == "procede"
-         and _c4["estado"] == "erro" and cp_m.liberado("Sd Carpes") and not cp_m.liberado("Sd Patrick") and not cp_m.liberado(""), str((_c1, _c2, _c4)))
+            cp_m.escolher, cp_m.ativas, cp_m.pl.plantas, cp_m.pl.recorte = _guarda, _ga, _gp, _gr
+    _todos = [i for lote in _enviados[:_n2] for i, _p in lote]
+    caso("conferir plantas: a mesma prancha não é paga de novo; o resto manda só os 59 não vistos, em 2 lotes",
+         _n1 == 1 and _e1["em_dia"] and _e1["resto"] == 59 and _e1["resto_custo"] == 0.59 and [len(x) for x in _enviados[:_n2]] == [28, 30, 29]
+         and len(set(_todos)) == 87 and _e2["resto"] == 0 and _n3 == _n2, str((_n1, _e1["resto"], _e1["resto_custo"], [len(x) for x in _enviados], _e2["resto"], _n3)))
+    caso("conferir plantas: achado novo se soma, a marca feita durante a rodada fica, e a prancha nova vai sozinha",
+         [a["n"] for a in _c2["achados"]] == [1, 2, 3] and _e2["achados"][0]["resposta"] == "procede" and not _e3["em_dia"]
+         and {p for _i, p in _enviados[_n3]} == {"2"} and len(_enviados[_n3]) == 5 and len(_c3["achados"]) == 4
+         and _e4["achados"][0]["antiga"] and not _e4["achados"][3]["antiga"], str((_c2["achados"], _enviados[_n3], _e4["achados"])))
+    caso("conferir plantas: lote que falha não perde os achados nem cobra de novo o que já foi visto; interrompida aparece; só o piloto vê",
+         _c5["estado"] == "erro" and len(_c5["achados"]) == len(_enviados) and _e5["resto"] == 70 - sum(p == "3" for x in _enviados for _i, p in x)
+         and _e5["olhada"] and _e6["estado"] == "erro" and cp_m.liberado("Sd Carpes") and not cp_m.liberado("Sd Patrick") and not cp_m.liberado(""),
+         str((_c5["estado"], len(_c5["achados"]), len(_enviados), _e5["resto"])))
     # 21. sol_base.py --pastas (28/10/2026): Marcos da base vão às pastas; o que o sol_caixa leu depois fica
     import sol_base as sb_m
     with tempfile.TemporaryDirectory() as tmp:
