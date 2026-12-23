@@ -1755,6 +1755,37 @@ def main():
     caso("pré-análise: refaz com prancha nova ou lição nova; em dia, clone atrasado ou com menos pranchas, não",
          _r0 == "" and "lição" in _r1 and _r2 == "" and "pranchas" in _r3 and _r4 == "" and "lição" in _r5
          and _r6 == "" and _r7 == "" and pa_m.licoes_ate() >= 104, str((_r0, _r1, _r2, _r3, _r4, _r5, _r6, _r7, pa_m.licoes_ate())))
+    # 23/12/2026 (piloto do Átila): conferência das plantas por fora — recorte sem carimbo nem dado pessoal, achado só com recorte
+    import conferir_plantas as cp_m
+    _w = lambda t, x, y: (pa_sem(t), x, y, x + 30, y + 8, t)  # noqa: E731
+    pa_sem = __import__("palpite_local").sem_acento
+    _sala = [_w("SALA", 100 + 40 * i, 100) for i in range(6)]
+    _tam = (2384, 1684)
+    _ped, _fora = cp_m.pedacos(_sala + [_w("CREA", 700 + i, 120) for i in range(1)] + [_w("PORTA", 640 + 20 * i, 130) for i in range(5)]
+                               + [_w("TITULO", 2000 + 20 * i, 1500) for i in range(6)], _tam)
+    caso("conferir plantas: pedaço com CREA e faixa do carimbo ficam fora; a sala entra",
+         any(c[0] <= 100 and c[2] >= 300 for _n, c in _ped) and all(cp_m.limpa([_w("CREA", 700, 120)], c, _tam) for _n, c in _ped) and _fora >= 1,
+         str((_ped, _fora)))
+    _ach, _ob = cp_m.achados_de('texto {"achados":[{"titulo":"a","descricao":"CPF 123.456.789-09","certeza":"certo","recortes":["r01","r99"]},'
+                                '{"titulo":"b","descricao":"sem recorte","certeza":"vejo","recortes":["r77"]}],"obs":""}', [{"id": "r01"}])
+    caso("conferir plantas: achado sem recorte cai, certeza desconhecida vira \"não dá para ver\", CPF sai",
+         len(_ach) == 1 and _ach[0]["recortes"] == ["r01"] and _ach[0]["certeza"] == "nao_da_para_ver" and "123" not in _ach[0]["descricao"], str(_ach))
+    with tempfile.TemporaryDirectory() as _tc:
+        _guarda = cp_m.montar
+        cp_m.montar = lambda p: ([{"id": "r01", "arquivo": "x.jpg", "prancha": "T", "pagina": 1, "lado": "ativa"}], {"pedacos": 1, "vistos": 1})
+        os.makedirs(os.path.join(_tc, cp_m.SUB)); open(os.path.join(_tc, cp_m.SUB, "x.jpg"), "wb").close()
+        _bom = lambda c, m: ('{"achados":[{"titulo":"a","descricao":"d","certeza":"vejo","recortes":["r01"]}]}', 0.3)  # noqa: E731
+        try:
+            _c1 = cp_m.rodar(_tc, "claude", _bom)
+            cp_m.responder(_tc, 1, "procede")
+            _c2 = cp_m.rodar(_tc, "claude", lambda c, m: ("não sei", 0.1))
+            _c3 = dict(_c2, estado="rodando"); cp_m.gravar(_tc, _c3)
+            _c4 = cp_m.estado(_tc, False)
+        finally:
+            cp_m.montar = _guarda
+    caso("conferir plantas: resposta marcada fica no placar ao rodar de novo; erro e rodada interrompida aparecem; só o piloto vê",
+         _c1["estado"] == "pronto" and _c2["estado"] == "erro" and _c2["passadas"][0]["achados"][0]["resposta"] == "procede"
+         and _c4["estado"] == "erro" and cp_m.liberado("Sd Carpes") and not cp_m.liberado("Sd Patrick") and not cp_m.liberado(""), str((_c1, _c2, _c4)))
     # 21. sol_base.py --pastas (28/10/2026): Marcos da base vão às pastas; o que o sol_caixa leu depois fica
     import sol_base as sb_m
     with tempfile.TemporaryDirectory() as tmp:

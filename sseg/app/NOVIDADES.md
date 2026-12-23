@@ -4,6 +4,10 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.20.15
+
+- **Em teste, só para o Sd Carpes e só na reanálise:** botão "Conferir plantas". Outro Claude olha recortes das pranchas enquanto o analista trabalha e devolve os "Achados da planta", com recorte e grau de certeza, para marcar "Procede" ou "Não procede". Nada vai para a CIA sozinho. Para os demais, nada muda nesta versão.
+
 ## 2.20.14
 
 - **A pré-análise agora sai com as pranchas lidas.** Ao clicar em "Começar análise" ou "Começar reanálise", o programa primeiro baixa as pranchas do SOL e depois refaz a pré-análise. Antes ela saía sem as pranchas, e as conferências de planta da reanálise (população, portas que mudaram, quadro de áreas, isolamento) ficavam de fora.

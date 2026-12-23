@@ -279,6 +279,9 @@ class Api:
         self._claude = None
         self._conversas = {}
         self._palpite_rodadas = {}  # código → processo da rodada da IA local (2.9.0)
+        self._conf_rodadas = {}     # código → True enquanto a conferência das plantas roda por fora (2.20.15)
+        self._fundo_plantas = {}    # código → thread que baixa e lê as pranchas por fora (2.20.15)
+        self._trava_conf = threading.Lock()
         self._eventos = []   # últimos eventos do chat (stream-json resumido), para o Reportar bug
         self._hist = {}      # eventos de cada conversa, para a outra tela (celular) montar o chat ao abrir
         self._espelho = None
@@ -1021,6 +1024,10 @@ class Api:
         d["marcos"] = _ler(os.path.join(pasta, "marcos-resumo.json"))  # protocolo, análises e recursos do SOL
         c = self._conversas.get(codigo)
         d["ocupado"] = bool(c and c.ocupado)
+        try:  # 2.20.15: piloto da conferência de plantas por fora; quem vê o botão está no script do clone
+            d["conferir_plantas"] = bool(self._conferir().liberado(eu))
+        except Exception:  # noqa: BLE001 — clone atrasado: sem o botão
+            d["conferir_plantas"] = False
         return d
 
     def processo_registro(self, codigo):
@@ -1386,6 +1393,100 @@ class Api:
         if rodar and (fila and not e["velho"] or falta_classificar) and e["ia"]["pronta"] and not e["rodando"]:
             e["rodando"] = self._palpites_rodar(codigo, pasta)
         return e
+
+    # ---- Conferência das plantas por fora (2.20.15, piloto do Átila, 23/12/2026): conferir_plantas.py do clone recorta as
+    # pranchas e pergunta a um segundo Claude, sem ferramentas, enquanto a conversa segue. Só grava achados para o analista
+    # marcar; nunca escreve na CIA.
+    def _conferir(self):
+        self._palpite()   # acerta o Poppler e recarrega o palpite_local do clone
+        (m,) = self._scripts_do_clone("conferir_plantas")
+        return m
+
+    def plantas_fundo(self, codigo):
+        """Baixa as pranchas, lê as camadas e refaz a pré-análise com elas, sem segurar a tela. Avisa em SSEG.plantas."""
+        t = self._fundo_plantas.get(codigo)
+        if t and t.is_alive():
+            return True
+
+        def ir():
+            ev = {"t": "fundo", "ok": False, "msg": "", "novas": [], "camadas": ""}
+            try:
+                antes = set(((self.processo_abrir(codigo) or {}).get("pre_analise") or {}).get("marcas") or [])
+                c = self.camadas(codigo, False)
+                if c.get("ok"):
+                    ev.update(ok=True, camadas=c["texto"], achados=sum(1 for f in c["fatos"] if not f["obs"] and not f.get("ia")))
+                else:
+                    ev["msg"] = c.get("msg") or "não consegui ler as pranchas"
+                pre = (self.processo_abrir(codigo) or {}).get("pre_analise") or {}
+                if pre.get("refazer"):
+                    self.processo_pre_analise(codigo)
+                    pre = (self.processo_abrir(codigo) or {}).get("pre_analise") or {}
+                ev["novas"] = [m for m in pre.get("marcas") or [] if m not in antes]
+            except Exception as e:  # noqa: BLE001 — a conversa já começou; aqui só se avisa
+                ev.update(ok=False, msg=str(e)[:200])
+            self._emitir("plantas", codigo, ev)
+        t = threading.Thread(target=ir, daemon=True)
+        self._fundo_plantas[codigo] = t
+        t.start()
+        return True
+
+    def conferir_plantas(self, codigo):
+        """Botão "Conferir plantas": começa a rodada por fora e volta na hora. O fim chega em SSEG.plantas."""
+        m, pasta = self._conferir(), self._pasta_proc(codigo)
+        if not m.liberado(self._cfg().get("analista") or ""):
+            raise RuntimeError("A conferência das plantas ainda está em teste.")
+        py, claude = instalar.localizar().get("python"), self._claude or instalar.localizar().get("claude")
+        if not py or not claude:
+            raise RuntimeError("Falta o Python ou o Claude Code (Configuração → Programas).")
+        with self._trava_conf:
+            if self._conf_rodadas.get(codigo):
+                return True
+            self._conf_rodadas[codigo] = True
+
+        def ir():
+            ev = {"t": "conferencia", "ok": False, "msg": "", "n": 0}
+            try:
+                t = self._fundo_plantas.get(codigo)
+                if t and t.is_alive():
+                    t.join(900)  # as pranchas já estão baixando: espera em vez de baixar duas vezes
+                faltam = {p["lado"] for p in self._palpite().plantas(pasta) if not p["tem"]}
+                if faltam:
+                    r = self.palpites_plantas(codigo)
+                    if not r.get("ok") and "depois" in faltam and not r.get("baixadas"):
+                        raise RuntimeError("não consegui baixar as pranchas: " + (r.get("msg") or "o SOL não respondeu"))
+                env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("_PYI_", "_MEIPASS"))}
+                env["PYTHONUTF8"] = "1"
+                pop = instalar.localizar().get("poppler")
+                if pop:
+                    env["PATH"] = os.path.dirname(pop) + os.pathsep + env.get("PATH", "")
+                    env["SSEG_POPPLER"] = os.path.dirname(pop)
+                p = subprocess.run([py, os.path.join(self._clone(), "sseg", "scripts", "conferir_plantas.py"), "rodar", "--pasta", pasta,
+                                    "--claude", claude], capture_output=True, stdin=subprocess.DEVNULL, timeout=1800,
+                                   creationflags=base.SEM_JANELA, env=env)
+                d = m.ler(pasta)
+                if p.returncode or d.get("estado") != "pronto":
+                    raise RuntimeError(d.get("erro") or p.stderr.decode("utf-8", "replace").strip()[-200:] or "a conferência parou")
+                ev.update(ok=True, n=len(d["achados"]))
+                self._log("Plantas de %s conferidas por fora: %d achado(s), %d s." % (codigo, ev["n"], d.get("segundos") or 0))
+            except Exception as e:  # noqa: BLE001
+                ev["msg"] = str(e)[:250]
+                self._log("Conferência das plantas de %s: %s" % (codigo, ev["msg"]))
+            finally:
+                self._conf_rodadas.pop(codigo, None)
+            self._emitir("plantas", codigo, ev)
+        threading.Thread(target=ir, daemon=True).start()
+        return True
+
+    def conferencia_plantas(self, codigo):
+        roda = bool(self._conf_rodadas.get(codigo))
+        return dict(self._conferir().estado(self._pasta_proc(codigo), roda), rodando=roda)
+
+    def conferencia_recorte(self, codigo, ident):
+        return "data:image/jpeg;base64," + base64.b64encode(self._conferir().recorte(self._pasta_proc(codigo), ident)).decode()
+
+    def conferencia_responder(self, codigo, n, resposta):
+        self._conferir().responder(self._pasta_proc(codigo), n, resposta)
+        return True
 
     def _palpites_rodar(self, codigo, pasta):
         p = self._palpite_rodadas.get(codigo)

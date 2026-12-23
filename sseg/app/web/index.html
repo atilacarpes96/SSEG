@@ -4601,6 +4601,7 @@ function pintarChecklist() {
     on: { click: async ev => { const b = ev.currentTarget; await api("processo_pre_analise", [PR.codigo], b); renderProcesso(await api("processo_abrir", [PR.codigo])); avisar("✓ Pré-análise refeita."); } } }, selo("script"), "Refazer pré-análise");
   if (!d.pre_analise && d.json_sol) out.push(el("div", { class: "bloco" }, el("b", {}, "Pré-análise documental (script)"),
     el("p", { class: "sub" }, "Ainda não feita para este processo."), refazerPre));
+  if (d.conferir_plantas && (d.marcos || {}).analise >= 2) out.push(plantasBloco(d.codigo));
   if (d.pre_analise) {
     const pa = d.pre_analise, cor = l => l.startsWith("XX") ? "var(--verm)" : l.startsWith("!!") ? "var(--creme-txt)" : "var(--suave)";
     // 2.9.0: na reanálise, a mesma mensagem leva o pedido dos palpites da IA local (linhaIALocal: "" quando não há IA nem palpite)
@@ -4651,7 +4652,9 @@ function pintarChecklist() {
               nr.abertas.map(t => "- " + t).join("\n");
           } catch (err) { /* sem a data da CIA: não mexe na tela */ }
         }
-        if (!(PR.camadas && PR.camadas.codigo === cod)) {
+        // 2.20.15 (piloto): a conversa começa já com o memorial; pranchas, camadas e lições são lidas por fora
+        const porFora = reanalise && d.conferir_plantas && !(PR.camadas && PR.camadas.codigo === cod);
+        if (!porFora && !(PR.camadas && PR.camadas.codigo === cod)) {
           avisar("Lendo as camadas das pranchas (a 1ª vez baixa as pranchas do SOL)…");
           const c = await api("camadas", [cod, false]);
           if (c && c.ok) PR.camadas = { codigo: cod, texto: c.texto, achados: c.fatos.filter(f => !f.obs && !f.ia).length };
@@ -4660,7 +4663,7 @@ function pintarChecklist() {
         let p = pa;
         const d1 = await api("processo_abrir", [cod]);
         if (d1 && d1.pre_analise) p = d1.pre_analise;
-        if (p.refazer) {
+        if (p.refazer && (!porFora || p.velha)) {
           avisar("Refazendo a pré-análise (script): " + p.refazer + "…");
           try {
             await api("processo_pre_analise", [cod]);
@@ -4682,7 +4685,9 @@ function pintarChecklist() {
         const ordem = !reanalise ? ORDEM_PRIMEIRA : palp ? ORDEM_COM_PALPITES : ORDEM_SEM_PALPITES;
         chatEnviar(ctxDe(cod, fluxo, ""), "Começar " + (reanalise ? "a reanálise" : "a análise") + ". Leia a pré-análise documental já feita " +
           "(pre-analise.txt na pasta do processo) e siga a partir dela, sem refazer o check.\n\n" + p.texto + laudoBloco + ri + cam + ia + abertasAntes +
+          (porFora ? "\n\n[Plantas] O programa está lendo as pranchas por fora (camadas e lições de planta). Não espere por isso nem leia as pranchas inteiras agora: comece pelo que já está aqui. O que aparecer vem depois, em outra mensagem." : "") +
           "\n\n" + ordem + " " + PROXIMO_PASSO);
+        if (porFora) api("plantas_fundo", [cod]).catch(() => {});
         api("processo_marcar", [cod, "marcas", "pre_analise", p.data]).then(recarregarRegistro);
       } finally { b.disabled = false; }
     };
@@ -5649,6 +5654,71 @@ function abrirConversa(f, sugestao) {
   $("#cv-msg").focus();
 }
 
+// ---- Achados da planta (2.20.15, piloto do Átila, 23/12/2026): um segundo Claude confere os recortes por fora, só quando o
+// analista clica. Achado é aviso; "procede" não grava na CIA: o que procede vai ao chat e volta como cartão para ele salvar.
+const CERTEZA = { vejo: "vejo no recorte", parece: "parece", nao_da_para_ver: "não dá para ver" };
+function plantasBloco(codigo) {
+  const caixa = el("div", { class: "bloco", id: "pr-plantas" });
+  pintarPlantas(caixa, codigo);
+  return caixa;
+}
+async function pintarPlantas(caixa, codigo) {
+  let e;
+  try { e = await window.pywebview.api.conferencia_plantas(codigo); } catch (err) { caixa.hidden = true; return; }
+  if (codigo !== PR.codigo) return;
+  const ach = e.achados || [], cob = e.cobertura || {}, fundo = (PR.fundo || {})[codigo];
+  const botao = el("button", { class: "bt" + (ach.length ? " link" : ""), disabled: !!e.rodando,
+    title: "Outro Claude olha os recortes das pranchas enquanto você trabalha. Usa a sua cota (cerca de US$ 0,35 e 1 a 2 minutos por processo).",
+    on: { click: async ev => { await api("conferir_plantas", [codigo], ev.currentTarget); avisar("Conferindo as plantas por fora: pode seguir trabalhando."); pintarPlantas(caixa, codigo); } } },
+    selo("claude"), e.rodando ? "Conferindo as plantas…" : ach.length || e.estado === "pronto" ? "Conferir de novo" : "Conferir plantas");
+  const cartao = a => {
+    const recs = el("div", { class: "pal-par" }, ...a.recortes.map(id => {
+      const r = (e.recortes || []).find(x => x.id === id) || {}, leg = [r.prancha, r.lado === "antes" ? "planta anterior" : r.lado === "depois" ? "planta nova" : ""].filter(Boolean).join(" · ");
+      const img = el("img", { alt: leg, title: "Clique para ampliar" }), fig = el("figure", {}, img, el("figcaption", {}, leg));
+      img.onclick = () => img.src && palpiteZoom(img.src);
+      window.pywebview.api.conferencia_recorte(codigo, id).then(u => { img.src = u; }).catch(() => fig.replaceChildren(el("figcaption", {}, leg + ": recorte não está neste PC")));
+      return fig;
+    }));
+    const bts = [["procede", "Procede"], ["nao_procede", "Não procede"]].map(([v, t]) => el("button", { class: "bt" + (a.resposta === v ? " p" : ""), on: { click: async ev => {
+      const novo = a.resposta === v ? "" : v;
+      await api("conferencia_responder", [codigo, a.n, novo], ev.currentTarget);
+      a.resposta = novo; bts.forEach((b, i) => b.classList.toggle("p", ["procede", "nao_procede"][i] === novo)); pintarPe();
+    } } }, t));
+    return el("div", { class: "pal-item" }, el("div", {}, el("b", {}, a.n + ". " + a.titulo + " "), el("span", { class: "tag" }, CERTEZA[a.certeza] || "")),
+      a.onde ? el("div", { class: "discreto", style: "margin:0" }, a.onde) : null, el("div", { class: "pal-ex" }, a.descricao),
+      a.conferir ? el("div", { class: "sub", style: "margin:2px 0" }, "Confira: " + a.conferir) : null, recs, el("div", { class: "linha-bts" }, ...bts));
+  };
+  const pe = el("div", { class: "linha-bts", style: "margin-top:8px" });
+  const pintarPe = () => {
+    const sim = ach.filter(a => a.resposta === "procede");
+    pe.replaceChildren(...(sim.length ? [el("button", { class: "bt p", on: { click: () => {
+      chatEnviar(ctxDe(codigo, PR.fluxo, ""), "Achados da planta que conferi e procedem. Para cada um, veja se já há exigência igual na CIA em construção, ache o dispositivo e confira o item no PDF; " +
+        "com fundamento, proponha o texto em sseg-exigencia (não grave: eu salvo no cartão); sem fundamento, diga isso em uma linha.\n\n" +
+        sim.map(a => "- " + a.titulo + " (" + a.onde + "): " + a.descricao).join("\n"));
+    } } }, selo("claude"), "Mandar ao chat os que procedem (" + sim.length + ")")] : []));
+  };
+  pintarPe();
+  caixa.replaceChildren(...[el("b", {}, "Achados da planta" + (ach.length ? " (" + ach.length + ")" : "") + " "), botao,
+    e.rodando ? el("p", { class: "sub" }, "Pode seguir trabalhando: " + (e.etapa || "preparando as pranchas") + ".") : null,
+    !e.rodando && e.estado === "erro" ? el("p", { class: "sub", style: "color:var(--verm)" }, "Não terminou: " + e.erro) : null,
+    fundo ? el("div", { class: "pal ambar" }, el("b", {}, "Lido por script: "), fundo.novas.length + " ponto(s) novo(s) na pré-análise, " + (fundo.achados || 0) + " achado(s) nas camadas. ",
+      el("button", { class: "bt link", on: { click: () => { chatEnviar(ctxDe(codigo, PR.fluxo, ""), "Pontos lidos das pranchas depois que a conversa começou. Junte ao que já temos, sem repetir o que já foi respondido.\n\n" +
+        fundo.novas.join("\n") + (fundo.camadas ? "\n\n" + CAMADAS_PEDIDO + fundo.camadas : "")); delete PR.fundo[codigo]; pintarPlantas(caixa, codigo); } } }, selo("claude"), "Mandar ao chat")) : null,
+    !e.rodando && e.estado === "pronto" ? el("p", { class: "sub" }, (ach.length ? "Aviso, não exigência: o Claude erra. Nada vai para a CIA sem você. " : "Nenhum achado nos recortes vistos. Isso não prova que a planta está certa. ") +
+      "Ele viu " + ((cob.vistos || 0) + " de " + (cob.pedacos || 0)) + " pedaços das pranchas ativas" + (cob.mudancas ? " e " + cob.mudancas + " lugar(es) que mudaram" : "") + "." +
+      ((cob.sem_texto || []).length ? " Não viu, por ter o texto em desenho: " + cob.sem_texto.join("; ") + "." : "") +
+      ((cob.ilegiveis || []).length ? " Não abriu: " + cob.ilegiveis.join("; ") + "." : "") + (e.obs ? " Obs.: " + e.obs : "")) : null,
+    ach.length ? el("details", { open: ach.some(a => !a.resposta) }, el("summary", {}, "Ver os achados"), ...ach.map(cartao)) : null, pe].filter(Boolean));
+}
+SSEG.plantas = (codigo, ev) => {
+  if (ev.t === "fundo") {
+    if (ev.ok && codigo === PR.codigo) PR.camadas = { codigo, texto: ev.camadas, achados: ev.achados || 0 };
+    if (ev.ok && (ev.novas.length || ev.achados)) (PR.fundo = PR.fundo || {})[codigo] = ev;
+    avisar(ev.ok ? "✓ Pranchas de " + codigo + " lidas: " + ev.novas.length + " ponto(s) novo(s)." : "Pranchas de " + codigo + " não lidas: " + ev.msg, !ev.ok);
+  } else avisar(ev.ok ? "✓ Plantas de " + codigo + " conferidas: " + ev.n + " achado(s) no checklist." : "Conferência das plantas de " + codigo + ": " + ev.msg, !ev.ok);
+  const caixa = $("#pr-plantas");
+  if (caixa && codigo === PR.codigo) pintarPlantas(caixa, codigo);
+};
 SSEG.chat = (chave, ev) => {
   const ctx = CTX[chave];
   if (!ctx) return;
