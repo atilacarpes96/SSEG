@@ -523,7 +523,8 @@ def pre_analisar(codigo, forcar=False):
                 cia_txt = fh.read()
         except OSError:
             cia_txt = ""
-        cab += secao_reanalise(api, anterior_de(pasta, marcos["analise"]), marcos, cia_txt)
+        anterior = anterior_de(pasta, marcos["analise"])
+        cab += secao_reanalise(api, anterior, marcos, cia_txt)
         try:  # (20/12/2026) lições aprovadas pelo Átila: conferências de texto da planta e roteiro da reanálise
             import licoes_reanalise
             try:
@@ -531,7 +532,7 @@ def pre_analisar(codigo, forcar=False):
                     marcos_lista = json.load(fh)
             except (OSError, ValueError):
                 marcos_lista = []
-            cab += licoes_reanalise.secao(pasta, api, marcos_lista, cia_txt)
+            cab += licoes_reanalise.secao(pasta, api, marcos_lista, cia_txt, bool(anterior))
         except Exception as e:  # noqa: BLE001 — a pré-análise sai mesmo sem esta seção
             cab += "Conferências da reanálise: não consegui rodar (%s).\n\n" % e
         try:  # assinatura digital dentro do PDF de cada documento de envolvido (pdfsig, sem IA)

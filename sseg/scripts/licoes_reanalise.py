@@ -9,6 +9,9 @@ analistas). As 17 lições foram aprovadas pelo Átila em 20/12/2026, com três 
   - a 10 só com a parte que tem norma: população por compartimento na planta (RT de Implantação, 6.3.6.1.2.4,
     Nota 02); distribuir a população limitada por laudo entre os compartimentos é aviso, não regra;
   - a 4 cita o item 5.8.4.1 da RT 11; a 12 só entra com as medidas exigidas para a ocupação, cada uma com a norma dela.
+Lições 46 a 67 (rodadas às cegas de 22/12) aprovadas pelo Átila em 23/12/2026: estão no licoes_46_67.py, com o que foi conferido
+no PDF; a 57 (contagem "População máxima NN pessoas"), a 61 (campo 3 maior que a planta é só aviso) e a 67 (múltiplo exato do campo
+3) mudaram linhas daqui.
 Lições 42 a 45 (reanálise do A00048630AA001 pela Sd Faleiro) aprovadas pelo Átila em 22/12/2026, com duas correções dele:
 detecção não se cobra em planta (RT 05 P1.1, Anexo L, Tabela L.2: na análise, só o memorial) e a aba de 0,90 m pode estar
 em outra fachada. Conferidas no PDF: Tabelas L.1 e L.2; RT 05 P07, 5.5; RT 04, 5.3.7, 5.3.8 e 5.3.8.1.
@@ -135,7 +138,8 @@ ROTEIRO = [
     "Cozinha e apoio pela Nota H; depósito de acesso esporádico pode usar a Nota P (lição 37).",
     "Rótulos \"Circ.\" que sumiram com a sala vizinha crescendo em área parecida: a circulação foi somada à sala. Cumpre o "
     "pedido, não vira exigência nova (lição 38).",
-    "População da planta diferente do campo 3: um item só, com a soma total. Item separado só quando a ocupação de um "
+    "Campo 3 menor que a soma da planta: um item só, com a soma total. Campo 3 maior: só aviso (lição 61). Soma que é múltiplo exato do "
+    "campo 3: rótulo repetido nas pranchas, não é diferença (lição 67). Item separado só quando a ocupação de um "
     "compartimento estiver errada ou faltar o dado exigido nele (RT de Implantação, 6.3.6.1.2.4, Nota 02) (lição 39).",
     "Central de GLP sem \"kg\" ou \"P-45\" no texto: a capacidade pode estar desenhada em linhas. Olhar o recorte da "
     "central; sem ele o item fica \"não dá para ver\", nunca REITERO (lição 40).",
@@ -199,6 +203,10 @@ def populacao_planta(txt):
         else:
             soma += int(m.group(2))
             n += 1
+    if not n:  # 23/12/2026 (lição 57): "População máxima 54 pessoas", sem "=" nem ":", era contado como zero rótulo
+        v = pessoas_planta(txt)
+        m = re.search(r"POPULA[ÇC][ÃA]O\s*TOTAL\D{0,10}(\d{1,5})", txt or "", re.I)
+        soma, n, total = sum(v), len(v), int(m.group(1)) if m and total is None else total
     return soma, total, n
 
 
@@ -211,6 +219,19 @@ def _plantas(pasta):
     todos = sorted(glob.glob(os.path.join(pl, "*.pdf")))
     antes = [f for f in todos if os.path.basename(f).lower().startswith("anterior")]
     return [f for f in todos if f not in antes], antes
+
+
+def _id_prancha(f):
+    m = re.search(r"\((\d{4,})\)\.pdf$|^depois-(\d+)-", os.path.basename(f), re.I)
+    return (m.group(1) or m.group(2)) if m else None
+
+
+def _nova(f, api, marcos_lista):
+    """A prancha entrou depois da última CIA? Sem data ou sem marcos, conta como trocada."""
+    cias = [m.get("dthMarco") or 0 for m in marcos_lista or [] if isinstance(m, dict) and
+            (m.get("descricao") or "").startswith("Conclusão de análise técnica - CIA")]
+    inc = [e.get("dthInclusao") for e in (api or {}).get("elemGraficos") or [] if str((e.get("arquivo") or {}).get("id")) == _id_prancha(f)]
+    return not cias or not inc or not inc[0] or inc[0] > max(cias)
 
 
 def ressalvas(cia_txt):
@@ -437,6 +458,7 @@ def recortes_licoes_37_40(pdfs, cia_txt, destino):
 
 def linhas_37_41(cia_txt, txt_antes, txt_depois, api, recortes=()):
     """Linhas das lições 37 a 41 para a pré-análise e para o treino às cegas. `recortes`: [(nome, caminho mostrado)]."""
+    import licoes_46_67 as l46
     L, car = [], ((api or {}).get("caracteristica") or {})
     cia = cia_txt or ""
     divs = [((o.get("cnae") or {}).get("divisao") or "") for o in car.get("ocupacoes") or []]
@@ -448,9 +470,9 @@ def linhas_37_41(cia_txt, txt_antes, txt_depois, api, recortes=()):
         n, sol = pessoas_planta(txt_depois), car.get("populacaoTotal")
         pop = [r for k, r in recortes if k == "populacao"]
         if n:
+            marca, frase = l46.compara_populacao(sum(n), sol, l46.limites_do_laudo(api)[0])
             L.append("%s Rótulos \"n PESSOAS\" na planta nova: %s, somando %d; campo 3 do SOL: %s. Pode incluir placa de lotação "
-                     "ou rótulo repetido. Se não bater, um item só, com a soma total (lição 39)." % (
-                         "??" if sum(n) != sol else "  ", ", ".join(map(str, n[:15])), sum(n), sol))
+                     "ou rótulo repetido.%s" % (marca, ", ".join(map(str, n[:15])), sum(n), sol, frase))
         if pop:
             L.append("   Recortes dos rótulos de população (lição 37): %s. Se o recorte mostrar placa de lotação, a área do "
                      "compartimento não está nele: ler o rótulo da sala na prancha antes de refazer a conta." % "; ".join(pop))
@@ -531,8 +553,10 @@ def docs_resumo(api):
     return out
 
 
-def secao(pasta, api, marcos_lista=None, cia_txt=""):
-    L = ["== Conferências da reanálise (lições aprovadas em 20/12/2026, licoes_reanalise.py) =="]
+def secao(pasta, api, marcos_lista=None, cia_txt="", tem_anterior=False):
+    """tem_anterior: a pasta tem o cadastro da análise anterior ("O que mudou no cadastro" já sai na pré-análise)."""
+    import licoes_46_67 as l46
+    L = ["== Conferências da reanálise (lições aprovadas de 20 a 23/12/2026, licoes_reanalise.py e licoes_46_67.py) =="]
     meio = entre_analises(marcos_lista)
     if meio:
         L.append("!! Entre a última CIA e esta análise: %s. Item que sumiu pode ter saído por isso, e não por correção "
@@ -549,9 +573,9 @@ def secao(pasta, api, marcos_lista=None, cia_txt=""):
         if n:
             linha = "Rótulos de população na planta: %d, somando %d%s; campo 3 do SOL: %s." % (
                 n, soma, (" (a planta declara total %d)" % total) if total is not None else "", pop_sol)
-            dif = pop_sol is not None and soma != pop_sol and (total is None or total != pop_sol)
-            L.append(("?? " if dif else "   ") + linha + (" Não batem: conferir antes de aceitar a população (lição 10)."
-                                                          if dif else ""))
+            import licoes_46_67 as l46
+            marca, frase = l46.compara_populacao(soma, pop_sol, l46.limites_do_laudo(api)[0]) if total is None or total != pop_sol else ("  ", "")
+            L.append(marca + " " + linha + frase)
             if meio and any("inviabilidade" in x.lower() for x in meio):
                 L.append("?? Há laudo no meio: se ele limitou a população, a planta deve mostrar a população de cada "
                          "compartimento (RT de Implantação, 6.3.6.1.2.4, Nota 02). Distribuir o total limitado entre os "
@@ -631,6 +655,18 @@ def secao(pasta, api, marcos_lista=None, cia_txt=""):
                               [(n, os.path.relpath(a, pasta)) for n, a in rec])
         except Exception as e:  # noqa: BLE001
             L.append("?? As conferências das lições 37 a 45 falharam (%s): seguir o roteiro." % e)
+    try:
+        L += l46.linhas_texto(cia_txt, txt if atuais else "", api, tem_anterior) + l46.linhas_arquivos(api)
+    except Exception as e:  # noqa: BLE001
+        L.append("?? As conferências de texto das lições 46 a 67 falharam (%s): seguir o roteiro." % e)
+    if atuais:
+        try:
+            velhos = {_id_prancha(f) for f in antes} - {None}
+            L += l46.linhas_pranchas(cia_txt, atuais, os.path.join(pasta, "recortes-licoes"),
+                                     [f for f in atuais if _id_prancha(f) not in velhos and _nova(f, api, marcos_lista)],
+                                     lambda a: os.path.relpath(a, pasta), l46.imagens_novas(pasta))
+        except Exception as e:  # noqa: BLE001
+            L.append("?? As conferências de prancha das lições 46 a 67 falharam (%s): seguir o roteiro." % e)
     docs = []
     try:
         docs = docs_resumo(api)
@@ -649,5 +685,5 @@ def secao(pasta, api, marcos_lista=None, cia_txt=""):
     for r in ressalvas(cia_txt):
         L.append("?? Item da CIA anterior com ressalva de dispensa: \"%s...\". Dado sem mudança = dispensado pela própria "
                  "CIA, não REITERO; o resto é aviso (lição 18)." % r)
-    L += ["", "Roteiro da reanálise:"] + ["  - " + r for r in ROTEIRO]
+    L += ["", "Roteiro da reanálise:"] + ["  - " + r for r in ROTEIRO + l46.ROTEIRO]
     return "\n".join(L) + "\n\n"

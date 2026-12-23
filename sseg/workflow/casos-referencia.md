@@ -311,3 +311,13 @@ colega decidiu). A pré-análise da reanálise traz as conferências automática
   vertical entre aberturas menor que 3,00 m (RT 04, 5.3.7): procurar aba, recuo ou projeção de 0,90 m em todas as
   fachadas (5.3.8); faltando fachada, pedir a que falta, sem dizer que a distância está errada. Isolamento contestado:
   avisar o analista de quais medidas voltam se ele cair.
+- **Rodadas às cegas de 22/12, lições 46 a 67** (aprovadas em 23/12; o script está em `licoes_46_67.py`): item repetido na
+  CIA tem uma decisão só. Exigência condicionada ("como foi alterada a norma"): se o RT desfez a premissa, está cumprida.
+  Campo 3 maior que a soma da planta é só aviso (RT 11, Anexo A, Nota B: "mínimos aceitáveis"); múltiplo exato é rótulo
+  repetido. Laudo que limita a população: conferir se o limite é do prédio ou de um ambiente; o do prédio vale igual no
+  campo 3, no memorial e na planta (RT 05 Parte 07, 5.6.2 e Anexo C; RT de Implantação, 6.3.6.1.2.4, Nota 02), e não se pede
+  para aumentar o campo 3. CNH, procuração ou resposta à notificação no campo de plantas não cumpre exigência de documento
+  (RT de Implantação, 6.3.6.1.2). Camada de extintor, alarme ou saída só está cumprida com a distância cotada, na saída até
+  local seguro (RT 11, 5.5.2.1). Placa S3 (RT 12/2021, Anexo B, 3) tem dois usos: seguir em frente e vão sem porta; com porta
+  é S12 ou S14. **Não virou regra:** exigir área, ocupação e população de cada edificação isolada na implantação; o 6.3.3.1 só
+  pede ali a relação das medidas.

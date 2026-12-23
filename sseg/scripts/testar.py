@@ -779,6 +779,61 @@ def main():
     _rc.confere_autotutela([("c1", "- Deverá X.\n\nda Portaria CBMRS/DSPCI n.º 010/2018."), ("c2", "- Deverá Y.\n\n" + _rc.AUTOTUTELA)], None, _s)
     caso("revisão da CIA: parágrafo de autotutela quebrado é acusado, o inteiro não (lição 28)",
          len(_s.a) == 1 and _s.a[0].startswith("c1"))
+    # Lições 46 a 67 (rodadas às cegas de 22/12, aprovadas em 23/12/2026)
+    import licoes_46_67 as _l46
+    med46 = lambda *ids: {"especSeguranca": {"medidas": [{"id": i, "tipo": {"nome": "M%d" % i}} for i in ids]}}  # noqa: E731
+    caso("lições 46 a 67: ficha e CIA vazias não geram linha", _l46.linhas_texto("", "", {}) == [] and _l46.linhas_arquivos({}) == []
+         and _l46.linhas_camadas("", []) == [], str(_l46.linhas_texto("", "", {})))
+    caso("lição 53: só a medida com id acima do bloco conta como refeita",
+         _l46.medidas_refeitas(med46(100, 101, 102, 900)) == ["M900"] and not _l46.medidas_refeitas(med46(100, 101, 102))
+         and any("lição 53" in x for x in _l46.linhas_texto("", "", med46(100, 101, 102, 900)))
+         and not any("lição 53" in x for x in _l46.linhas_texto("", "", med46(100, 101, 102, 900), True)))
+    caso("lição 57: \"População máxima NN pessoas\" conta como rótulo", _lr.populacao_planta("População máxima 54 pessoas\nPopulação máxima 7 pessoas") == (61, None, 2),
+         str(_lr.populacao_planta("População máxima 54 pessoas\nPopulação máxima 7 pessoas")))
+    cp = _l46.compara_populacao
+    caso("lições 39, 61 e 67: campo 3 menor é conferir; maior é aviso; múltiplo exato é rótulo repetido",
+         [cp(a, b)[0] for a, b in ((289, 200), (61, 100), (400, 200), (200, 200))] == ["??", "  ", "  ", "  "] and "lição 67" in cp(400, 200)[1]
+         and "sem exigência" in cp(61, 100)[1] and not cp(200, 200)[1] and "não pedir para aumentá-lo" in cp(289, 200, 200)[1])
+    laudo = {"especSeguranca": {"laudo": {"txtClob": "<p>Redução da lotação máxima de 289 para 200 pessoas.</p>"}},
+             "caracteristica": {"populacaoTotal": 200, "areasMemorial": [{"populacao": 280}, {"populacao": 9}]}}
+    r63 = [x for x in _l46.linhas_texto("", "19 PESSOAS\n270 PESSOAS", laudo) if "lição 63" in x]
+    caso("lição 63: laudo que limita a população é comparado com campo 3, memorial e planta", len(r63) == 1 and r63[0].startswith("??")
+         and "memorial e planta fora" in r63[0] and "limita a população a 200" in r63[0], str(r63))
+    laudo["especSeguranca"]["laudo"]["txtClob"] = "Limitação da população da área de refeitório de 281 pessoas para 160 pessoas."
+    r63 = [x for x in _l46.linhas_texto("", "", laudo) if "lição 63" in x]
+    caso("lição 63: limite de um ambiente não é comparado com o total", len(r63) == 1 and "de 281 pessoas para 160" in r63[0] and "REITERO" not in r63[0], str(r63))
+    lic65 = {"envolvidos": {"rts": [{"nome": "FULANO", "arquivo": {"id": 5, "nomeArquivo": "cnh fulano.pdf"}}]}, "caracteristica": {}, "especSeguranca": {},
+             "elemGraficos": [{"tipo": "PLANTA_BAIXA", "situacao": "INATIVO", "arquivo": {"id": 9, "nomeArquivo": "p.pdf"}}]}
+    a65 = _l46.arquivos_do_processo(lic65)
+    caso("lição 65: lista de arquivos sem nome de pessoa, com o inativo marcado", a65 == ([("documento do RT", 5, "", True), ("planta baixa", 9, "", False)], True)
+         and "ulano" not in str(a65), str(a65))
+    caso("lição 58: CNH e procuração no campo de plantas são acusadas, planta comum não",
+         _l46.documentos_nas_pranchas([("p1", "Carteira Nacional de Habilitação"), ("p2", "PLANTA BAIXA TÉRREO\nSALA 20 m²"), ("p3", "PROCURAÇÃO\nOutorgante")])
+         == [("p1", ["CNH"]), ("p3", ["procuração"])])
+    import camadas as _cm
+    import palpite_local as _pl
+    pr = lambda c, t: [("planta 1", {"por_camada": {c: {"tracos": 1, "vermelho": 0, "texto": t}}})]  # noqa: E731
+    r62 = _l46.linhas_camadas("Corrigir a sinalização.", pr("SINALIZAÇÃO DE EMERGÊNCIA", "S3 S3 S12 E5"))
+    caso("lição 62: placas contadas por código; E5 não é de orientação e salvamento; S3 pede conferência",
+         any("S3 ×2" in x and "salvamento: E5" in x and "SEM porta" in x for x in r62), str(r62))
+    caso("lição 56: texto de extintor repetido fora da camada dele vira aviso, na implantação não",
+         any("lição 56" in x for x in _l46.linhas_camadas("", pr("ALARME DE INCÊNDIO", "EXTINTOR\nEXTINTOR\nEXTINTOR")))
+         and not _l46.linhas_camadas("", [("IMPLANTACAO", pr("ALARME DE INCÊNDIO", "EXTINTOR\nEXTINTOR\nEXTINTOR")[0][1])]))
+    _ia, _tr, _ol = _pl.ia_local, _cm.transcrever, _pl.OLLAMA
+    with tempfile.TemporaryDirectory() as d47:
+        img = os.path.join(d47, "a.jpg")
+        open(img, "wb").write(b"x")
+        try:
+            _pl.ia_local, _cm.transcrever = (lambda: (True, "")), (lambda png, pl=None: ["COFRE DE MUNIÇÕES"])
+            lido = _l46.ler_recortes([img])
+            _pl.ia_local = lambda: (False, "desligada")
+            sem = _l46.ler_recortes([img])
+        finally:
+            _pl.ia_local, _cm.transcrever, _pl.OLLAMA = _ia, _tr, _ol
+    caso("lição 47: texto virado em desenho é lido pela IA local; desligada, diz o motivo e segue",
+         lido == (["COFRE DE MUNIÇÕES"], 1, "") and sem == ([], 0, "desligada") and _l46.texto_virou_desenho(["a b c"])
+         and not _l46.texto_virou_desenho(["palavra " * 80]), str((lido, sem)))
+    caso("lições 46 a 67: \"#16\" (área e população na implantação) não virou regra", not any("cada edificação isolada na implantação" in r for r in _l46.ROTEIRO))
     mk = lambda d, t: {"dthMarco": ms(t), "descricao": d}  # noqa: E731
     caso("lições da reanálise: laudo deferido depois da última CIA é apontado, o de antes não",
          [x.split(" ", 1)[1] for x in _lr.entre_analises([
