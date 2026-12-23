@@ -23,7 +23,9 @@
     "localizador-normas",
     "sol-leitor",
     "revisor-cia",
-    "corretor-cia"
+    "corretor-cia",
+    "leitor-planta",
+    "pontos-fracos-laudo"
    ],
    "pede_codigo": true,
    "prompt": "Analisar o processo {codigo}. Siga a skill ppci-analise-processo.",
@@ -52,7 +54,8 @@
    "titulo": "Minuta ou despacho",
    "skill": "ppci-minuta-despacho",
    "subagentes": [
-    "localizador-normas"
+    "localizador-normas",
+    "pontos-fracos-laudo"
    ],
    "pede_codigo": false,
    "prompt": "Preciso de uma minuta (ata de consulta técnica ou despacho de recurso). Siga a skill ppci-minuta-despacho. ",

@@ -67,9 +67,10 @@ médio, que também é o modelo dos subagentes mecânicos (`localizador-normas`,
    ficaram fora do teste: **minuta, despacho e incorporação de norma em Sonnet 5.5 alto** e, desde
    08/10/2026, **pergunta rápida, notificação avulsa com modelo do banco
    e sincronização em Haiku 5.5 médio**. O esforço fica o mesmo até o fim da conversa,
-   porque trocar no meio pode reiniciar o cache. **Opus 5.6 na conversa só em três casos**, por escolha do
-   analista ao abrir: (a) planta difícil (linha apagada, vão que não se lê); (b) laudo de inviabilidade,
-   **só para listar pontos fracos**, nunca para dizer se defere: os modelos indeferem demais; (c) os casos
+   porque trocar no meio pode reiniciar o cache. **Opus 5.6 fora disso só em três casos**:
+   (a) planta difícil (linha apagada, vão que não se lê), pelo subagente `leitor-planta`; (b) laudo de
+   inviabilidade, pelo subagente `pontos-fracos-laudo`, **só para listar pontos fracos**, nunca para dizer se
+   defere: os modelos indeferem demais; (c) na conversa, por escolha do analista ao abrir, os casos
    de `ppci-revisao-cia`: tese nova sem modelo no banco que o analista não tenha
    conferido na fonte, fundamento lido apenas em `normas/md/`, ou divergência entre o Sonnet e
    o analista sobre um fundamento. O que pega erro é abrir o PDF, não o esforço. Esforço menor

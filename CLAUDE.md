@@ -83,6 +83,9 @@ exigência procede — isso fica no agente principal, nunca no subagente leve.
 - `revisor-cia` (Sonnet 5.6) — revisão final da CIA de fora do raciocínio que a produziu, conforme
   `ppci-revisao-cia`. Opus só nos casos que a skill lista.
 - `corretor-cia` (Opus 5.6) — reescreve as exigências que o analista mandou corrigir na revisão.
+- `leitor-planta` (Opus 5.6) — trecho difícil de prancha: descreve o que está desenhado, com a certeza de cada ponto.
+  Não diz se atende à norma.
+- `pontos-fracos-laudo` (Opus 5.6) — lista os pontos fracos do laudo de inviabilidade. Nunca diz se defere.
 
 ## Hooks (`.claude/settings.json`, desde 05/10/2026)
 

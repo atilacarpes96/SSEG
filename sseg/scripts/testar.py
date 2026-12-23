@@ -996,6 +996,10 @@ def main():
     gravado = json.load(open(os.path.join(RAIZ, "sseg", "workflow", "fluxos.json"), encoding="utf-8"))
     caso("fluxos.json igual ao que a política gera (rodar: python3 sseg/scripts/painel.py --fluxos)",
          gravado == painel.fluxos() and all(f["modelo"] and f["esforco"] for f in gravado["lista"]))
+    # 23/12/2026: subagente citado num fluxo sem arquivo em .claude/agents falharia só na hora de o analista usar
+    _faltam = sorted({s for f in gravado["lista"] for s in f["subagentes"]
+                      if not os.path.isfile(os.path.join(RAIZ, ".claude", "agents", s + ".md"))})
+    caso("todo subagente dos fluxos existe em .claude/agents", not _faltam, str(_faltam))
     caso("subagentes com nome completo de modelo (o atalho 'haiku' é o 4.5)",
          not [a for a in claude_local.subagentes(RAIZ) if a["aviso"]], str(claude_local.subagentes(RAIZ)))
     r = relato.montar("9.9", "erro no A00012345AA001 ao abrir Planta Baixa.pdf",

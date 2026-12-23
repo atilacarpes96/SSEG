@@ -469,7 +469,7 @@ button{font:inherit;cursor:pointer}
       <tr><td>Pergunta rápida, notificação avulsa com modelo do banco, sincronização</td><td><span class="chip c-soft">Haiku 5.5 médio</span></td><td class="small">Tirou 97 nas onze tarefas do teste, sem erro fatal, a um custo bem menor.</td></tr>
       <tr><td>Subagentes localizador-normas e sol-leitor</td><td><span class="chip c-soft">Haiku 5.5</span></td><td class="small">Tarefa mecânica: todos os modelos acertaram.</td></tr>
       <tr><td>Rotinas do servidor</td><td><span class="chip c-info">Sonnet</span></td><td class="small">O Haiku em segundo plano trava pedindo permissão.</td></tr>
-      <tr><td>Casos excepcionais</td><td><span class="chip c-stop">Opus 5.6</span></td><td class="small">Planta difícil; laudo de inviabilidade, só para listar pontos fracos; e os casos que a skill ppci-revisao-cia lista: tese nova sem modelo no banco, fundamento lido só no texto convertido, ou divergência entre o Sonnet e o analista.</td></tr>
+      <tr><td>Casos excepcionais</td><td><span class="chip c-stop">Opus 5.6</span></td><td class="small">Planta difícil (subagente leitor-planta); laudo de inviabilidade, só para listar pontos fracos (subagente pontos-fracos-laudo); e, na conversa, os casos que a skill ppci-revisao-cia lista: tese nova sem modelo no banco, fundamento lido só no texto convertido, ou divergência entre o Sonnet e o analista.</td></tr>
     </tbody></table></div>
     <p class="small muted" style="max-width:72ch">O que mais economiza não é o modelo: é uma conversa por processo, o texto do SOL em vez de captura de tela, e a resposta que começa pelo entregável sem narrar o que está fazendo.</p>
   </div>
@@ -754,7 +754,10 @@ function filtros(el,lista,chave){el.innerHTML=lista.map(g=>`<button type="button
 const PORQUE={
   "localizador-normas":"Só acha o trecho literal e devolve com arquivo e linha ou página. Não conclui e não diz que algo “não existe”: a decisão fica com o Claude principal. Por isso pode ser leve.",
   "sol-leitor":"Só navega e lê o SOL no Chrome do analista, reaproveitando a aba já logada, e lê o processo pela API. Nunca clica em Analisar, Reprovar, Salvar ou similar e nunca digita senha. Por isso pode ser leve. No servidor não roda (sem Chrome nem login).",
-  "revisor-cia":"Decide se cada exigência da CIA procede, lendo de fora, sem ter visto a análise. É escolha normativa, por isso usa modelo forte. Opus só nos casos que a skill de revisão lista."
+  "revisor-cia":"Decide se cada exigência da CIA procede, lendo de fora, sem ter visto a análise. É escolha normativa, por isso usa modelo forte. Opus só nos casos que a skill de revisão lista.",
+  "corretor-cia":"Escreve o texto que vai ao RT, por isso usa modelo forte. Só reescreve o que o analista mandou corrigir.",
+  "leitor-planta":"No teste de 22/12/2026, só o Opus 5.6 viu a linha de porta apagada. Entra só no trecho em dúvida e descreve o que vê: quem conclui é o analista.",
+  "pontos-fracos-laudo":"Lista os pontos fracos do laudo com o trecho e o item. Não diz se defere: nenhum modelo foi confiável nessa decisão no teste de 22/12/2026."
 };
 
 function render(){

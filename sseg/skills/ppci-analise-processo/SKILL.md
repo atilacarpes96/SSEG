@@ -472,6 +472,11 @@ remete à **coluna "A"** dele.
 - ⭐ **Medida compensatória inverte a regra:** vinda de laudo deferido, **tem que ser
   representada em planta** mesmo estando na L.2.
 
+**Planta difícil.** Recorte olhado e ainda em dúvida (linha apagada, vão ou porta que não se lê, cota sobreposta,
+texto virado em desenho): subagente `leitor-planta` (Opus 5.6), com o PDF de `plantas/` e as perguntas numa lista só.
+Ele devolve o que está desenhado e a certeza de cada ponto. Só no trecho em dúvida, não na prancha inteira nem em
+toda análise. O que voltar "parece" ou "não dá para ver" vai ao analista no bloco "Conferir na planta".
+
 ### 7. Normas do campo 4 (só depois de fechar a definidora)
 
 Conferir cada norma contra `normas/00-indice-normativo.md`, aplicando **vigência por data de
@@ -498,6 +503,10 @@ Verificar: **representação** nos elementos gráficos; **coerência com a plant
 analisada nem cobrada em vistoria → **notificar**.
 
 **Brigada é exceção: na análise a conferência é meramente documental.**
+
+Laudo **ainda sem despacho**, ou analista pedindo os pontos fracos: subagente `pontos-fracos-laudo` (Opus 5.6),
+com a pasta e a informação de deferido ou não. Ele lista, com o trecho e o item; **nunca** diz se defere, e a
+conversa principal também não conclui por ele. Laudo já deferido não precisa dele por padrão.
 
 ⚠️ Se a compensatória não aparece no campo 4 porque **a tabela não a exige**, a exigibilidade
 nasce do **próprio laudo** e o campo "Especificar" precisa dizer isso — a opção padrão do SOL

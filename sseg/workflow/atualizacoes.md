@@ -15,14 +15,15 @@ e o subtítulo `### Prompt para atualizar` seguido de um bloco de código com o 
 ## 23/12/2026 — Modelos novos: Sonnet 5.6 e Opus 5.6
 
 - **O que mudou:** análise, reanálise, leitura de planta e revisão final da CIA passam do Sonnet 5.5 alto para o **Sonnet 5.6 médio**; o `corretor-cia` passa do Opus 5.5 para o **Opus 5.6 médio** (decisão do Sd Carpes, depois do teste de 22/12). Empataram ou melhoraram na nota, em menos tempo.
-- **Opus 5.6 na conversa,** por escolha do analista: planta difícil; laudo de inviabilidade, só para listar pontos fracos (não para decidir); e os casos que a `ppci-revisao-cia` lista.
+- **Dois subagentes novos, em Opus 5.6:** `leitor-planta` (trecho difícil da prancha: descreve o que vê e a certeza, sem concluir) e `pontos-fracos-laudo` (lista os pontos fracos do laudo de inviabilidade, sem dizer se defere). O Claude chama quando ficar em dúvida ou quando você pedir: "usa o leitor-planta na porta da sala 12", "lista os pontos fracos do laudo".
+- **Opus 5.6 na conversa:** só nos casos que a `ppci-revisao-cia` lista.
 - **Não mudou:** minuta, despacho e incorporação de norma (Sonnet 5.5 alto); pergunta rápida, notificação avulsa, `localizador-normas` e `sol-leitor` (Haiku 5.5).
 - **Onde:** `workflow/politica-modelo-e-custo.md`, `workflow/fluxos.json`, `.claude/agents/`, skills `ppci-analise-processo` e `ppci-revisao-cia`.
 
 ### Prompt para atualizar
 
 ```text
-Atualize o meu lado do SSEG para a versão de 23/12/2026 (Sonnet 5.6 e Opus 5.6). No chat do SSEG.exe não há nada a instalar: o programa puxa sozinho e as conversas novas já abrem no modelo novo. No Claude Code, rode git pull e abra uma sessão nova; confira em .claude/agents/ que revisor-cia está com model: claude-sonnet-5-6 e corretor-cia com model: claude-opus-5-6. No claude.ai/Cowork, troque as skills ppci-analise-processo e ppci-revisao-cia da conta pelas de sseg/skills/ (zip com <nome>/SKILL.md), salve o cartão e abra as conversas de análise e de revisão em Sonnet 5.6 médio.
+Atualize o meu lado do SSEG para a versão de 23/12/2026 (Sonnet 5.6 e Opus 5.6). No chat do SSEG.exe não há nada a instalar: o programa puxa sozinho e as conversas novas já abrem no modelo novo. No Claude Code, rode git pull e abra uma sessão nova; confira em .claude/agents/ que revisor-cia está com model: claude-sonnet-5-6 e corretor-cia com model: claude-opus-5-6, e que existem leitor-planta e pontos-fracos-laudo. No claude.ai/Cowork, troque as skills ppci-analise-processo e ppci-revisao-cia da conta pelas de sseg/skills/ (zip com <nome>/SKILL.md), salve o cartão e abra as conversas de análise e de revisão em Sonnet 5.6 médio.
 ```
 
 ## 17/12/2026 — IN 072/2026 (ART do PPCI/PSPCI) na base
