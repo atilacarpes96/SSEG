@@ -37,6 +37,7 @@ US_IMAGEM = 0.33 / 28       # medido em 23/12/2026; depois vale a média do pró
 MAX_MUDANCAS = 8            # pares antes/depois, onde a prancha mudou
 LADO = 500                  # lado do pedaço, em pontos do PDF
 DPI = 170
+US_PONTO_5H, US_PONTO_SEM = 0.40, 5.0   # US$ que gastam 1% da cota (48 chamadas em 23/12/2026): estimativa, muda com o plano
 LIMITE = 900                # segundos do Claude
 CERTEZAS = ("vejo", "parece", "nao_da_para_ver")
 RESPOSTAS = ("procede", "nao_procede")
@@ -291,6 +292,23 @@ def achados_de(texto, recs):
     return out[:12], lim(d.get("obs"), 300)
 
 
+COTA = {}   # última leitura da cota: {"h5": 12, "semana": 26}, em %. Vem em cada resposta do Claude, arredondada a 1%.
+
+
+def ler_cota(d):
+    w = (d.get("rate_limit_info") or {}).get("unifiedWindows") or {}
+    for k, nome in (("h5", "five_hour"), ("semana", "seven_day")):
+        u = (w.get(nome) or {}).get("utilization")
+        if isinstance(u, (int, float)):
+            COTA[k] = round(u * 100)
+
+
+def cota_txt(custo, cota=None):
+    """O gasto da rodada em % da cota (pelo custo) e, se houve leitura, como a conta ficou."""
+    t = ("≈%.1f%% das 5 h e ≈%.2f%% da semana" % ((custo or 0) / US_PONTO_5H, (custo or 0) / US_PONTO_SEM)).replace(".", ",")
+    return t + (" (conta em %s%% das 5 h, %s%% da semana)" % (cota.get("h5", "?"), cota.get("semana", "?")) if cota else "")
+
+
 def chamar(claude, msg):
     """(texto, custo em US$). Sem ferramentas, sem MCP e numa pasta vazia: só lê a mensagem e responde."""
     vazia = tempfile.mkdtemp(prefix="sseg-conferir-")
@@ -312,6 +330,8 @@ def chamar(claude, msg):
             continue
         if isinstance(d, dict) and d.get("type") == "result":
             res = d
+        elif isinstance(d, dict) and d.get("type") == "rate_limit_event":
+            ler_cota(d)
     if not res or res.get("is_error"):
         raise RuntimeError("o Claude não respondeu: " + str((res or {}).get("result") or p.stderr.decode("utf-8", "replace") or "sem saída")[-250:])
     return res.get("result") or "", res.get("total_cost_usd") or 0
@@ -361,6 +381,7 @@ def rodar(pasta, claude, chamar_=chamar, resto=False):
             _salvar(pasta, d)
             texto, custo = chamar_(claude, mensagem(pasta, lote, d["achados"]))
             d["custo"] = round(d["custo"] + (custo or 0), 4)
+            d["cota"] = dict(COTA)
             ach, obs = achados_de(texto, lote)
             base = max([a["n"] for a in d["achados"]] or [0])
             d["achados"] += [dict(a, n=base + a["n"]) for a in ach]
@@ -442,8 +463,8 @@ def placar(processos):
             c = {k: sum((a.get("resposta") or "") == k for a in r.get("achados") or []) for k in tot}
             for k in tot:
                 tot[k] += c[k]
-            L.append("%s  %s  procede %d · não procede %d · sem resposta %d · US$ %.2f · %d s" % (
-                os.path.basename(os.path.dirname(f)), r.get("quando"), c["procede"], c["nao_procede"], c[""], r.get("custo") or 0, r.get("segundos") or 0))
+            L.append("%s  %s  procede %d · não procede %d · sem resposta %d · US$ %.2f · %d s · %s" % (
+                os.path.basename(os.path.dirname(f)), r.get("quando"), c["procede"], c["nao_procede"], c[""], r.get("custo") or 0, r.get("segundos") or 0, cota_txt(r.get("custo"), r.get("cota"))))
     return "\n".join(L + ["TOTAL  procede %d · não procede %d · sem resposta %d" % (tot["procede"], tot["nao_procede"], tot[""])])
 
 
@@ -466,7 +487,7 @@ def main():
         print(len(r), "recorte(s)", json.dumps(cob, ensure_ascii=False))
         return 0
     d = rodar(a.pasta, a.claude, resto=a.resto)
-    print(d["estado"], d.get("erro") or "%d achado(s)" % len(d["achados"]), "US$ %.2f" % (d.get("custo") or 0), "%d s" % d["segundos"])
+    print(d["estado"], d.get("erro") or "%d achado(s)" % len(d["achados"]), "US$ %.2f" % (d.get("custo") or 0), "%d s" % d["segundos"], cota_txt(d.get("custo"), d.get("cota")))
     return 0 if d["estado"] == "pronto" else 1
 
 

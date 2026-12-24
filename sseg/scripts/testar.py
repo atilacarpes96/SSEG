@@ -1770,6 +1770,10 @@ def main():
                                 '{"titulo":"b","descricao":"sem recorte","certeza":"vejo","recortes":["r77"]}],"obs":""}', [{"id": "r01"}])
     caso("conferir plantas: achado sem recorte cai, certeza desconhecida vira \"não dá para ver\", CPF sai",
          len(_ach) == 1 and _ach[0]["recortes"] == ["r01"] and _ach[0]["certeza"] == "nao_da_para_ver" and "123" not in _ach[0]["descricao"], str(_ach))
+    cp_m.ler_cota({"rate_limit_info": {"unifiedWindows": {"five_hour": {"utilization": 0.12}, "seven_day": {"utilization": 0.26}}}})
+    cp_m.ler_cota({"rate_limit_info": {}})
+    caso("conferir plantas: gasto em % da cota (5 h e semana), e a leitura da conta",
+         cp_m.COTA == {"h5": 12, "semana": 26} and cp_m.cota_txt(1.0, cp_m.COTA) == "≈2,5% das 5 h e ≈0,20% da semana (conta em 12% das 5 h, 26% da semana)", cp_m.cota_txt(1.0, cp_m.COTA))
     with tempfile.TemporaryDirectory() as _tc:
         _guarda, _ga, _gp = cp_m.escolher, cp_m.ativas, cp_m.pl.plantas
         _gr, _ids, _enviados = cp_m.pl.recorte, ["1"], []
