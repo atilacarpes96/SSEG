@@ -135,6 +135,8 @@ def conferir(texto, fundamento="", protocolo=None):
             elif ate and prot > ate:
                 avisos.append("%s valeu até %s; o protocolo é de %s (vale a %s)." % (
                     nome, ate.strftime("%d/%m/%Y"), prot.strftime("%d/%m/%Y"), esta[4].get("substituida_por", "versão nova")))
+        if not ano and prot and any(v[4].get("vigente_ate") for v in familia):
+            continue   # sem o ano, e a norma tem mais de uma versão na base: não dá para dizer em qual procurar o item
         if not arq or (esta and esta[4].get("vigente_ate")):   # sem PDF, ou o PDF da base é o da versão seguinte
             continue
         if item_na_norma(numero, arq) is False:

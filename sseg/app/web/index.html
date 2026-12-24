@@ -3726,7 +3726,8 @@ function casoBloco() {
     partes.push(sec("Por que esta tabela", d.usado.corrigido ? el("span", { style: "color:var(--c-analise);font-weight:600" }, "com os seus números — nada foi gravado") : "o que o RT declarou",
       el("div", { class: "rota-ent" },
         el("label", {}, "Situação", el("span", { class: "fixo" }, d.declarado.situacao || "—")),
-        entrada("Área total construída", "area", "m²"), entrada("Altura descendente", "altura", "m"), entrada("Altura ascendente", "ascendente", "m"),
+        entrada("Área total construída", "area", "m²"), entrada("Altura descendente", "altura", "m"), "ascendente" in d.usado ? entrada("Altura ascendente", "ascendente", "m") : null,   // clone atrasado não conhece o campo
+       
         d.usado.corrigido ? el("button", { class: "bt link", on: { click: () => { c.area = c.altura = c.ascendente = null; c.dados = null; pintarChecklist(); } } }, "voltar ao declarado") : null),
       d.usado.governante ? el("div", { class: "discreto" }, "A coluna sai da maior das duas alturas: " + String(d.usado.governante).replace(".", ",") + " m (" + d.usado.qual + ").") : null,
       res,
@@ -3869,7 +3870,7 @@ function casoBloco() {
     caixa.replaceChildren(...partes);
   };
   if (c.dados) desenhar(c.dados);
-  else api("painel_caso", [PR.codigo, c.area, c.altura, c.ascendente]).then(d => { if (PR.caso === c) { c.dados = d; desenhar(d); } })
+  else api("painel_caso", [PR.codigo, c.area, c.altura, c.ascendente]).then(d => { if (PR.caso === c) { c.dados = d; desenhar(d); citacaoProtocolo((d.linha || {}).protocolo); } })
     .catch(e => caixa.replaceChildren(el("b", {}, "O caso"), el("p", { class: "sub" }, "✗ " + (e && e.message || e))));
   return caixa;
 }
@@ -4502,6 +4503,7 @@ async function abrirProcesso(codigo) {
   navMarcar({ t: "processo", c: codigo });
 }
 function renderProcesso(d) {
+  PR.cit = PR.citProt = null;
   PR.codigo = d.codigo; PR.dados = d; PR.reg = d.analise; PR.alterado = d.analise.alterado || 0;
   // nº da análise ao lado do código, como no Início (2.3.18): o da planilha; sem ela, as distribuições dos Marcos
   const nAn = nomeAnalise((d.caixa || {}).tipo) || ((d.marcos || {}).analise ? d.marcos.analise + "ª análise" : "");
@@ -5322,13 +5324,14 @@ $("#pr-copiar-cia").onclick = async () => {
 // 2.20.20 (ok do Átila, 24/12/2026): ao salvar a exigência, por qualquer caminho, o programa confere se o item citado existe na
 // norma e se a versão vale para o protocolo (citacoes.py). Só avisa: não trava salvar, copiar nem lançar. Sem cota.
 function pintarCitacoes() {
-  const av = (PR.cit && PR.cit.codigo === PR.codigo && PR.cit.avisos) || {};
-  for (const n of document.querySelectorAll("[data-cit]")) n.replaceChildren(...(av[n.dataset.cit] || []).map(t => el("div", { class: "aviso-fala" }, "⚠ Citação: " + t)));
+  const c = PR.cit && PR.cit.codigo === PR.codigo ? PR.cit : {}, av = c.avisos || {};
+  for (const n of document.querySelectorAll("[data-cit]")) n.replaceChildren(...(av[n.dataset.cit] || []).map(t => el("div", { class: "aviso-fala" }, "⚠ Citação: " + t)),
+    ...(c.falha ? [el("div", { class: "discreto" }, "Citação não conferida: " + c.falha)] : []));
   for (const n of document.querySelectorAll("[data-cit-mini]")) n.replaceChildren(...((av[n.dataset.citMini] || []).length ? [el("span", { class: "marca-tag", title: av[n.dataset.citMini].join("\n") }, "⚠ citação")] : []));
 }
 function conferirCitacoes() {
   const codigo = PR.codigo, txt = e => (e.final || "") + "|" + (e.fundamento || ""), ex = (PR.reg.exigencias || []).filter(e => (e.final || "").trim());
-  const de = Object.fromEntries(ex.map(e => [e.id, txt(e)])), chave = JSON.stringify(de), velho = PR.cit && PR.cit.codigo === codigo ? PR.cit : null;
+  const de = Object.fromEntries(ex.map(e => [e.id, txt(e)])), chave = JSON.stringify([de, PR.citProt]), velho = PR.cit && PR.cit.codigo === codigo ? PR.cit : null;
   pintarCitacoes();
   if (PR.foto || velho && velho.chave === chave) return;
   const c = PR.cit = { codigo, chave, de, avisos: Object.fromEntries(Object.entries(velho ? velho.avisos : {}).filter(([id]) => velho.de[id] === de[id])) };
@@ -5339,8 +5342,10 @@ function conferirCitacoes() {
     c.avisos = a || {}; pintarCitacoes();
     const novo = velho && Object.keys(c.avisos).find(id => velho.de[id] !== de[id]);
     if (novo) avisar("Salvo. ⚠ Citação: " + c.avisos[novo][0], true);
-  }).catch(() => { if (PR.cit === c) PR.cit = velho; });
+  }).catch(e => { c.falha = String(e && e.message || e).replace(/^\w*Error:\s*/, ""); if (PR.cit === c) pintarCitacoes(); });
 }
+// a data de protocolo chegou depois das exigências: a versão da norma é conferida de novo
+function citacaoProtocolo(p) { if (p && p !== PR.citProt) { PR.citProt = p; conferirCitacoes(); } }
 async function recarregarRegistro() {
   if (!PR.codigo || PR.foto) return;
   PR.reg = await api("processo_registro", [PR.codigo]);

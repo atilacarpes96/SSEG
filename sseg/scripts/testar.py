@@ -2534,6 +2534,7 @@ def main():
          and "só vale desde 01/01/2025" in _ct.conferir("item 5.1.2 da RT 01/2024", "", "2024-03-01")[0]
          and "versão de 2021" in _ct.conferir("item 5.2 da RT 12/2020")[0]
          and _ct.conferir("item 5.2 da RT 17 Parte 01/2025; item 99.9 da NBR 10898", "", "2026-03-01") == []
+         and _ct.conferir("item 5.99.9 da RT CBMRS n.º 01", "", "2023-03-01") == []
          and _ct.citados("Conforme RT n°11 item 5.4.2")[0][1][0] == "RT 11")
     _neg = []
     for _i in ({"planta": "../../x.pdf", "caixa": [0, 0, 50, 50]}, {"figura": "../README.md"}, {"figura": "C:\\x\\a.png"}, {"planta": "x.pdf", "caixa": [0, 0, 50, 50]}, {"recorte": "r05"}, {}, "x"):
@@ -2550,17 +2551,17 @@ def main():
         os.makedirs(os.path.join(_d, "plantas"))
         open(os.path.join(_d, "plantas", "PLANTA (1).pdf"), "wb").close()
         try:
-            _ic.pl.palavras, _ic.pl.recorte = lambda p: ({1: []}, {1: (2384.0, 1684.0)}), lambda *a, **k: b"\xff\xd8x"
-            def _pede(cx):
+            _ic.pl.palavras, _ic.pl.recorte = lambda p: ({1: [("sala", 700, 700, 720, 710, "SALA")] * 80, 2: []}, {2: (2384.0, 1684.0), 1: (2384.0, 1684.0)}), lambda *a, **k: b"\xff\xd8x"
+            def _pede(cx, pag=1):
                 try:
-                    return _ic.carregar({"planta": "PLANTA (1).pdf", "pagina": 1, "caixa": cx}, _d)[2]
+                    return _ic.carregar({"planta": "PLANTA (1).pdf", "pagina": pag, "caixa": cx}, _d)[2]
                 except RuntimeError as _e:
                     return str(_e)
-            _res = [_pede([100, 100, 500, 400]), _pede([0, 0, 2384, 1684]), _pede([2000, 1300, 2384, 1684]), _pede(None)]
+            _res = [_pede([100, 100, 500, 400]), _pede([0, 0, 2384, 1684]), _pede([2000, 1300, 2384, 1684]), _pede(None), _pede([100, 100, 500, 400], 2)]
         finally:
             _ic.pl.palavras, _ic.pl.recorte = _bb, _r0
     caso("imagem no chat: trecho da prancha abre; prancha inteira, carimbo e pedido sem caixa são recusados",
-         _res[0] == "PLANTA" and "grande demais" in _res[1] and "carimbo" in _res[2] and "falta a caixa" in _res[3], str(_res))
+         _res[0] == "PLANTA" and "grande demais" in _res[1] and "carimbo" in _res[2] and "falta a caixa" in _res[3] and "virou desenho" in _res[4], str(_res))
     print(f"testar.py: {oks} ok, {len(falhas)} falha(s)")
     for f in falhas:
         print("FALHA", f)

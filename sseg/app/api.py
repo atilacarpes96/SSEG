@@ -1169,8 +1169,8 @@ class Api:
         self._palpite()   # acerta o Poppler deste PC
         try:
             (m,) = self._scripts_do_clone("citacoes")
-        except ImportError:   # clone atrasado: sem o aviso
-            return {}
+        except ImportError:
+            raise RuntimeError("clique em Sincronizar com o GitHub")
         pasta = self._pasta_proc(codigo)
         return m.do_processo(pasta, self._reg().ler(pasta)["exigencias"])
 
@@ -1399,6 +1399,8 @@ class Api:
         except ImportError:
             raise RuntimeError("O SSEG desta pasta está atrás do programa (falta o palpite_local.py): clique em Sincronizar com o GitHub.")
         pop = instalar.localizar().get("poppler")
+        if pop:   # recarregar zera o POPPLER por um instante: a imagem que outra chamada está abrindo acha por aqui (2.20.20)
+            os.environ["SSEG_POPPLER"] = os.path.dirname(pop)
         m.POPPLER = os.path.dirname(pop) if pop else ""
         return m
 

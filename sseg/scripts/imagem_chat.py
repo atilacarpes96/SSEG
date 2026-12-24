@@ -88,6 +88,8 @@ def _planta(d, pasta):
     ws, tam = pl.palavras(arq)
     if n not in tam:
         raise RuntimeError("a prancha não tem a página %d" % n)
+    if len(ws.get(n, [])) < pl.SEM_TEXTO:   # o texto virou desenho: não dá para saber se há nome no trecho
+        raise RuntimeError("o texto desta prancha virou desenho: abra o PDF")
     W, H = tam[n]
     x0, y0, x1, y1 = cx = [max(0, x0), max(0, y0), min(W, x1), min(H, y1)]
     if x1 - x0 < 20 or y1 - y0 < 20:
