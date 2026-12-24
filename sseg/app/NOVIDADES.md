@@ -4,6 +4,10 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.20.21
+
+- **A janela "Como funciona" não abre mais sozinha.** Quem precisar clica em "? Como funciona", que continua no título de cada tela.
+
 ## 2.20.20
 
 - **Aviso de citação ao salvar a exigência.** O programa confere se o item citado existe na norma e se a versão vale para a data de protocolo. Só avisa na exigência: não trava salvar, copiar nem lançar, e não gasta cota. NBR não é conferida.

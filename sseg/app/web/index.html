@@ -1230,7 +1230,6 @@ footer { color: var(--suave); }
         <button class="bt" id="b-relatos">Meus relatos</button>
         <button class="bt" id="b-subs">Subagentes</button>
         <button class="bt" id="b-gasto">Gasto</button>
-        <button class="bt" id="b-rever-ajuda" title="Volta a mostrar a ajuda na primeira visita de cada tela">Rever as ajudas das telas</button>
       </div>
       <p class="aviso">Ferramenta de uso interno da SSeg — não é sistema oficial do CBMRS.</p>
     </section>
@@ -1411,10 +1410,9 @@ function ir(tela, marcar = true) {
   if (tela === "todos") carregarTodos();
   if (tela === "instalar") carregarInstalacao();
   if (matchMedia("(max-width: 700px)").matches) $("#menu").classList.remove("aberto");  // menu por cima, no celular
-  setTimeout(() => ajudaPrimeira(tela), 600);  // 2.6.12: ajuda na primeira visita de cada tela
 }
 // ---- ajuda de cada tela (2.6.12, pedido do Átila: "tem que ser fácil pro usuário saber como usar o app").
-// Botão "? Como funciona" no título de cada tela; na primeira visita de cada tela neste PC, abre sozinha.
+// Botão "? Como funciona" no título de cada tela; só abre no clique (Átila, 24/12/2026).
 // Legenda: [classe da etiqueta ("" = texto simples), exemplo, o que quer dizer]
 const AJUDA = {
   inicio: { titulo: "Início", serve: "A sua semana e os processos que estão com você.",
@@ -1488,17 +1486,11 @@ function mostrarAjuda(tela) {
       ...a.legenda.map(([k, t, s]) => el("div", {}, k ? el("span", { class: "tag sit " + k }, t) : el("b", {}, t), s ? " " + s : ""))) : null,
     el("p", { class: "sub" }, "Esta ajuda volta pelo botão \"? Como funciona\", no título da tela.")], [["Entendi", fechar, true]]);
 }
-function ajudaPrimeira(tela) {
-  if (!AJUDA[tela] || $("#fundo-modal").classList.contains("aberto")) return;
-  try { if (localStorage.getItem("sseg-ajuda-" + tela)) return; localStorage.setItem("sseg-ajuda-" + tela, "1"); } catch (e) { return; }
-  mostrarAjuda(tela);
-}
 Object.keys(AJUDA).forEach(tela => {
   const sec = document.getElementById("t-" + tela); if (!sec) return;
   const onde = tela === "processo" ? sec.querySelector(".faixa .dir") : sec.querySelector("h2");
   if (onde) onde.append(el("button", { class: "bt link b-ajuda", title: "Como usar esta tela e o que as cores querem dizer", on: { click: () => mostrarAjuda(tela) } }, "? Como funciona"));
 });
-setTimeout(() => { if ($("#t-inicio").classList.contains("ativa")) ajudaPrimeira("inicio"); }, 2500);
 $("#b-recarregar").onclick = $("#b-recarregar2").onclick = () => location.reload();
 navMarcar({ t: "inicio" });  // a tela que abre
 $("#nav-volta").onclick = () => navIr(-1);
@@ -1507,7 +1499,6 @@ $("#nav-recarrega").onclick = () => { const e = NAV.pilha[NAV.i]; if (e) navAbri
 // Alt+← / Alt+→ e os botões laterais do mouse, como no navegador
 addEventListener("keydown", ev => { if (ev.altKey && !ev.ctrlKey && (ev.key === "ArrowLeft" || ev.key === "ArrowRight")) { ev.preventDefault(); navIr(ev.key === "ArrowLeft" ? -1 : 1); } });
 addEventListener("mouseup", ev => { if (ev.button === 3 || ev.button === 4) { ev.preventDefault(); navIr(ev.button === 3 ? -1 : 1); } });
-$("#b-rever-ajuda").onclick = () => { try { Object.keys(AJUDA).forEach(t => localStorage.removeItem("sseg-ajuda-" + t)); } catch (e) {} avisar("A ajuda de cada tela volta a abrir na próxima visita."); };
 $("#b-menu").onclick = () => $("#menu").classList.toggle("aberto");
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => ir(b.dataset.tela));
 document.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => ir(b.dataset.ir));
