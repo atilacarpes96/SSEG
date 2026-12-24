@@ -93,13 +93,13 @@ def identifica_norma(trecho):
         return "Decreto 51.803/2014", _pdf(r"decreto\s*51803"), None, None
     if re.search(r"implanta\w*\s+do\s+sol|rt\s*de\s*implanta", n):
         return "RT de Implantacao do SOL", _pdf(r"^rtisol"), None, None
-    m = re.search(r"\b(?:in|instrucao normativa)\s*(?:cbmrs\s*)?(?:n\S*\s*)?0*(\d{1,3})", n)
+    m = re.search(r"\b(?:in|instrucao normativa)\s*(?:cbmrs\s*)?(?:n[^\s\d]*\s*)?0*(\d{1,3})", n)
     if m:
         return "IN %s" % m.group(1), _pdf(r"^in0*%s\b" % m.group(1)), None, None
-    m = re.search(r"\b(?:it|instrucao tecnica)\s*(?:n\S*\s*)?0*(\d{1,3})", n)
+    m = re.search(r"\b(?:it|instrucao tecnica)\s*(?:n[^\s\d]*\s*)?0*(\d{1,3})", n)
     if m:
         return "IT %s" % m.group(1), _pdf(r"^it0*%s\b" % m.group(1)), None, None
-    m = re.search(r"\b(?:rt\s*cbmrs|rtcbmrs|resolucao tecnica(?: cbmrs)?|rt)\s*(?:n\S*\s*)?0*(\d{1,2})"
+    m = re.search(r"\b(?:rt\s*cbmrs|rtcbmrs|resolucao tecnica(?: cbmrs)?|rt)\s*(?:n[^\s\d]*\s*)?0*(\d{1,2})"
                   r"(?:\s*[,-]?\s*parte\s*0*(\d+(?:[.,]\d+)?))?(?:\s*(?:/|de)\s*(\d{4}))?", n)
     if not m:
         return None, None, None, None
@@ -109,6 +109,8 @@ def identifica_norma(trecho):
             return "RT 05 Parte 07", _pdf(r"^rt 05 parte 07"), num, ano
         if parte and parte.replace(",", ".").startswith("1"):
             return "RT 05 Parte 1.1", _pdf(r"5 parte 1"), num, ano
+        if parte and parte.startswith("8"):
+            return "RT 05 Parte 08", _pdf(r"^rt05p08"), num, ano
         return "RT 05 (parte?)", None, num, ano
     if num in (1, 2, 4):
         return "RT %02d" % num, _pdf(r"^rt cbmrs 0?%d\b" % num), num, ano
@@ -263,7 +265,7 @@ def confere_citacoes(texto, protocolo, s):
 def _tabela_da_divisao(p):
     """(fonte, rotulo, medidas{nome: celula}, texto das notas) da divisao definidora."""
     fkey, _ = tabelas.fonte_por_situacao(p.get("situacao_existencia"))
-    div = next((o.get("divisao") for o in p.get("ocupacoes", []) if o.get("definidora")), None)
+    div = sseg.divisao_definidora(p)
     area = sseg._num(p.get("area_a_proteger")) or sseg._num(p.get("area_total_construida"))
     h, _q = sseg.altura_governante(p)
     if not (fkey and div and area is not None and h is not None):

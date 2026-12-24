@@ -174,6 +174,7 @@ def escolher(pasta, vistos=(), novas=None, limite=MAX_IMAGENS):
     de arquivo), só entra pedaço dessas pranchas."""
     todas = pl.plantas(pasta)
     ativas = [p for p in todas if p["lado"] == "depois" and p["tem"]]
+    nao_baixadas = [p["descricao"] or pl.rotulo_tipo(p["tipo"]) for p in todas if p["lado"] == "depois" and not p["tem"]]
     pares, filas, total, fora, ruins, sem_texto = [], [], 0, 0, [], []
     for p in ativas:
         pdf = os.path.join(pasta, pl.SUB, p["arquivo"])
@@ -224,7 +225,7 @@ def escolher(pasta, vistos=(), novas=None, limite=MAX_IMAGENS):
     return recs, {"pranchas": len(ativas), "pedacos": total, "vistos": total - len(pend) + n_ped,
                   "mudancas": len(pares) - len(pend_pares) + n_pares, "fora": fora,
                   "resto": len(pend) - n_ped + 2 * (len(pend_pares) - n_pares),
-                  "ilegiveis": ruins, "sem_texto": sorted(set(sem_texto))}
+                  "ilegiveis": ruins, "nao_baixadas": nao_baixadas, "sem_texto": sorted(set(sem_texto))}
 
 
 def montar(pasta, vistos=(), novas=None, limite=MAX_IMAGENS, desde=0):

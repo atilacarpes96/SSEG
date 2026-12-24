@@ -11,7 +11,7 @@ Quadros:
   laudo      medidas marcadas com inviabilidade e o texto do laudo
   linha      protocolo, análises, CIAs, recursos; a RT 01 e a norma de hidrantes que valem pela data de protocolo
 
-Uso: python3 painel_caso.py <pasta do processo> [--area N] [--altura N]
+Uso: python3 painel_caso.py <pasta do processo> [--area N] [--altura N] [--ascendente N]
 """
 import json
 import re
@@ -162,7 +162,8 @@ def _definidora(p, area, altura):
     if len(preds) < 2:
         return out
     topo = max(RISCO.get((o.get("grau_risco") or "").upper(), 0) for o in preds)
-    empatadas = [o["divisao"] for o in preds if RISCO.get((o.get("grau_risco") or "").upper(), 0) == topo]
+    # dois CNAEs da mesma divisão não disputam entre si (24/12/2026)
+    empatadas = list(dict.fromkeys(o["divisao"] for o in preds if RISCO.get((o.get("grau_risco") or "").upper(), 0) == topo))
     if len(empatadas) < 2 or out["f6"]:
         return out
     # empate (5.1.2 b): mostra as linhas lado a lado; a decisão é do analista (Instruções, "Ocupação definidora")
@@ -278,23 +279,28 @@ def vigencia(prot):
             for t in TRANSICOES]
 
 
-def montar(pasta, area=None, altura=None, sol_laudo=""):
+def montar(pasta, area=None, altura=None, sol_laudo="", ascendente=None):
     p = _ler(pasta, "pre-analise.json")
     if not p:
         return {"erro": "sem pre-analise.json: rode a pré-análise"}
     decl = {"area": p.get("area_total_construida"), "altura": p.get("altura_descendente"),
-            "situacao": p.get("situacao_existencia")}
+            "ascendente": p.get("altura_ascendente"), "situacao": p.get("situacao_existencia")}
     if area not in (None, ""):
         p["area_total_construida"] = float(area)
     if altura not in (None, ""):
         p["altura_descendente"] = float(altura)
-    defi = next((o.get("divisao") for o in p.get("ocupacoes") or [] if o.get("definidora")), None) or \
+    if ascendente not in (None, ""):
+        p["altura_ascendente"] = float(ascendente)
+    governa, qual = sseg.altura_governante(p)
+    # F-6 entre as predominantes é sempre a definidora, mesmo com outra marcada pelo RT (RT 01/2024, 5.1.2.1; 24/12/2026)
+    defi = sseg.divisao_definidora(p) or \
         next((o.get("divisao") for o in p.get("ocupacoes") or [] if o.get("predominante")), None)
     rota = _linha(p, defi) if defi else {"erro": "nenhuma ocupação predominante no cadastro"}
     return {
         "declarado": decl,
         "usado": {"area": p.get("area_total_construida"), "altura": p.get("altura_descendente"),
-                  "corrigido": area not in (None, "") or altura not in (None, "")},
+                  "ascendente": p.get("altura_ascendente"), "governante": governa, "qual": qual,
+                  "corrigido": any(v not in (None, "") for v in (area, altura, ascendente))},
         "divisao": defi,
         "rota": rota,
         "campo4": _campo4(p, rota) if not rota.get("erro") else None,
@@ -307,7 +313,7 @@ def montar(pasta, area=None, altura=None, sol_laudo=""):
 if __name__ == "__main__":
     a = sys.argv[1:]
     kw = {}
-    for chave in ("--area", "--altura"):
+    for chave in ("--area", "--altura", "--ascendente"):
         if chave in a:
             kw[chave[2:]] = a[a.index(chave) + 1]
     print(json.dumps(montar(a[0], **kw), ensure_ascii=False, indent=1))

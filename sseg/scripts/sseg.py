@@ -269,8 +269,12 @@ def rota_tabela(p, s=None):
                 s.atencao("%s nao tem coluna na Tabela 5 (colunas: %s). Conferir no Anexo B para onde ela roteia "
                           "antes de contar medidas." % (d, "; ".join(cols)))
     else:
-        divisao = next((o.get("divisao") for o in p.get("ocupacoes", []) if o.get("definidora")), None)
+        divisao = divisao_definidora(p)
         coluna = coluna_altura(h)
+        marcada = next((o.get("divisao") for o in p.get("ocupacoes", []) if o.get("definidora")), None)
+        if marcada and marcada != divisao:
+            s.atencao("O memorial marca %s como definidora, mas ha F-6 predominante: a tabela usada aqui e a da F-6 "
+                      "(RT 01/2024, 5.1.2.1)." % marcada)
         if divisao:
             tabela, confirmada = tabela_para_divisao(divisao)
             s.ok("Tabela 4 roteia para -> TABELAS 6 (area > 750 m2 e/ou altura > 12 m). "
@@ -300,6 +304,15 @@ def rota_tabela(p, s=None):
         s.atencao("Ha subsolo ocupado -> verificar tambem a TABELA 7 (subsolos ocupados).")
 
     return tabela, coluna, s
+
+
+def divisao_definidora(p):
+    """Divisão que manda na tabela: F-6 predominante é sempre a definidora, mesmo com outra marcada pelo RT
+    (RT 01/2024, 5.1.2.1; 24/12/2026). Sem F-6, vale a marcada no memorial."""
+    ocs = p.get("ocupacoes") or []
+    f6 = next((o["divisao"] for o in ocs if o.get("predominante")
+               and (o.get("divisao") or "").upper().replace(" ", "") == "F-6"), None)
+    return f6 or next((o.get("divisao") for o in ocs if o.get("definidora")), None)
 
 
 def tabela_para_divisao(divisao):
@@ -729,7 +742,7 @@ def travas(p, s=None):
                        "contrario e o RT contestaria com razao." % mc)
 
     # Medidas exigidas pela linha conferida x medidas presentes no campo 4.
-    div = next((o.get("divisao") for o in p.get("ocupacoes", []) if o.get("definidora")), None)
+    div = divisao_definidora(p)
     if div:
         h, _q = altura_governante(p)
         ln = linha_conferida(div, coluna_altura(h), p)
@@ -1283,7 +1296,7 @@ def main():
         definidora(p, s)
     if args.cmd in ("check", "tabela"):
         rota_tabela(p, s)
-        div = next((o.get("divisao") for o in p.get("ocupacoes", []) if o.get("definidora")), None)
+        div = divisao_definidora(p)
         if div:
             h, _q = altura_governante(p)
             ln = linha_conferida(div, coluna_altura(h), p)

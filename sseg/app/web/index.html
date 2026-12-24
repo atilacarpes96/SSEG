@@ -3706,7 +3706,7 @@ function casoBloco() {
   const pa = PR.dados && PR.dados.pre_analise;
   if (!pa) return null;
   const chave = PR.codigo + ":" + pa.data;
-  const c = PR.caso && PR.caso.chave === chave ? PR.caso : (PR.caso = { chave, area: null, altura: null, dados: null });
+  const c = PR.caso && PR.caso.chave === chave ? PR.caso : (PR.caso = { chave, area: null, altura: null, ascendente: null, dados: null });
   const desenhar = d => {
     if (d.erro) return caixa.replaceChildren(el("b", {}, "O caso"), el("p", { class: "sub" }, d.erro));
     const r = d.rota || {}, partes = [el("b", {}, "O caso")];
@@ -3726,13 +3726,14 @@ function casoBloco() {
     partes.push(sec("Por que esta tabela", d.usado.corrigido ? el("span", { style: "color:var(--c-analise);font-weight:600" }, "com os seus números — nada foi gravado") : "o que o RT declarou",
       el("div", { class: "rota-ent" },
         el("label", {}, "Situação", el("span", { class: "fixo" }, d.declarado.situacao || "—")),
-        entrada("Área total construída", "area", "m²"), entrada("Altura descendente", "altura", "m"),
-        d.usado.corrigido ? el("button", { class: "bt link", on: { click: () => { c.area = c.altura = null; c.dados = null; pintarChecklist(); } } }, "voltar ao declarado") : null),
+        entrada("Área total construída", "area", "m²"), entrada("Altura descendente", "altura", "m"), entrada("Altura ascendente", "ascendente", "m"),
+        d.usado.corrigido ? el("button", { class: "bt link", on: { click: () => { c.area = c.altura = c.ascendente = null; c.dados = null; pintarChecklist(); } } }, "voltar ao declarado") : null),
+      d.usado.governante ? el("div", { class: "discreto" }, "A coluna sai da maior das duas alturas: " + String(d.usado.governante).replace(".", ",") + " m (" + d.usado.qual + ").") : null,
       res,
       el("details", {}, el("summary", { class: "discreto" }, "por quê (a mesma rota da pré-análise)"),
         el("div", { class: "passos-rota" }, ...(r.passos || []).map(p => el("div", { class: "m-" + p.marca }, (p.marca === "i" ? "· " : p.marca + " ") + p.texto)))),
       r.erro ? null : el("button", { class: "bt link", on: { click: () => modal("Tabela " + r.tabela, "Transcrição conferida; a nota aparece ao passar o mouse.",
-        tabelaBloco({ fonte: r.fonte, tabela: r.tabela, divisao: d.divisao, coluna: r.tabela === "5" ? null : COL_DE[r.coluna] || null, altura: d.usado.altura }), [["Fechar", fechar]]) } }, "ver a tabela inteira")));
+        tabelaBloco({ fonte: r.fonte, tabela: r.tabela, divisao: d.divisao, coluna: r.tabela === "5" ? null : COL_DE[r.coluna] || null, altura: d.usado.governante ?? d.usado.altura }), [["Fechar", fechar]]) } }, "ver a tabela inteira")));
     // campo 4 × tabela
     if (d.campo4) {
       const it = d.campo4.itens, n = e => it.filter(x => x.estado === e).length;
@@ -3868,7 +3869,7 @@ function casoBloco() {
     caixa.replaceChildren(...partes);
   };
   if (c.dados) desenhar(c.dados);
-  else api("painel_caso", [PR.codigo, c.area, c.altura]).then(d => { if (PR.caso === c) { c.dados = d; desenhar(d); } })
+  else api("painel_caso", [PR.codigo, c.area, c.altura, c.ascendente]).then(d => { if (PR.caso === c) { c.dados = d; desenhar(d); } })
     .catch(e => caixa.replaceChildren(el("b", {}, "O caso"), el("p", { class: "sub" }, "✗ " + (e && e.message || e))));
   return caixa;
 }
@@ -3894,6 +3895,22 @@ function laudoBloco(d, ctx) {
 // ---- 2.20.0: blocos novos do chat. O texto validado e os dados vêm do programa; o Claude manda só o mínimo.
 // sseg-modelo: {modelo: "<começo do modelo no banco>", texto, medida, fundamento} → o texto validado ao lado do final,
 // com o que mudou destacado, e embaixo o cartão editável da notificação (o mesmo do sseg-exigencia).
+// 2.20.20 (ok do Átila, 24/12/2026): figura ou tabela de norma e recorte de planta no chat. O Claude só diz qual; o
+// programa abre, e só das normas e da pasta plantas/ do processo (imagem_chat.py). Sem cota.
+function imagemBloco(d, ctx) {
+  const lista = (Array.isArray(d.imagens) ? d.imagens : []).filter(x => x && typeof x === "object").slice(0, 3);
+  if (!lista.length) return null;
+  const codigo = ctx && /^A\d{8}/.test(ctx.chave) ? ctx.chave : null;
+  return el("div", { class: "pal-par" }, ...lista.map(x => {
+    const leg = String(x.legenda || ""), cap = el("figcaption", {}, leg || "abrindo…"), img = el("img", { alt: leg || "imagem", title: "Clique para ampliar", hidden: true });
+    img.onclick = () => img.src && palpiteZoom(img.src);
+    window.pywebview.api.chat_imagem(codigo, x).then(r => {
+      img.src = r.src; img.hidden = false;
+      cap.textContent = [leg, r.origem].filter(Boolean).join(" · ");
+    }).catch(e => { cap.textContent = (leg ? leg + " · " : "") + "imagem não aberta: " + String(e && e.message || e).replace(/^\w*Error:\s*/, ""); });
+    return el("figure", {}, img, cap);
+  }));
+}
 function modeloBloco(d, ctx) {
   const cartao = exigenciaBloco(d, ctx), cab = el("div", {}, el("div", { class: "discreto" }, "procurando o modelo no banco…"));
   const caixa = el("div", {}, cab, cartao);
@@ -3990,6 +4007,7 @@ const BLOCOS = {
   "sseg-roteiro": d => roteiroBloco(d || {}),
   "sseg-laudo": (d, ctx) => laudoBloco(d, ctx),
   "sseg-vigencia": d => vigenciaBloco(d || {}),
+  "sseg-imagem": (d, ctx) => imagemBloco(d || {}, ctx),
   "sseg-status": d => el("div", {}, el("span", { class: "selo " + ({ parado: "parado", concluido: "concluido", aguardando: "aguardando" }[d.estado] || "aguardando") }, d.texto || d.estado),
     el("span", { class: "selo-sub" }, [d.processo, d.criterio].filter(Boolean).join(" · "))),
   "sseg-dados": d => el("div", { class: "metricas" }, ...(d.itens || []).map(x => el("div", { class: "metrica" }, el("small", {}, x.rotulo), el("b", {}, String(x.valor))))),
@@ -5099,6 +5117,7 @@ function pintarCIA() {
         el("b", {}, (i + 1) + "."), CIA_VISTA.agrupar ? null : el("span", { class: "cx-med" }, e.medida || "— medida —"),
         el("span", { class: "cx-res" }, resumo || "(vazia)"),
         pendencias(ta.value).lacunas.length ? el("span", { class: "aviso-lacuna", style: "margin:0;padding:0 6px;font-size:11px" }, "✎ preencher") : null,
+        temFinal ? el("span", { "data-cit-mini": e.id }) : null,
         e.pedido ? el("span", { class: "marca-tag" }, "redigindo…") : temFinal ? el("span", { class: "ok-tag" }, "✓") : deRascunho ? el("span", { class: "marca-tag" }, "rascunho") : null));
       return;
     }
@@ -5107,6 +5126,7 @@ function pintarCIA() {
         deRascunho || rascDiferente ? el("span", { class: "marca-tag" }, "rascunho do Claude") : null,
         e.pedido ? el("span", { class: "marca-tag", style: "display:inline-flex;align-items:center;gap:4px" }, caranguejo(PR.fluxo.modelo, "medium", "Claude redigindo este item"), "redigindo…") : null,
         temFinal && !e.lancado ? el("span", { class: "salvo", title: "Texto final salvo" }, "✓ salvo") : null, conta),
+      temFinal ? el("div", { "data-cit": e.id }) : null,
       rascDiferente ? el("details", { class: "discreto" }, el("summary", {}, "rascunho do Claude (diferente do salvo)"), el("div", { class: "rasc" }, e.rascunho),
         el("button", { class: "bt link", on: { click: () => { ta.value = e.rascunho; ta.dispatchEvent(new Event("input")); ta.focus(); } } }, "pôr o rascunho na caixa")) : null,
       pranchas, antiga, ta, pend, el("div", { class: "linha-fund" }, fund, cit),
@@ -5157,6 +5177,7 @@ function pintarCIA() {
   alvo.replaceChildren(...out);
   for (const t of alvo.querySelectorAll(".exig textarea")) autoAltura(t);
   alvo.scrollTop = top;
+  conferirCitacoes();
 }
 // largura mudou ou a aba CIA apareceu (celular): o texto quebra em outro lugar, refazer as alturas
 let largCIA = 0;
@@ -5298,6 +5319,28 @@ $("#pr-copiar-cia").onclick = async () => {
   SSEG.log(["CIA copiada: " + fin.length + " exigência(s), só o texto salvo."]);
 };
 
+// 2.20.20 (ok do Átila, 24/12/2026): ao salvar a exigência, por qualquer caminho, o programa confere se o item citado existe na
+// norma e se a versão vale para o protocolo (citacoes.py). Só avisa: não trava salvar, copiar nem lançar. Sem cota.
+function pintarCitacoes() {
+  const av = (PR.cit && PR.cit.codigo === PR.codigo && PR.cit.avisos) || {};
+  for (const n of document.querySelectorAll("[data-cit]")) n.replaceChildren(...(av[n.dataset.cit] || []).map(t => el("div", { class: "aviso-fala" }, "⚠ Citação: " + t)));
+  for (const n of document.querySelectorAll("[data-cit-mini]")) n.replaceChildren(...((av[n.dataset.citMini] || []).length ? [el("span", { class: "marca-tag", title: av[n.dataset.citMini].join("\n") }, "⚠ citação")] : []));
+}
+function conferirCitacoes() {
+  const codigo = PR.codigo, txt = e => (e.final || "") + "|" + (e.fundamento || ""), ex = (PR.reg.exigencias || []).filter(e => (e.final || "").trim());
+  const de = Object.fromEntries(ex.map(e => [e.id, txt(e)])), chave = JSON.stringify(de), velho = PR.cit && PR.cit.codigo === codigo ? PR.cit : null;
+  pintarCitacoes();
+  if (PR.foto || velho && velho.chave === chave) return;
+  const c = PR.cit = { codigo, chave, de, avisos: Object.fromEntries(Object.entries(velho ? velho.avisos : {}).filter(([id]) => velho.de[id] === de[id])) };
+  pintarCitacoes();
+  if (!ex.length) return;
+  window.pywebview.api.processo_citacoes(codigo).then(a => {
+    if (PR.cit !== c || PR.codigo !== codigo) return;   // outro processo, ou já salvou de novo
+    c.avisos = a || {}; pintarCitacoes();
+    const novo = velho && Object.keys(c.avisos).find(id => velho.de[id] !== de[id]);
+    if (novo) avisar("Salvo. ⚠ Citação: " + c.avisos[novo][0], true);
+  }).catch(() => { if (PR.cit === c) PR.cit = velho; });
+}
 async function recarregarRegistro() {
   if (!PR.codigo || PR.foto) return;
   PR.reg = await api("processo_registro", [PR.codigo]);
@@ -5719,14 +5762,16 @@ async function pintarPlantas(caixa, codigo) {
     !e.rodando && e.olhada ? el("p", { class: "sub" }, (ach.length ? "Aviso, não exigência: o Claude erra. Nada vai para a CIA sem você. " : "Nenhum achado nos recortes vistos. Isso não prova que a planta está certa. ") +
       "Ele viu " + ((cob.vistos || 0) + " de " + (cob.pedacos || 0)) + " pedaços das pranchas ativas" + (cob.mudancas ? " e " + cob.mudancas + " lugar(es) que mudaram" : "") + "." +
       ((cob.sem_texto || []).length ? " Não viu, por ter o texto em desenho: " + cob.sem_texto.join("; ") + "." : "") +
+      ((cob.nao_baixadas || []).length ? " Não baixou do SOL, então não olhou: " + cob.nao_baixadas.join("; ") + "." : "") +
       ((cob.ilegiveis || []).length ? " Não abriu: " + cob.ilegiveis.join("; ") + "." : "") + (e.obs ? " Obs.: " + e.obs : "") + (e.cota_gasta ? " Gasto: " + usd(e.custo) + ", ≈" + e.cota_gasta + " da sua cota." : "")) : null,
     ach.length ? el("details", { open: ach.some(a => !a.resposta) }, el("summary", {}, "Ver os achados"), ...ach.map(cartao)) : null, pe].filter(Boolean));
 }
 SSEG.plantas = (codigo, ev) => {
   if (ev.t === "fundo") {
     if (ev.ok && codigo === PR.codigo) PR.camadas = { codigo, texto: ev.camadas, achados: ev.achados || 0 };
-    if (ev.ok && (ev.novas.length || ev.achados)) (PR.fundo = PR.fundo || {})[codigo] = ev;
-    avisar(ev.ok ? "✓ Pranchas de " + codigo + " lidas: " + ev.novas.length + " ponto(s) novo(s)." : "Pranchas de " + codigo + " não lidas: " + ev.msg, !ev.ok);
+    if (ev.novas.length || ev.achados)   // 2.20.20: os pontos novos da pré-análise valem mesmo se as camadas falharem
+      (PR.fundo = PR.fundo || {})[codigo] = ev;
+    avisar(ev.ok ? "✓ Pranchas de " + codigo + " lidas: " + ev.novas.length + " ponto(s) novo(s)." : "Pranchas de " + codigo + " não lidas: " + ev.msg + (ev.novas.length ? " · A pré-análise trouxe " + ev.novas.length + " ponto(s) novo(s), no quadro das plantas." : ""), !ev.ok);
   } else avisar(ev.ok ? "✓ Plantas de " + codigo + " conferidas: " + ev.n + " achado(s) no checklist." : "Conferência das plantas de " + codigo + ": " + ev.msg, !ev.ok);
   const caixa = $("#pr-plantas");
   if (caixa && codigo === PR.codigo) pintarPlantas(caixa, codigo);

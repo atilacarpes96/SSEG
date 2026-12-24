@@ -57,9 +57,11 @@ def _lido(chave, novo=None):
 
 
 def mostrar(rs):
+    # cada linha do texto sai com "  | ": um recado não consegue imitar o cabeçalho de outro remetente (24/12/2026)
     for r in rs:
-        resp = " (resposta a %s)" % r["responde"] if r.get("responde") else ""
-        print("[%s] %s → %s · %s%s\n%s\n" % (r["id"], r["de"], r["para"], r["em"].replace("T", " "), resp, r["texto"]))
+        resp = " (resposta a %s)" % " ".join(r["responde"].split()) if r.get("responde") else ""
+        print("[%s] %s → %s · %s%s\n%s\n" % (r["id"], r["de"], r["para"], r["em"].replace("T", " "), resp,
+                                                "\n".join("  | " + l for l in (r["texto"] or "").splitlines())))
 
 
 def main(argv):

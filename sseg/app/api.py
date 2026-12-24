@@ -1147,7 +1147,7 @@ class Api:
             out.append(st)
         return out
 
-    def painel_caso(self, codigo, area=None, altura=None):
+    def painel_caso(self, codigo, area=None, altura=None, ascendente=None):
         """Quadros do checklist (2.20.0): rota da tabela, linha × campo 4, definidora, laudo e linha do tempo, todos de
         dados (pre-analise.json, marcos-resumo.json, transcrição conferida). Área e altura corrigidas pelo analista
         refazem a rota sem gravar nada; nenhum Claude."""
@@ -1161,7 +1161,28 @@ class Api:
             sol_laudo = processo.montar(self._clone(), pasta).get("laudo") or ""
         except Exception:  # sem JSON do SOL: o quadro do laudo fica só com o pre-analise.json
             pass
-        return m.montar(pasta, area, altura, sol_laudo)
+        extra = {} if ascendente in (None, "") else {"ascendente": ascendente}   # clone atrasado não conhece o campo
+        return m.montar(pasta, area, altura, sol_laudo, **extra)
+
+    def processo_citacoes(self, codigo):
+        """Aviso de citação (2.20.20): {id da exigência salva: [avisos]}. Busca de texto nas normas, sem Claude; só avisa."""
+        self._palpite()   # acerta o Poppler deste PC
+        try:
+            (m,) = self._scripts_do_clone("citacoes")
+        except ImportError:   # clone atrasado: sem o aviso
+            return {}
+        pasta = self._pasta_proc(codigo)
+        return m.do_processo(pasta, self._reg().ler(pasta)["exigencias"])
+
+    def chat_imagem(self, codigo, item):
+        """Uma imagem do bloco sseg-imagem (2.20.20): página ou figura de norma, ou recorte de planta do processo."""
+        self._palpite()
+        try:
+            (m,) = self._scripts_do_clone("imagem_chat")
+        except ImportError:
+            raise RuntimeError("clique em Sincronizar com o GitHub")
+        dados, tipo, origem = m.carregar(item, self._pasta_proc(codigo) if codigo else None)
+        return {"src": "data:%s;base64,%s" % (tipo, base64.b64encode(dados).decode()), "origem": origem}
 
     def vigencia(self, protocolo):
         """Bloco sseg-vigencia (2.20.0): o que vale pela data de protocolo (painel_caso.TRANSICOES, regra das Instruções)."""

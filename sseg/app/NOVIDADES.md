@@ -4,6 +4,15 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.20.20
+
+- **Aviso de citação ao salvar a exigência.** O programa confere se o item citado existe na norma e se a versão vale para a data de protocolo. Só avisa na exigência: não trava salvar, copiar nem lançar, e não gasta cota. NBR não é conferida.
+- **Imagem na resposta do Claude.** Quando ajuda a entender, ele mostra até 3 imagens: página ou figura da norma e trecho da planta do processo. Clique para ampliar. Prancha inteira e carimbo não aparecem.
+- **"O caso" com F-6:** havendo F-6 predominante, a tabela usada é a da F-6, mesmo com outra marcada como definidora no memorial. Vale também na pré-análise e na revisão final.
+- "O caso" mostra a altura ascendente, que também pode ser corrigida, e diz qual das duas alturas definiu a coluna. Dois CNAEs da mesma divisão não aparecem mais como empate.
+- Os pontos novos da pré-análise aparecem mesmo quando a leitura das pranchas falha.
+- "Conferir plantas" (em teste, só para o Sd Carpes): o quadro diz quais pranchas não baixaram do SOL e, por isso, não foram olhadas.
+
 ## 2.20.19
 
 - "Conferir plantas" (em teste, só para o Sd Carpes): o quadro "Achados da planta" mostra quanto a conferência gastou em % da cota (5 horas e semana), e o botão "Conferir o resto" mostra a estimativa antes do clique.

@@ -101,11 +101,11 @@ def paginas_texto(pdf, layout=None):
 def renderizar(pdf, pagina, dpi=110):
     os.makedirs(CACHE, exist_ok=True)
     base = os.path.join(CACHE, "%s-p%d" % (_chave(os.path.splitext(os.path.basename(pdf))[0]), pagina))
-    for f in glob.glob(base + "*.png"):
+    for f in glob.glob(glob.escape(base) + "-*.png"):
         return f
     subprocess.run([_poppler("pdftoppm"), "-f", str(pagina), "-l", str(pagina), "-r", str(dpi), "-png", pdf, base],
                    check=True, capture_output=True, timeout=120)
-    achados = glob.glob(base + "*.png")
+    achados = glob.glob(glob.escape(base) + "-*.png")
     if not achados:
         raise SystemExit("pdftoppm não gerou a imagem da página %d." % pagina)
     return achados[0]

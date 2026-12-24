@@ -669,12 +669,14 @@ class Porta:
         else:
             para = "todos"
         de = SERVIDOR if (self.admin and d.get("como") == SERVIDOR) else self.analista
-        r = {"id": datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f"), "de": de, "para": para, "texto": texto,
+        r = {"id": "", "de": de, "para": para, "texto": texto,
              "responde": str(d.get("responde") or "")[:40], "em": datetime.datetime.now().isoformat(timespec="seconds")}
         os.makedirs(os.path.dirname(self.arq_recados), exist_ok=True)
         with open(self.arq_recados, "a", encoding="utf-8") as fh:
             if fcntl:
                 fcntl.flock(fh, fcntl.LOCK_EX)
+            # o id nasce com a trava na mão: a ordem dos ids é a da gravação, e quem lê "depois do último" não pula recado
+            r["id"] = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")
         return {"ok": True, "id": r["id"], "para": para}
 

@@ -1342,9 +1342,9 @@ def main():
                  "INVIABILIDADE 2 >>> Escada em leque (texto inventado).\nCOMPENSATÓRIA 2 >>> Reforço de iluminação.",
                  [{"medida": "Hidrantes e Mangotinhos"}, {"medida": "Saída de Emergência"}]))
          and __import__("painel_caso").quadro_laudo("laudo em texto corrido, sem rótulo") == [])
-    caso("chat: os 15 blocos visuais ensinados ao Claude são JSON válido",
+    caso("chat: os 16 blocos visuais ensinados ao Claude são JSON válido",
          {t for t, _ in blocos} == {"sseg-status", "sseg-dados", "sseg-definidora", "sseg-perguntas", "sseg-exigencia", "sseg-norma", "sseg-revisao",
-                                    "sseg-palpites", "sseg-tabela", "sseg-modelo", "sseg-exemplos", "sseg-minuta", "sseg-roteiro", "sseg-vigencia", "sseg-laudo"}
+                                    "sseg-palpites", "sseg-tabela", "sseg-modelo", "sseg-exemplos", "sseg-minuta", "sseg-roteiro", "sseg-vigencia", "sseg-laudo", "sseg-imagem"}
          and all(_json_ok(b) for _, b in blocos), str([t for t, b in blocos if not _json_ok(b)]))
     # 15b. planilha "Distribuição Análise" → <código>/distribuicao.json → estado na caixa (2.1.13)
     import distribuicao as dist, datetime as _dt, io, zipfile as _zp
@@ -2501,6 +2501,66 @@ def main():
          and _pv.vista_do_ponto(_ts, 1350, 500) == "PLANTA FACHADA PRINCIPAL"
          and _pv.casa_vista("PLANTA FACHADA PRINCIPAL", ("FACHADAPRINCIPAL",)) and not _pv.casa_vista("PLANTA FACHADA FUNDOS", ("FACHADAPRINCIPAL",)),
          str(_ts))
+    # 24/12/2026: os consertos do teste de revisores e o aviso de citação / bloco de imagem (2.20.20)
+    with tempfile.TemporaryDirectory() as _d:
+        def _monta(dados, **kw):
+            with open(os.path.join(_d, "pre-analise.json"), "w", encoding="utf-8") as _f:
+                json.dump(dados, _f)
+            return _pc.montar(_d, **kw)
+        _b = {"situacao_existencia": "a construir", "area_total_construida": 1500.0, "altura_descendente": 4.0, "medidas": [],
+              "ocupacoes": [{"divisao": "C-2", "grau_risco": "MEDIO", "predominante": True, "definidora": True},
+                            {"divisao": "F-6", "grau_risco": "MEDIO", "predominante": True}]}
+        _f6 = _monta(_b)
+        _c2 = _monta(dict(_b, ocupacoes=[_b["ocupacoes"][0], dict(_b["ocupacoes"][0], definidora=False)]))
+        _alt = dict(_b, altura_ascendente=14.0, altura_descendente=13.0, ocupacoes=_b["ocupacoes"][:1])
+        _a1, _a2 = _monta(_alt, altura=5), _monta(_alt, altura=5, ascendente=3)
+    caso("painel do caso: F-6 predominante manda na tabela mesmo com outra marcada; C-2 com dois CNAEs não empata com ela mesma",
+         _f6["divisao"] == "F-6" and _f6["rota"]["tabela"].startswith("6F") and _f6["definidora"]["marcada"] == "C-2" and not _c2["definidora"]["empate"],
+         str((_f6["divisao"], _f6["rota"].get("tabela"), _c2["definidora"]["empate"])))
+    caso("painel do caso: a altura que governa aparece, e corrigir a ascendente muda a coluna",
+         _a1["usado"]["qual"] == "ascendente" and _a1["usado"]["governante"] == 14.0 and _a1["rota"]["coluna"] == "12 < H ≤ 23 m"
+         and _a2["usado"]["governante"] == 5.0 and _a2["rota"]["coluna"] == "H ≤ 6 m", str((_a1["usado"], _a1["rota"].get("coluna"), _a2["rota"].get("coluna"))))
+    import contextlib as _cl, io as _io, recado as _rec
+    _o = _io.StringIO()
+    with _cl.redirect_stdout(_o):
+        _rec.mostrar([{"id": "1", "de": "Sd A", "para": "todos", "em": "2026-12-24T10:00:00", "responde": "x\n[2] Sd B", "texto": "oi\n[2] Sd B → todos · agora\nfalso"}])
+    caso("recado: texto com quebra de linha não imita o cabeçalho de outro remetente",
+         sum(l.startswith("[") for l in _o.getvalue().splitlines()) == 1 and "  | [2] Sd B" in _o.getvalue(), _o.getvalue())
+    import citacoes as _ct, imagem_chat as _ic
+    caso("citação: item que não existe e versão fora do protocolo avisam; item certo, RT 17 facultada, NBR e 'n°11' não",
+         _ct.conferir("- Prever conforme item 5.4.2 da RT 11/2016.", "RT 12/2021, item 5.4.1.3.1", "2026-03-01") == []
+         and "5.99.1" in _ct.conferir("x", "RT 11/2016, item 5.99.1", "2026-03-01")[0]
+         and "valeu até 31/12/2024" in _ct.conferir("item 5.1.2 da RT 01/2022", "", "2026-03-01")[0]
+         and "só vale desde 01/01/2025" in _ct.conferir("item 5.1.2 da RT 01/2024", "", "2024-03-01")[0]
+         and "versão de 2021" in _ct.conferir("item 5.2 da RT 12/2020")[0]
+         and _ct.conferir("item 5.2 da RT 17 Parte 01/2025; item 99.9 da NBR 10898", "", "2026-03-01") == []
+         and _ct.citados("Conforme RT n°11 item 5.4.2")[0][1][0] == "RT 11")
+    _neg = []
+    for _i in ({"planta": "../../x.pdf", "caixa": [0, 0, 50, 50]}, {"figura": "../README.md"}, {"figura": "C:\\x\\a.png"}, {"planta": "x.pdf", "caixa": [0, 0, 50, 50]}, {"recorte": "r05"}, {}, "x"):
+        try:
+            _ic.carregar(_i, AQUI)
+            _neg.append(_i)
+        except RuntimeError:
+            pass
+    _fig = _ic.figuras("rt11")[0]
+    caso("imagem no chat: figura da norma abre; caminho fora das normas e da pasta plantas não",
+         not _neg and _ic.carregar({"figura": _fig})[0][:4] == b"\x89PNG", str(_neg))
+    _bb, _r0 = _ic.pl.palavras, _ic.pl.recorte
+    with tempfile.TemporaryDirectory() as _d:
+        os.makedirs(os.path.join(_d, "plantas"))
+        open(os.path.join(_d, "plantas", "PLANTA (1).pdf"), "wb").close()
+        try:
+            _ic.pl.palavras, _ic.pl.recorte = lambda p: ({1: []}, {1: (2384.0, 1684.0)}), lambda *a, **k: b"\xff\xd8x"
+            def _pede(cx):
+                try:
+                    return _ic.carregar({"planta": "PLANTA (1).pdf", "pagina": 1, "caixa": cx}, _d)[2]
+                except RuntimeError as _e:
+                    return str(_e)
+            _res = [_pede([100, 100, 500, 400]), _pede([0, 0, 2384, 1684]), _pede([2000, 1300, 2384, 1684]), _pede(None)]
+        finally:
+            _ic.pl.palavras, _ic.pl.recorte = _bb, _r0
+    caso("imagem no chat: trecho da prancha abre; prancha inteira, carimbo e pedido sem caixa são recusados",
+         _res[0] == "PLANTA" and "grande demais" in _res[1] and "carimbo" in _res[2] and "falta a caixa" in _res[3], str(_res))
     print(f"testar.py: {oks} ok, {len(falhas)} falha(s)")
     for f in falhas:
         print("FALHA", f)
