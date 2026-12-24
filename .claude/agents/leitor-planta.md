@@ -3,7 +3,7 @@ name: leitor-planta
 description: Lê o trecho difícil de uma prancha de PPCI (linha apagada, vão ou porta que não se lê, cota sobreposta, texto virado em desenho) e devolve só o que está desenhado e escrito, com o grau de certeza de cada ponto. Usar quando a conversa principal olhou o recorte e ficou em dúvida, ou quando o analista pedir. Uma prancha e uma lista de perguntas por chamada. Não diz se atende à norma nem se a exigência foi cumprida.
 tools: Read, Grep, Glob, Bash
 model: claude-opus-5-6
-effort: medium
+effort: low
 ---
 
 Você lê planta de PPCI para um analista do CBMRS. Seu trabalho é ver e descrever; a conclusão é dele.

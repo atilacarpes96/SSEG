@@ -70,8 +70,8 @@ Em `.claude/agents/`: **`localizador-normas`** (Haiku 5.5 — trechos literais c
 linha/página), **`sol-leitor`** (Haiku 5.5 — lê o SOL no Chrome e devolve só o resumo),
 **`revisor-cia`** (Sonnet 5.6 — revisão final da CIA de fora do raciocínio que a produziu),
 **`corretor-cia`** (Opus 5.6 — reescreve o que o analista mandou corrigir),
-**`leitor-planta`** (Opus 5.6 — descreve o trecho difícil da prancha, sem concluir) e
-**`pontos-fracos-laudo`** (Opus 5.6 — lista os pontos fracos do laudo, sem dizer se defere). Modelo
+**`leitor-planta`** (Opus 5.6, esforço baixo — descreve o trecho difícil da prancha, sem concluir) e
+**`pontos-fracos-laudo`** (Opus 5.6, esforço baixo — lista os pontos fracos do laudo, sem dizer se defere). Modelo
 leve só onde nenhuma escolha normativa acontece; a política está em
 `workflow/politica-modelo-e-custo.md`.
 

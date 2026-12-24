@@ -303,6 +303,10 @@ def ler_cota(d):
             COTA[k] = round(u * 100)
 
 
+def cota_curta(custo):
+    return ("%.1f%% das 5 h e %.2f%% da semana" % (custo / US_PONTO_5H, custo / US_PONTO_SEM)).replace(".", ",")
+
+
 def cota_txt(custo, cota=None):
     """O gasto da rodada em % da cota (pelo custo) e, se houve leitura, como a conta ficou."""
     t = ("≈%.1f%% das 5 h e ≈%.2f%% da semana" % ((custo or 0) / US_PONTO_5H, (custo or 0) / US_PONTO_SEM)).replace(".", ",")
@@ -418,6 +422,8 @@ def estado(pasta, rodando=False):
     vistas = len(d.get("recortes") or [])
     d["resto"], d["resto_custo"] = n, round(n * (d["custo"] / vistas if d.get("custo") and vistas else US_IMAGEM), 2)
     d["resto_minutos"] = max(1, round(-(-n // LOTE) * 80 / 60)) if n else 0
+    d["cota_gasta"] = cota_curta(d["custo"]) if d.get("custo") else ""
+    d["resto_cota"] = cota_curta(d["resto_custo"]) if n else ""
     # achado de prancha que já foi trocada continua à vista, com o aviso
     if antes:
         pdfs = {p["arquivo"] for p in pl.plantas(pasta) if p["lado"] == "depois"}

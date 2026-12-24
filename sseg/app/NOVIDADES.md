@@ -4,6 +4,10 @@ Cada versão tem uma seção `## <versão>`. O GitHub copia a seção da versão
 página da release (passo "Notas da release" do `.github/workflows/sseg-app.yml`). Escrever para o
 analista: o que muda na tela e no dia a dia, sem nome de função.
 
+## 2.20.19
+
+- "Conferir plantas" (em teste, só para o Sd Carpes): o quadro "Achados da planta" mostra quanto a conferência gastou em % da cota (5 horas e semana), e o botão "Conferir o resto" mostra a estimativa antes do clique.
+
 ## 2.20.18
 
 - "Conferir plantas" (em teste, só para o Sd Carpes): botão "Conferir o resto", com o custo e o tempo estimados, manda ao Claude só os recortes que ele ainda não viu. Os achados novos se somam aos antigos sem perder as marcas, e prancha nova faz ele olhar só ela.

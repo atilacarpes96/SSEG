@@ -16,6 +16,7 @@ e o subtítulo `### Prompt para atualizar` seguido de um bloco de código com o 
 
 - **O que mudou:** análise, reanálise, leitura de planta e revisão final da CIA passam do Sonnet 5.5 alto para o **Sonnet 5.6 médio**; o `corretor-cia` passa do Opus 5.5 para o **Opus 5.6 médio** (decisão do Sd Carpes, depois do teste de 22/12). Empataram ou melhoraram na nota, em menos tempo.
 - **Dois subagentes novos, em Opus 5.6:** `leitor-planta` (trecho difícil da prancha: descreve o que vê e a certeza, sem concluir) e `pontos-fracos-laudo` (lista os pontos fracos do laudo de inviabilidade, sem dizer se defere). O Claude chama quando ficar em dúvida ou quando você pedir: "usa o leitor-planta na porta da sala 12", "lista os pontos fracos do laudo".
+- **Esforço baixo nos dois** (mesmo dia, ok do Sd Carpes): no teste baixo × médio acertaram o mesmo, com cerca de 10% menos custo. Análise, revisão e correção seguem no médio.
 - **Opus 5.6 na conversa:** só nos casos que a `ppci-revisao-cia` lista.
 - **Não mudou:** minuta, despacho e incorporação de norma (Sonnet 5.5 alto); pergunta rápida, notificação avulsa, `localizador-normas` e `sol-leitor` (Haiku 5.5).
 - **Onde:** `workflow/politica-modelo-e-custo.md`, `workflow/fluxos.json`, `.claude/agents/`, skills `ppci-analise-processo` e `ppci-revisao-cia`.

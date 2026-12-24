@@ -76,6 +76,8 @@ médio, que também é o modelo dos subagentes mecânicos (`localizador-normas`,
    o analista sobre um fundamento. O que pega erro é abrir o PDF, não o esforço. Esforço menor
    reduz o pensamento; texto mais curto se pede no prompt. O `corretor-cia` é exceção ao Sonnet porque é o
    texto que vai ao RT; o custo fica contido, ele só reescreve o que o analista mandou corrigir.
+   `leitor-planta` e `pontos-fracos-laudo` rodam em **esforço baixo** desde 23/12/2026: acertaram o mesmo que no
+   médio, com cerca de 10% menos custo. Análise, revisão e correção ficam no médio.
    *Histórico:* de 24 a 29/09/2026 o padrão foi Opus 5.5 médio, inclusive na revisão final; de
    30/09 a 05/10/2026, Sonnet 5.5 médio em toda conversa; até 07/10/2026, Haiku 4.5 nos
    subagentes e Sonnet 5.5 médio na pergunta rápida; de 06/10 a 22/12/2026, Sonnet 5.5 alto na análise e na

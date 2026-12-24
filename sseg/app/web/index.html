@@ -5681,7 +5681,7 @@ async function pintarPlantas(caixa, codigo) {
   const resto = e.em_dia && e.resto && !e.rodando ? el("button", { class: "bt",
     title: "Manda ao Claude só os recortes que ele ainda não viu, todos de uma vez. Os achados novos se somam a estes.",
     on: { click: async ev => { await api("conferir_plantas", [codigo, true], ev.currentTarget); avisar("Conferindo o resto por fora: pode seguir trabalhando."); pintarPlantas(caixa, codigo); } } },
-    selo("claude"), "Conferir o resto (" + e.resto + "), cerca de " + usd(e.resto_custo) + " e " + e.resto_minutos + " min") : null;
+    selo("claude"), "Conferir o resto (" + e.resto + "), cerca de " + usd(e.resto_custo) + (e.resto_cota ? " (≈" + e.resto_cota + ")" : "") + " e " + e.resto_minutos + " min") : null;
   if (e.em_dia && !e.rodando) botao.hidden = true;   // as mesmas pranchas não são pagas duas vezes
   const cartao = a => {
     const recs = el("div", { class: "pal-par" }, ...a.recortes.map(id => {
@@ -5719,7 +5719,7 @@ async function pintarPlantas(caixa, codigo) {
     !e.rodando && e.olhada ? el("p", { class: "sub" }, (ach.length ? "Aviso, não exigência: o Claude erra. Nada vai para a CIA sem você. " : "Nenhum achado nos recortes vistos. Isso não prova que a planta está certa. ") +
       "Ele viu " + ((cob.vistos || 0) + " de " + (cob.pedacos || 0)) + " pedaços das pranchas ativas" + (cob.mudancas ? " e " + cob.mudancas + " lugar(es) que mudaram" : "") + "." +
       ((cob.sem_texto || []).length ? " Não viu, por ter o texto em desenho: " + cob.sem_texto.join("; ") + "." : "") +
-      ((cob.ilegiveis || []).length ? " Não abriu: " + cob.ilegiveis.join("; ") + "." : "") + (e.obs ? " Obs.: " + e.obs : "")) : null,
+      ((cob.ilegiveis || []).length ? " Não abriu: " + cob.ilegiveis.join("; ") + "." : "") + (e.obs ? " Obs.: " + e.obs : "") + (e.cota_gasta ? " Gasto: " + usd(e.custo) + ", ≈" + e.cota_gasta + " da sua cota." : "")) : null,
     ach.length ? el("details", { open: ach.some(a => !a.resposta) }, el("summary", {}, "Ver os achados"), ...ach.map(cartao)) : null, pe].filter(Boolean));
 }
 SSEG.plantas = (codigo, ev) => {
