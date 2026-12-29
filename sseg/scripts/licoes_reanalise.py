@@ -9,6 +9,8 @@ analistas). As 17 lições foram aprovadas pelo Átila em 20/12/2026, com três 
   - a 10 só com a parte que tem norma: população por compartimento na planta (RT de Implantação, 6.3.6.1.2.4,
     Nota 02); distribuir a população limitada por laudo entre os compartimentos é aviso, não regra;
   - a 4 cita o item 5.8.4.1 da RT 11; a 12 só entra com as medidas exigidas para a ocupação, cada uma com a norma dela.
+Lições 105 a 138 (rodadas às cegas de 24 a 27/12 e o que o Sgt Brito apontou no A00045860AA001) aprovadas pelo Átila em 29/12/2026:
+licoes_105_138.py, com o que foi conferido no PDF; daqui mudaram a separação dos itens de desenho (126) e o aviso da compartimentação (136).
 Lições 103 e 104 (comparação do A00004190AC001 com a decisão) aprovadas pelo Átila em 23/12/2026: licoes_69_100.py; daqui mudou a linha da
 central de GLP (40), que não sai mais para área de armazenamento de revenda.
 Lições 69 a 100 (rodadas às cegas de 22 e 23/12) aprovadas pelo Átila em 23/12/2026: estão no licoes_69_100.py, com o que foi conferido
@@ -48,7 +50,7 @@ POP = re.compile(r"(?:\bPOPULA[ÇC][ÃA]O|\bPOP\b\.?|\bPO\.)\s*(TOTAL)?(?:[^=:\n
 PLACA = re.compile(r"placa|lota[çc][ãa]o|sinaliza[çc]", re.I)
 MEDIDA = re.compile(r"\b(\d{2,3}(?:[.,]\d)?)\s*[xX]\s*(\d{2,3}(?:[.,]\d)?)\b")
 DESATIVADA = re.compile(r"desativad[ao]s?", re.I)
-DESENHO = re.compile(r"linha de chamada|\bcor\b|na cor|em vermelho|fachada|sentido de abertura|hachur|representa[çc]",
+DESENHO = re.compile(r"linha de chamada|\bcor\b|na cor|em vermelho|fachada|sentido de abertura|hachur|\bescala\b|representa[çc]",
                      re.I)
 ABERTA = re.compile(r"perman\w+\s+(totalmente\s+)?abert|mantid\w+\s+(totalmente\s+)?abert|anexo\s+[\"“]?d\b", re.I)
 AMBIENTES = ("copa", "cozinha", "refeitório", "tesouraria", "cofre", "SAO", "depósito", "almoxarifado", "estoque",
@@ -98,7 +100,7 @@ ROTEIRO = [
     "Escada que passou de 2,20 m de largura: corrimão intermediário com segmentos de 1,20 m a 1,80 m e lanços de no "
     "mínimo 1,10 m (lição 4; RT 11, 5.8.4.1, alíneas a e b). Correção de uma exigência pode criar outra.",
     "Cadastro (campo 3, 4 e 5) se confere pelo JSON, sem planta (lição 7). No campo 4, ler se a medida está marcada "
-    "Sim ou Não (inclusive compartimentação), não só se ela aparece na lista (lição 15).",
+    "Sim ou Não (inclusive compartimentação), não só se ela aparece na lista (lição 15). O subcampo \"compartimentacao\" falso na ficha não prova o \"Não\" (lição 136).",
     "Na legenda, vale o rótulo junto ao desenho, não o quadro padrão de simbologia (lição 15).",
     "Notificação diz onde está o problema: prancha, pavimento, ambiente ou número do equipamento (lição 9).",
     "Achado novo que toca um item já dado como cumprido reabre o item e ele é decidido de novo (lição 11).",
@@ -274,7 +276,11 @@ def ambientes_citados(cia_txt):
 
 def itens_desenho(cia_txt):
     """Trechos da CIA que pedem algo de desenho (lição 20)."""
-    return [" ".join(p.split())[:120] for p in re.split(r"\n\s*-\s+", cia_txt or "") if DESENHO.search(p)]
+    import licoes_69_100 as l69
+    # 29/12/2026 (lição 126, A00004394AE001): sem o cabeçalho da CIA, e "1. Outros - A planta..." também abre item
+    ps = re.split(r"\n\s*(?:\d+\.\s*(?:Outros\s*)?)?-\s+", "\n" + l69.exigencias(cia_txt))[1:]
+    ps = [re.split(r"\n\s*\n|\n\s*\d+\.\s*Outros\b|\n\s*CBMRS \d", p)[0] for p in ps]
+    return [" ".join(p.split())[:120] for p in ps if DESENHO.search(p)]
 
 
 def recortes_ambientes(pdfs, nomes, destino, maximo=8):
@@ -545,24 +551,30 @@ def linhas_37_41(cia_txt, txt_antes, txt_depois, api, recortes=()):
     return L + linhas_42_45(cia, txt_depois, api)
 
 
+def compensatorias(api):
+    """(no campo 4, fora do campo 4): medidas que o laudo cita na parte das compensatórias e onde conferir cada uma (lições 42 e 108)."""
+    esp = (api or {}).get("especSeguranca") or {}
+    nomes = [((m.get("tipo") or {}).get("nome") or "").lower() for m in esp.get("medidas") or []]
+    laudo = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", (esp.get("laudo") or {}).get("txtClob") or "")).split())
+    m, no4, fora = COMPENSA.search(laudo), [], []
+    for nome, padrao, chave, planta in PROMESSAS if m else ():
+        if re.search(padrao, laudo[m.start():], re.I):
+            (no4 if any(chave in t for t in nomes) else fora).append(nome + (" (campo 4 e planta)" if planta else " (só campo 4 e memorial)"))
+    return no4, fora
+
+
 def linhas_42_45(cia_txt, txt_depois, api):
     """Laudo com promessa, isolamento por norma antiga, distância vertical e isolamento contestado (lições 42 a 45).
     Entra pela linhas_37_41, que a pré-análise e o treino às cegas já chamam."""
     L, api = [], api or {}
     esp = api.get("especSeguranca") or {}
     medidas = [(((m.get("tipo") or {}).get("nome") or ""), ((m.get("norma") or {}).get("nome") or "")) for m in esp.get("medidas") or []]
-    laudo = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", (esp.get("laudo") or {}).get("txtClob") or "")).split())
-    m = COMPENSA.search(laudo)
-    if m:
-        no4, fora = [], []
-        for nome, padrao, chave, planta in PROMESSAS:
-            if re.search(padrao, laudo[m.start():], re.I):
-                (no4 if any(chave in t.lower() for t, _ in medidas) else fora).append(
-                    nome + (" (campo 4 e planta)" if planta else " (só campo 4 e memorial)"))
-        if no4 or fora:
-            L.append("?? O laudo cita, na parte das medidas compensatórias: %s. Onde conferir está entre parênteses; detecção não se "
-                     "cobra em planta (RT 05 Parte 1.1, Anexo L). Ver se o laudo foi deferido (lição 42)." % "; ".join(
-                         (["no campo 4: " + ", ".join(no4)] if no4 else []) + (["NÃO achei no campo 4: " + ", ".join(fora)] if fora else [])))
+    no4, fora = compensatorias(api)
+    if no4 or fora:
+        L.append("?? O laudo cita, na parte das medidas compensatórias: %s. Onde conferir está entre parênteses; detecção não se "
+                 "cobra em planta, nem quando é compensatória de laudo deferido (RT 05 Parte 1.1, Anexo L; decisão do Átila, 29/12/2026). "
+                 "Ver se o laudo foi deferido (lição 42)." % "; ".join(
+                     (["no campo 4: " + ", ".join(no4)] if no4 else []) + (["NÃO achei no campo 4: " + ", ".join(fora)] if fora else [])))
     iso = [n for t, n in medidas if "isolamento" in t.lower()]
     if not iso:
         return L
@@ -608,7 +620,8 @@ def secao(pasta, api, marcos_lista=None, cia_txt="", tem_anterior=False, anterio
     """tem_anterior: a pasta tem o cadastro da análise anterior ("O que mudou no cadastro" já sai na pré-análise)."""
     import licoes_46_67 as l46
     import licoes_69_100 as l69
-    L = ["== Conferências da reanálise (lições aprovadas de 20 a 23/12/2026: licoes_reanalise.py, licoes_46_67.py e licoes_69_100.py) =="]
+    import licoes_105_138 as l105
+    L = ["== Conferências da reanálise (lições aprovadas de 20 a 29/12/2026: licoes_reanalise.py, licoes_46_67.py, licoes_69_100.py e licoes_105_138.py) =="]
     meio = entre_analises(marcos_lista)
     if meio:
         L.append("!! Entre a última CIA e esta análise: %s. Item que sumiu pode ter saído por isso, e não por correção "
@@ -746,5 +759,5 @@ def secao(pasta, api, marcos_lista=None, cia_txt="", tem_anterior=False, anterio
     for r in ressalvas(cia_txt):
         L.append("?? Item da CIA anterior com ressalva de dispensa: \"%s...\". Dado sem mudança = dispensado pela própria "
                  "CIA, não REITERO; o resto é aviso (lição 18)." % r)
-    L += ["", "Roteiro da reanálise:"] + ["  - " + r for r in ROTEIRO + l46.ROTEIRO + l69.ROTEIRO]
+    L += ["", "Roteiro da reanálise:"] + ["  - " + r for r in ROTEIRO + l46.ROTEIRO + l69.ROTEIRO + l105.ROTEIRO]
     return "\n".join(L) + "\n\n"

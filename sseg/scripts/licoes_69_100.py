@@ -702,7 +702,8 @@ def baixar_citados(pasta, api, buscar, cia_txt):
             with open(os.path.join(pasta, "documentos", "%d-citado.pdf" % i), "wb") as fh:
                 fh.write(dados)
             n += 1
-    return n
+    import licoes_105_138 as l105  # 29/12/2026 (lições 106 e 122): comprovante atual e anterior, também na existente regularizada
+    return n + l105.baixar_comprovantes(pasta, api, buscar, cia_txt)
 
 
 def _doc_local(pasta, i):
@@ -722,10 +723,11 @@ def linhas_documentos(cia_txt, anterior, api, cia_id=None, pasta=None, pdfs=()):
         if not i:
             L.append("?? A CIA cita %s e não achei arquivo desse tipo no processo (lição 97)." % nome)
             continue
-        novo = i not in antes if antes is not None else i > int(cia_id) if cia_id else None
+        # 29/12/2026 (lição 105): número maior que o da CIA é arquivo novo; menor não prova que é o documento já lido
+        novo = i not in antes if antes is not None else True if cia_id and i > int(cia_id) else None
         L.append("%s %s, arquivo mais recente %d%s: %s (lição 97)." % (
             "  " if novo else "??", N, i, " de " + d if d else "", "arquivo novo, enviado depois da CIA" if novo else
-            "sem como saber se é novo" if novo is None else "mesmo arquivo da análise anterior. " + ("O RT explica a divergência na planta: perguntar, sem propor REITERO (lição 101)" if nome == "ART/RRT" and explicacoes_da_art(pdfs)
+            "\"não dá para ver\": a ordem dos números não prova que é o mesmo documento; ler a data de emissão. Nunca REITERO por isso (lição 105)" if novo is None else "mesmo arquivo da análise anterior. " + ("O RT explica a divergência na planta: perguntar, sem propor REITERO (lição 101)" if nome == "ART/RRT" and explicacoes_da_art(pdfs)
                                                     else "Propor REITERO, com confirmação do analista")))
         arq = _doc_local(pasta, i)
         if not arq:
@@ -771,7 +773,8 @@ def linhas_explicacao_art(cia_txt, pdfs):
 SILO = (("açúcar (B.20.1.1: chuveiros tipo dilúvio nas correias transportadoras e nos elevadores de caneca; exceções: ar comprimido no transporte a granel e, nas correias, "
          "umedecimento, B.20.1.1.1)", r"a[çc][úu]car"),
         ("túnel de serviço (B.20.2.1, a: resfriamento acima de 100 m; B.17.3.2: também no túnel que os hidrantes não cobrem por inteiro)", r"t[úu]ne(?:l|is)\b"),
-        ("transportador de correia totalmente enclausurado (B.20.2.1, b: resfriamento no interior)", r"transportador|\bcorreias?\b|enclausurad|\bredler|\bfita\b"),
+        ("transportador de correia totalmente enclausurado (B.20.2.1, b: resfriamento no interior)", r"transportador|\bcorreias?\b|enclausurad|\bredler|\bfita\b|"
+         r"\besteiras?\b[^|]{0,40}(?:fechad|enclausurad|cobert)"),  # esteira: lição 121
         ("secador (B.16.3: resfriamento só se não der para atender o abafamento do B.16.1 nem a alternativa do B.16.2)", r"\bsecador(?:es)?\b|abafamento"))
 
 
@@ -927,7 +930,7 @@ def camadas_da_rodada(cia_txt, pdfs):
             c = (inv.get("por_camada") or {}).get(nome) or {}
             t = _limpo(c.get("texto") or "")
             k = cm.medida_da_camada(nome)[0]
-            por[nome or "(fora de camada)"] = {"tracos": c.get("tracos", 0), "texto": t[:2500] if k in cita else "%d palavras" % len(t.split())}
+            por[nome or "(fora de camada)"] = {"tracos": c.get("tracos", 0), "vermelho": c.get("vermelho", 0), "texto": t[:2500] if k in cita else "%d palavras" % len(t.split())}
         out[_base(f)] = por
     return out
 
@@ -935,7 +938,8 @@ def camadas_da_rodada(cia_txt, pdfs):
 # ------------------------------------------------------------------ montagem
 
 def linhas(cia_txt, antes, depois, api, anterior, destino, rel=lambda a: a, meio=(), eventos=(), corte=None, cia_id=None, pasta=None):
-    """Todas as linhas das lições 69 a 104 que dependem da pasta. Cada bloco falha sozinho."""
+    """Todas as linhas das lições 69 a 138 que dependem da pasta. Cada bloco falha sozinho."""
+    import licoes_105_138 as l105
     L = []
     partes = (("recurso", lambda: linhas_recurso(meio, eventos, corte)),
               ("documentos", lambda: linhas_documentos(cia_txt, anterior, api, cia_id, pasta, depois)),
@@ -950,7 +954,8 @@ def linhas(cia_txt, antes, depois, api, anterior, destino, rel=lambda a: a, meio
               ("distância", lambda: linhas_percurso(antes, depois)),
               ("notas", lambda: linhas_notas(antes, depois)),
               ("frases", lambda: linhas_frases(cia_txt, antes, depois, destino, rel)),
-              ("assuntos da CIA", lambda: linhas_assuntos(cia_txt, antes, depois, api, destino, rel)))
+              ("assuntos da CIA", lambda: linhas_assuntos(cia_txt, antes, depois, api, destino, rel)),
+              ("lições 105 a 138", lambda: l105.linhas(cia_txt, antes, depois, api, anterior, destino, rel, eventos, pasta)))
     for nome, f in partes:
         try:
             L += f()

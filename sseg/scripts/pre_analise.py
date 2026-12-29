@@ -193,7 +193,9 @@ def _ficha_comparar(api):
            for m in (api.get("especSeguranca") or {}).get("medidas") or []}
     # 20/12/2026 (lição 15): a medida pode seguir na lista com a marcação trocada; o diff só pelo nome não via
     marca = {((m.get("tipo") or {}).get("nome") or "?"): "compartimentação %s, inviabilidade %s" % (
-        "Sim" if m.get("compartimentacao") else "Não", m.get("inviabilidade") or "—")
+        # lição 136 (29/12/2026): falso no subcampo não prova que a medida foi marcada "Não"
+        "Sim" if m.get("compartimentacao") else "Não" + (" no subcampo do SOL (conferir na tela)" if "ompartimenta" in ((m.get("tipo") or {}).get("nome") or "") else ""),
+        m.get("inviabilidade") or "—")
         for m in (api.get("especSeguranca") or {}).get("medidas") or []}
     def risco(r):  # 29/11/2026: "dados em branco" do campo 5 era exigência que o diff não via (A00049826AA001)
         dados = ["%s %s" % (k, r[k]) for k in ("classe", "volume", "capacidade", "outros") if r.get(k) not in (None, "")]

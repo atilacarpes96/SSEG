@@ -341,3 +341,16 @@ colega decidiu). A pré-análise da reanálise traz as conferências automática
   "mantendo a mesma informação em planta baixa" é pedido separado; prancha idêntica é "planta não atualizada", com pergunta ao analista,
   sem REITERO automático. **Área de armazenamento de GLP, M-2 (104):** não é central; ler a classe e os kg de cada área na planta e
   comparar a soma com o cadastro (RT de Implantação, 7.3, b).
+- **Lições 105 a 138 (aprovadas em 29/12/2026; `licoes_105_138.py`).** **Documento (105, 106, 122, 123):** só é "o mesmo" com arquivo igual ou
+  data de emissão lida; número menor que o da CIA não prova, e sem prova é "não dá para ver", nunca REITERO. Na existente **regularizada** com
+  mais de uma predominante, montar o quadro ocupação, atividade comprovada e data até 26/12/2013 (RT 05 Parte 07, 6.2.1.2.1); na não
+  regularizada basta a existência. **Laudo (107 a 109):** compensatória de laudo deferido fora do campo 4 é pergunta ao analista (CIA ou CA);
+  detecção não se cobra em planta, nem quando é compensatória de laudo deferido (decisão do Átila). **Silos (110, 111, 121):** somar todos e
+  comparar com 50 t (RT 22, 2.3, a); a norma não dá densidade, e até 50 t a finalidade ainda conta. **Implantação e cortes (112 a 114, 130):**
+  edificação sem planta baixa é item próprio, com a área; dos cortes, reiterar só os que faltam. **Detecção numa só unidade (116):** conferir a
+  abrangência e o isolamento com as vizinhas (RT 18, 9.4). **População (117, 118, 133, 135, 137, A00045860AA001):** redução sem nota pede o
+  critério; hall não está entre as exclusões do 5.3.4 da RT 11; copa mantida em D-2 vai para F-8; a soma da planta se compara com o campo 3
+  sempre, mesmo que a CIA anterior não tenha apontado. **Desenho (119, 120, 124 a 129):** prancha nova não se compara com a planta geral;
+  escala medida por cotas é indício. **Porta que perdeu o Anexo D (134):** conferir o sentido de abertura, exigência nova e não REITERO.
+  **Subcampo da compartimentação (136):** falso não prova a marcação "Não". **Rota dividida na escada (138, A00045860AA001):** somar "até a
+  escada" e "da escada até a saída"; só deixa de contar em escada enclausurada de verdade (RT 11, Tabela 3, Nota H, e 5.7).

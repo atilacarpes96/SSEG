@@ -814,8 +814,8 @@ def main():
         l97 = _l69.linhas_documentos("seguintes inconformidades: corrigir a ART. Falta comprovação da existência.", None, {"x": 1}, 500)
     finally:
         _l46.arquivos_do_processo = _arq
-    caso("lição 97: arquivo com número maior que o da CIA é novo; menor é o mesmo, com proposta de REITERO",
-         len(l97) == 2 and "arquivo novo" in l97[0] and l97[1].startswith("??") and "REITERO" in l97[1], str(l97))
+    caso("lições 97 e 105: arquivo com número maior que o da CIA é novo; menor não prova que é o mesmo e não leva a REITERO",
+         len(l97) == 2 and "arquivo novo" in l97[0] and l97[1].startswith("??") and "não dá para ver" in l97[1] and "ropor REITERO" not in l97[1], str(l97))
     _blo = _l69.blocos
     nota101 = "* Sem armazenamento de açúcar e | túneis de serviço. | * Devido a inconsistência no sistema do CREA, o número | não aparece na ART. O número correto é 11575."
     _l69.blocos = lambda f: ((1, 0, 0, 1, 1, nota101),) if f == "nota.pdf" else ((1, 0, 0, 1, 1, "SILO | SECADOR"),)
@@ -830,7 +830,7 @@ def main():
         _l69.blocos, _l46.arquivos_do_processo = _blo, _arq
     caso("lição 101: explicação do RT para a ART é mostrada com pergunta, sem propor REITERO; sem explicação, nada muda",
          len(a101) == 1 and "11575" in a101[0] and "açúcar" not in a101[0] and "Perguntar" in a101[0] and b101 == []
-         and "sem propor REITERO" in d101[0] and "Propor REITERO" in d101[1], str((a101, d101)))
+         and not any("Propor REITERO" in x for x in d101) and "não dá para ver" in d101[1], str((a101, d101)))
     caso("lição 102: silo traz os quatro fatos com os itens da RT 22; fora de silo, nada",
          len(s102) == 5 and all(any(i in x for x in s102) for i in ("B.20.1.1", "B.20.2.1, a", "B.20.2.1, b", "B.16.3", "B.17.3.2"))
          and "nada escrito" in s102[3] and "SECADOR" in s102[4] and n102 == [], str(s102))
@@ -860,6 +860,46 @@ def main():
     caso("lição 104: soma as áreas de GLP da planta e compara com o cadastro; linha da central só quando é central",
          "soma 12.480 kg" in g104[0][0] and g104[0][0].startswith("  ") and "total não está escrito" in g104[0][0] and g104[1][0].startswith("!!")
          and v104[0].startswith("??") and _l69.linhas_area_glp(["planta.pdf"], {}) == [] and cen104 == [False, True, True], str((g104, v104, cen104)))
+    # Lições 105 a 138 (rodadas de 24 a 27/12 e apontamentos do Sgt Brito, aprovadas em 29/12/2026)
+    import licoes_105_138 as _l105
+    caso("lições 105 a 138: tudo vazio não gera linha nem quebra", _l105.linhas("", [], [], {}, None, "") == [], str(_l105.linhas("", [], [], {}, None, "")))
+    ex105 = "seguintes inconformidades:\n- "
+    tx105 = {"a_PLANTA_BAIXA.pdf": ["PORTA MANTIDA TOTALMENTE ABERTA CONFORME ANEXO D"],
+             "d_PLANTA_BAIXA.pdf": ["ROTA 04 24,23m - DESDE SALA 101 ATÉ A ESCADA 18,25m - DESDE A ESCADA ATÉ A SAÍDA", "SALA | A=34,94m² Ocupação D2 População = 5", "Detecção automática de incêndio"],
+             "d_IMPLANTACAO.pdf": ["Silo 01 | 15,00 m³", "Silo 02 | 15,00 m³", "Silo 03 | 60,00 m³", "DEPÓSITO 372,10m²", "TERRENO 5.000,00m²"]}
+    guarda = _l69.blocos, _l105.texto_todo, _l105._rec, _lr.texto_pdf
+    _l69.blocos = lambda f: tuple((1, 10 * i, 10 * i, 10 * i + 5, 10 * i + 5, t) for i, t in enumerate(tx105.get(f, ())))
+    _l105.texto_todo, _l105._rec, _lr.texto_pdf = (lambda f: (" ".join(tx105[f]), "")), (lambda *a, **k: None), (lambda f: "\n".join(tx105[f]))
+    try:
+        pa, pb, im = "a_PLANTA_BAIXA.pdf", "d_PLANTA_BAIXA.pdf", "d_IMPLANTACAO.pdf"
+        s110 = _l105.linhas_silos(ex105 + "dispensa da RT 22 nos silos.", [im], "", str)
+        i112 = _l105.linhas_implantacao(ex105 + "falta a planta baixa.", [im, pb], {}, set())
+        d134, d116 = _l105.linhas_termos(ex105 + "rever o Anexo D.", [pa], [pb]), _l105.linhas_deteccao([pa], [pb])
+        e138 = _l105.linhas_escadas([pb])
+        p137 = [[x for x in _l105.linhas_populacao("", [(pb, None)], {"caracteristica": {"populacaoTotal": n}}, "", str) if "lição 137" in x] for n in (9, 5)]
+        c137 = _l105.compartimentos(pb)
+    finally:
+        _l69.blocos, _l105.texto_todo, _l105._rec, _lr.texto_pdf = guarda
+    caso("lição 110: soma dos silos em m³ vira faixa em toneladas com a densidade declarada como suposta", len(s110) == 1 and "90 m³ = 54 a 72 t" in s110[0] and "SUPOSTA" in s110[0], str(s110))
+    caso("lição 112: área da implantação sem planta baixa é pergunta, e o terreno não entra", len(i112) == 1 and i112[0].startswith("??") and "372.10" in i112[0] and "5000" not in i112[0], str(i112))
+    caso("lição 134: Anexo D retirado leva a conferir a abertura, sem REITERO", any("lição 134" in x and "não REITERO" in x for x in d134), str(d134))
+    caso("lição 116: detecção que entrou pede abrangência e isolamento, não detector em planta", len(d116) == 1 and "não cobrança de detector" in d116[0], str(d116))
+    caso("lição 137: soma da planta diferente do campo 3 é pergunta; igual, nada", len(p137[0]) == 1 and p137[0][0].startswith("??") and p137[1] == [] and c137[0][1:4] == ("D-2", 34.94, 5), str((p137, c137)))
+    caso("lição 138: rota dividida na escada soma os dois trechos", len(e138) == 1 and "42,48 m" in e138[0], str(e138))
+    laudo105 = {"especSeguranca": {"laudo": {"txtClob": "<p>Como medida compensatória: detecção automática de incêndio.</p>"}, "medidas": [{"tipo": {"nome": "Extintores"}}]}}
+    l108 = [_l105.linhas_laudo(laudo105, [{"tipo": "inviabilidade", "data": "2026-12-01", "resultado": r}]) for r in ("Deferido", "Indeferido")]
+    caso("lição 108: compensatória de laudo deferido fora do campo 4 vira pergunta CIA ou CA; indeferido, não",
+         any(x.startswith("!!") and "CIA" in x for x in l108[0]) and not any(x.startswith("!!") for x in l108[1]), str(l108))
+    c109 = _lr.linhas_42_45("", "", laudo105)
+    caso("lições 42 e 109: detecção compensatória de laudo deferido não se cobra em planta", any("nem quando é compensatória de laudo deferido" in x for x in c109), str(c109))
+    e106 = _l105.extrato("Certidão. Prédio comercial com 350,00 m², existente em 26/12/2013. Proprietário Fulano CPF 000.000.000-00. Emitida em 03/11/2026")
+    caso("lição 106: do comprovante saem emissão, área e atividade, sem nome nem CPF",
+         e106["emissao"] == "03/11/2026" and e106["areas"] == ["350,00"] and "comercial" in e106["atividades"] and e106["cita_2013"] and "Fulano" not in str(e106) and "000.000" not in str(e106), str(e106))
+    d126 = _lr.itens_desenho("cabeçalho\n- representação antiga\nseguintes inconformidades:\n1. Outros - A planta não está na escala indicada;\n\n- A edificação deverá ser hachurada;\n- Corrigir a ART.")
+    caso("lição 126: itens de desenho com \"1. Outros -\" e escala, sem o cabeçalho", len(d126) == 2 and "escala" in d126[0], str(d126))
+    m136 = {"especSeguranca": {"medidas": [{"tipo": {"nome": "Compartimentação Vertical"}, "compartimentacao": False}]}}
+    caso("lição 136: subcampo falso é pergunta e só com a compartimentação na CIA",
+         len(_l105.linhas_compartimentacao(ex105 + "marcar a compartimentação vertical", m136)) == 1 and _l105.linhas_compartimentacao(ex105 + "ART", m136) == [])
     c91 = _l69.citacoes("seguintes inconformidades:\n- Antecâmara, itens 5.12.3.2.2 e 5.12.3.2.3 e Tabela 1 da RT CBMRS nº 11 - Parte 01/2016.")
     caso("lição 91: itens e tabela citados na CIA ligados à norma, com o texto da base",
          [(x[0], x[2], x[3]) for x in c91] == [("RT11", "item", "5.12.3.2.2"), ("RT11", "item", "5.12.3.2.3"), ("RT11", "tabela", "1")]
