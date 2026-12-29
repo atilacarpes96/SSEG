@@ -362,6 +362,8 @@ def termos_dos_itens(cia_txt):
     out = [x for x in TERMOS_ITEM if re.search(r"\b%s" % re.escape(sa(x)), txt)] + ambientes_citados(cia_txt)
     if l69.FOTO.search(cia_txt):
         out = list(l69.TERMOS_FOTO) + out
+    if re.search(r"reserva tecnica|reservatorio|\brti\b|total hidrante", txt):  # 29/12/2026 (lição 190): o mesmo elemento com quatro nomes
+        out += ["reserva técnica", "reservatório", "RTI", "total hidrante"]
     return list(dict.fromkeys(out))
 
 
@@ -602,10 +604,13 @@ def docs_resumo(api):
     """ARTs e documentos/procurações dos envolvidos, sem nome de pessoa (lições 29 e 36). O mais recente de cada papel
     é o de maior id de arquivo (o SOL numera em ordem de inclusão)."""
     import documentos
+    import licoes_139_193 as l139
     out, maior = [], {}
+    quem = {i: rot for rot, i, _e, _t in l139.envolvidos(api)}  # 29/12/2026 (lição 182): dois proprietários, dois "mais recentes"
     for d in documentos.lista(api):
-        out.append({"papel": d["papel"], "arquivo": d["nome"], "id": d["id"]})
-        maior[d["papel"]] = max(maior.get(d["papel"], 0), d["id"])
+        papel = quem.get(d["id"], d["papel"])
+        out.append({"papel": papel, "arquivo": d["nome"], "id": d["id"]})
+        maior[papel] = max(maior.get(papel, 0), d["id"])
     for a in ((api or {}).get("especSeguranca") or {}).get("arts") or []:
         arq = a.get("arquivo") if isinstance(a, dict) else None
         if isinstance(arq, dict) and arq.get("id"):
@@ -621,7 +626,8 @@ def secao(pasta, api, marcos_lista=None, cia_txt="", tem_anterior=False, anterio
     import licoes_46_67 as l46
     import licoes_69_100 as l69
     import licoes_105_138 as l105
-    L = ["== Conferências da reanálise (lições aprovadas de 20 a 29/12/2026: licoes_reanalise.py, licoes_46_67.py, licoes_69_100.py e licoes_105_138.py) =="]
+    import licoes_139_193 as l139
+    L = ["== Conferências da reanálise (lições aprovadas de 20 a 29/12/2026: licoes_reanalise.py, licoes_46_67.py, licoes_69_100.py, licoes_105_138.py e licoes_139_193.py) =="]
     meio = entre_analises(marcos_lista)
     if meio:
         L.append("!! Entre a última CIA e esta análise: %s. Item que sumiu pode ter saído por isso, e não por correção "
@@ -759,5 +765,5 @@ def secao(pasta, api, marcos_lista=None, cia_txt="", tem_anterior=False, anterio
     for r in ressalvas(cia_txt):
         L.append("?? Item da CIA anterior com ressalva de dispensa: \"%s...\". Dado sem mudança = dispensado pela própria "
                  "CIA, não REITERO; o resto é aviso (lição 18)." % r)
-    L += ["", "Roteiro da reanálise:"] + ["  - " + r for r in ROTEIRO + l46.ROTEIRO + l69.ROTEIRO + l105.ROTEIRO]
+    L += ["", "Roteiro da reanálise:"] + ["  - " + r for r in ROTEIRO + l46.ROTEIRO + l69.ROTEIRO + l105.ROTEIRO + l139.ROTEIRO]
     return "\n".join(L) + "\n\n"

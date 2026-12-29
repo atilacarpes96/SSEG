@@ -69,12 +69,13 @@ def itens_repetidos(cia_txt):
     """[(seção A, seção B, resumo)] de exigências que pedem a mesma coisa em dois lugares da CIA (lição 46)."""
     vazias = {"dever", "confor", "rtcbmr", "resolu", "tecnic", "cbmrs", "parte", "item", "segura", "incend", "contra", "medida", "planta",
               "aprese", "observ", "repres", "aplica", "edific", "norma", "anexo", "tabela", "area", "areas", "risco", "riscos", "sendo", "como",
-              "locali", "implan", "identi", "indica", "exigid", "ppci", "demais", "para", "pela", "pelo"}
+              "locali", "implan", "identi", "indica", "exigid", "ppci", "demais", "para", "pela", "pelo",
+              "compen", "laudo", "inviab", "deferi"}  # 29/12/2026 (lição 140): ter o laudo em comum não é o mesmo pedido
     def raizes(t):
         t = re.sub(r"\bconforme\b.*?(?:\.\s+(?=[A-Z])|$)", " ", _sa(t))   # a citação da norma não é o pedido
         return {w[:6] for w in re.findall(r"[a-z]{4,}", t.lower())} - vazias
     def alvo(t):  # alarme e extintor com o mesmo texto padrão são pedidos diferentes
-        return {k for k in ("alarme", "acionador", "extintor", "hidrante", "sinaliza", "ilumina", "brigada") if k in _sa(t).lower()}
+        return {k for k in ("alarme", "acionador", "extintor", "hidrante", "sinaliza", "ilumina", "brigada", "detec", "chuveiro") if k in _sa(t).lower()}
     geral = re.compile(r"elemento|corre[çc]|geral|ocupa|risco|localiza", re.I)
     pedido = lambda t: re.split(r"\bconforme\b|\.\s+(?=[A-ZÀ-Ú])", t)[0]  # noqa: E731 — só o primeiro pedido do item
     its = [(s, t, raizes(t), raizes(pedido(t))) for s, t in itens(cia_txt) if not re.search(r"j[áa] citad|devem ser inativad", t, re.I)]
@@ -84,6 +85,8 @@ def itens_repetidos(cia_txt):
             if sa != sb and not geral.search(sa) and not geral.search(sb):   # duas medidas ou duas pessoas diferentes
                 continue
             if alvo(sa + ta) != alvo(sb + tb) and alvo(sa + ta) and alvo(sb + tb):
+                continue
+            if alvo(sa + ta) != alvo(sb + tb) and re.search(r"compensat|inviabilidade", _sa(ta), re.I) and re.search(r"compensat|inviabilidade", _sa(tb), re.I):
                 continue
             corte = 0.6 if sa != sb else 0.85
             if any(len(x & y) >= max(3, corte * min(len(x), len(y))) for x, y in ((ra, rb), (pa, pb))):

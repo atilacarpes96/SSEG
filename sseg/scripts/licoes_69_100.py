@@ -703,7 +703,8 @@ def baixar_citados(pasta, api, buscar, cia_txt):
                 fh.write(dados)
             n += 1
     import licoes_105_138 as l105  # 29/12/2026 (lições 106 e 122): comprovante atual e anterior, também na existente regularizada
-    return n + l105.baixar_comprovantes(pasta, api, buscar, cia_txt)
+    import licoes_139_193 as l139  # 29/12/2026 (lições 144, 149 e 181): documentos dos envolvidos, só quando a CIA pede
+    return n + l105.baixar_comprovantes(pasta, api, buscar, cia_txt) + l139.baixar(pasta, api, buscar, cia_txt)
 
 
 def _doc_local(pasta, i):
@@ -837,14 +838,33 @@ def linhas_recurso(meio, eventos, corte=None):
 
 # ------------------------------------------------------------------ texto das normas citadas (lição 91) e camadas (lição 93)
 
-NORMAS = ((r"implanta[çc][ãa]o do SOL|RT de Implanta", "RTISOL", "RTISOL"),
+NORMAS = ((r"implanta[çc][ãa]o do SOL|RT de Implanta|\bRT\s+(?:do\s+)?SOL\b|\bRTISOL\b", "RTISOL", "RTISOL"),
           (r"n[º°o.]*\s*0?5\b[^;\n]{0,25}parte\s*0?7|parte\s*0?7", "RT_05_Parte_07", "RT 05 Parte 07"),
           (r"n[º°o.]*\s*0?5\b[^;\n]{0,25}parte\s*0?8", "RT05P08", "RT05P08"),
           (r"n[º°o.]*\s*0?5\b[^;\n]{0,25}parte\s*0?1", "RTCBMRS_5_parte_1_-_1_2016_-_ppci_na_forma_completa", "RTCBMRS 5 parte 1 - 1 2016 - ppci na forma completa"),
           (r"(?:RT\s*CBMRS|RTCBMRS|\bRT\b|Resolu[çc][ãa]o T[ée]cnica(?: CBMRS)?)\s*n?[º°o.]*\s*(\d{1,2})\b", None, None))
 FIXAS = {1: ("RT_CBMRS_01_Diretrizes_Básicas_de_Segurança_Contra_Incêndio", "RT CBMRS 01 – Diretrizes Básicas de Segurança Contra Incêndio"),
+         2: ("RT_CBMRS_02_Termos_e_Definições", "RT CBMRS 02 – Termos e Definições"),
          4: ("RT_CBMRS_04_Isolamento_de_Riscos", "RT CBMRS 04 – Isolamento de Riscos")}
 PASTA_NORMAS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "normas")
+
+
+IT_IN = re.compile(r"\b(IT|IN|Instru[çc][ãa]o (?:T[ée]cnica|Normativa))\s*(?:(?:do\s+)?(?:CBPMESP|CBMRS))?\s*(?:n[º°o.]*\s*)?(\d{1,3})\b(?:[^;.\n]{0,15}?\bparte\s*0?(\d))?")
+
+
+def _normas_no(trecho):
+    """[(início, (md, pdf))] de cada norma citada no trecho, na ordem do texto (29/12/2026, lição 189: também IT, IN e RT SOL)."""
+    out = []
+    for p, md, pdf in NORMAS:
+        for m in re.finditer(p, trecho, re.I):
+            if not any(a < m.end() and m.start() < b for a, b, _n in out):
+                out.append((m.start(), m.end(), (md, pdf) if md else FIXAS.get(int(m.group(1)), ("RT%02d" % int(m.group(1)),) * 2)))
+    for m in IT_IN.finditer(trecho):
+        it = m.group(1) == "IT" or "cnica" in m.group(1)
+        out.append((m.start(), m.end(), (("IT%02d" % int(m.group(2)) + ("P" + m.group(3) if m.group(3) else "")) if it else "IN%s" % m.group(2),) * 2))
+    if any(n[0] != "RT05" and "RT05" in n[0].replace("_", "") or n[0].startswith("RTCBMRS_5") for _a, _b, n in out):  # "RT 05 ... Parte 07": vale a parte
+        out = [x for x in out if x[2][0] != "RT05"]
+    return [(a, n) for a, _b, n in sorted(out)]
 
 
 def _norma(trecho):
@@ -852,7 +872,21 @@ def _norma(trecho):
         m = re.search(p, trecho, re.I)
         if m:
             return (md, pdf) if md else FIXAS.get(int(m.group(1)), ("RT%02d" % int(m.group(1)),) * 2)
-    return None
+    ns = _normas_no(trecho)
+    return ns[0][1] if ns else None
+
+
+def _norma_do_item(fr, ini, fim, ns):
+    """A norma de um item: a que vem depois dele com "da/do" ("item 5.1 da RT 11"); senão a última antes; senão a próxima (lição 189)."""
+    if re.match(r"\W*(?:d[ao]s?|n[ao]s?)\s+mesm", fr[fim:], re.I):
+        ns = [x for x in ns if x[0] < ini]  # "da mesma RTCBMRS": é a de antes, nunca a próxima
+    dep, ant = next((x for x in ns if x[0] >= fim), None), [x for x in ns if x[0] < ini]
+    if dep and (not ant or re.fullmatch(r"(?:[\s,;()\"“”'e\d.–-]|al[íi]neas?|letras?|\b[a-z]\b|it(?:em|ens)|tabelas?|notas?)*\bd[ao]\s*", fr[fim:dep[0]], re.I)):
+        return dep[1]
+    return ant[-1][1] if ant else None
+
+
+ITENS = re.compile(r"\bit(?:em|ens)\s+((?:\d{1,2}(?:\.\d{1,2})+|al[íi]neas?|\be\b|\b[a-h]\b|[\s,;()\"“”'])+)", re.I)
 
 
 def citacoes(cia_txt):
@@ -861,11 +895,16 @@ def citacoes(cia_txt):
     for par in re.split(r"\n\s*\n|\n\s*-\s", exigencias(cia_txt)):
         t = " ".join(par.split())
         for fr in re.split(r"(?<=[a-z0-9)])[.;:]\s+(?=[A-ZÀ-Ú])", t):
-            ultima = _norma(fr) or _norma(t) or ultima
+            antes, ultima = ultima, _norma(fr) or _norma(t) or ultima
             if re.search(r"\bNBR\b", fr) and not _norma(fr):
                 continue
-            for n in dict.fromkeys([m.group(0) for m in ITEM.finditer(fr)] + re.findall(r"\bitem\s+(\d{1,2}\.\d{1,2})(?![\d.]*\d)", fr, re.I)):
-                out.append((ultima or (None, None)) + ("item", n))
+            # 29/12/2026 (lição 139): "itens 6.1 e 6.2" também conta
+            achados = [(m.start(), m.end(), m.group(0)) for m in ITEM.finditer(fr)] + [
+                (m.start(1) + x.start(), m.start(1) + x.end(), x.group(0)) for m in ITENS.finditer(fr) for x in re.finditer(r"(?<![\d.])\d{1,2}\.\d{1,2}(?![\d.]*\d)", m.group(1))]
+            ns = _normas_no(fr)
+            for a, b, n in sorted(achados):
+                mesma = re.match(r"\W*(?:d[ao]s?|n[ao]s?)\s+mesm", fr[b:], re.I)
+                out.append((_norma_do_item(fr, a, b, ns) or (antes if mesma else None) or ultima or (None, None)) + ("item", n))
             for tipo, n in re.findall(r"\b(Tabela|Figura)\s+(\d{1,2})\b", fr, re.I):
                 out.append((ultima or (None, None)) + (tipo.lower(), n))
     return list(dict.fromkeys(out))
@@ -938,8 +977,9 @@ def camadas_da_rodada(cia_txt, pdfs):
 # ------------------------------------------------------------------ montagem
 
 def linhas(cia_txt, antes, depois, api, anterior, destino, rel=lambda a: a, meio=(), eventos=(), corte=None, cia_id=None, pasta=None):
-    """Todas as linhas das lições 69 a 138 que dependem da pasta. Cada bloco falha sozinho."""
+    """Todas as linhas das lições 69 a 193 que dependem da pasta. Cada bloco falha sozinho."""
     import licoes_105_138 as l105
+    import licoes_139_193 as l139
     L = []
     partes = (("recurso", lambda: linhas_recurso(meio, eventos, corte)),
               ("documentos", lambda: linhas_documentos(cia_txt, anterior, api, cia_id, pasta, depois)),
@@ -955,7 +995,8 @@ def linhas(cia_txt, antes, depois, api, anterior, destino, rel=lambda a: a, meio
               ("notas", lambda: linhas_notas(antes, depois)),
               ("frases", lambda: linhas_frases(cia_txt, antes, depois, destino, rel)),
               ("assuntos da CIA", lambda: linhas_assuntos(cia_txt, antes, depois, api, destino, rel)),
-              ("lições 105 a 138", lambda: l105.linhas(cia_txt, antes, depois, api, anterior, destino, rel, eventos, pasta)))
+              ("lições 105 a 138", lambda: l105.linhas(cia_txt, antes, depois, api, anterior, destino, rel, eventos, pasta)),
+              ("lições 139 a 193", lambda: l139.linhas(cia_txt, antes, depois, api, anterior, destino, rel, eventos, pasta)))
     for nome, f in partes:
         try:
             L += f()

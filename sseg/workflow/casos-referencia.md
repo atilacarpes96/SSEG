@@ -354,3 +354,17 @@ colega decidiu). A pré-análise da reanálise traz as conferências automática
   escala medida por cotas é indício. **Porta que perdeu o Anexo D (134):** conferir o sentido de abertura, exigência nova e não REITERO.
   **Subcampo da compartimentação (136):** falso não prova a marcação "Não". **Rota dividida na escada (138, A00045860AA001):** somar "até a
   escada" e "da escada até a saída"; só deixa de contar em escada enclausurada de verdade (RT 11, Tabela 3, Nota H, e 5.7).
+- **Lições 139 a 193 (aprovadas em 29/12/2026; `licoes_139_193.py`).** Cada uma sai com contexto: quando vale, o caso de origem e quando
+  **não** vale. Situação diferente da do processo: desconsiderar. Dois tipos:
+  - **Modo de conferir** (vale para qualquer processo em que a situação aparecer): ler todos os itens de uma citação no plural e o texto do
+    laudo e das notas (139, 152, 176, 189); documento e assinatura pelo próprio arquivo, sem nome na saída (141, 144, 145, 149, 150, 153, 161,
+    162, 181, 182); recorte no lugar que a CIA cita, fora da legenda e do carimbo (146, 147, 151, 158, 164, 171, 184, 185, 187, 188, 190,
+    191); camada, cota e distância lidas antes de propor REITERO (148, 154 a 157, 159, 160, 170, 172 a 174, 183, 186); e item "Outros" sem
+    texto no PDF, que se confere no SOL (166).
+  - **Aviso de caso** (mostra o fato e pergunta; nunca é exigência sozinho): porta recuada no corredor (143); cota que mudou com o desenho
+    parado (142); extintor de risco específico com capacidade menor (165); porta de correr só com o número do item, sem o termo do Anexo D
+    (167; RT 11, 5.5.4.9); medida que tinha item na CIA e sumiu da planta (168, 169); área do pavimento de maior população, fora o de
+    descarga (175; RT 02, 4.30); estreitamento que o laudo não cita (177); lotação máxima como compensatória, cuja placa é exigida na
+    instalação (178; RT 12, 5.4.2.3.1); quadro de áreas depois de trocar a determinante (179); rótulo mandado retirar que ficou no corte (180);
+    subsolo com escada e sem área de resgate, dispensada na escada comum (192; RT 11, 5.7.1.3 e 5.7.7.1); 140 m por área técnica em pavimento
+    com população (193; RT 11, Tabela 3, Nota F).

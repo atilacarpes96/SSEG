@@ -900,6 +900,44 @@ def main():
     m136 = {"especSeguranca": {"medidas": [{"tipo": {"nome": "Compartimentação Vertical"}, "compartimentacao": False}]}}
     caso("lição 136: subcampo falso é pergunta e só com a compartimentação na CIA",
          len(_l105.linhas_compartimentacao(ex105 + "marcar a compartimentação vertical", m136)) == 1 and _l105.linhas_compartimentacao(ex105 + "ART", m136) == [])
+    # Lições 139 a 193 (rodadas de 27 a 29/12 e apontamentos do Sgt Brito, aprovadas em 29/12/2026: cada uma com o caso de origem)
+    import licoes_139_193 as _l139
+    v139 = _l139.linhas("", [], [], {}, None, "")
+    caso("lições 139 a 193: tudo vazio não gera linha nem quebra", v139 == [], str(v139))
+    caso("lições 139 a 193: toda lição diz quando vale, a origem e quando não vale",
+         sorted(_l139.LICOES) == list(range(139, 194)) and all(len(v) == 6 and v[0] in ("modo", "caso") and all(v[2:]) for v in _l139.LICOES.values()))
+    k139 = _l139.contextos("", ["?? algo (lição 165)."])
+    caso("lições 139 a 193: o contexto sai só da lição que apareceu, e a de caso vem como aviso",
+         len(k139) == 2 and "lição 165, aviso de caso" in k139[1] and "Não vale quando" in k139[1] and _l139.contextos("", ["nada"]) == [], str(k139))
+    cit = lambda t: {(str(x[0]), x[3]) for x in _l69.citacoes(ex105 + t) if x[2] == "item"}  # noqa: E731
+    c139 = [cit("Instalar a central, conforme itens 6.1 e 6.2 da RT CBMRS nº 18/2025;"), cit("PDF único, conforme itens 6.3.6.1.2, letra \"b\", e 6.3.6.1.2.1 da RTISOL;"),
+            cit("Conforme item 5.4.2 da RTCBMRS nº 11, rever a rota.")]
+    caso("lição 139: itens no plural ficam os dois com a mesma norma; RTISOL é a RT de Implantação", {("RT18", "6.1"), ("RT18", "6.2")} <= c139[0]
+         and {("RTISOL", "6.3.6.1.2"), ("RTISOL", "6.3.6.1.2.1")} <= c139[1] and ("RT11", "5.4.2") in c139[2], str(c139))
+    o166 = _l139.outros_em_branco("Saída de Emergência\n1. Outros -\nPLANTA BAIXA GERAL\n1. Outros - Cotar a rota.\nTÉRREO\n1. Outros\n- Corrigir a ART.")
+    caso("lição 166: só o item \"Outros\" sem texto é apontado", o166 == ["Saída de Emergência"], str(o166))
+    p181 = _l139.procuracao("PROCURAÇÃO. Outorgante: Fulano de Tal, CNPJ 00.000.000/0001-00, confere poderes a Beltrano", {"nome": "FULANO DE TAL", "procurador": {"nome": "Sicrano"}})
+    caso("lição 181: a procuração vira sim ou não, sem nome nem CNPJ", list(p181.values()) == ["sim", "sim", "não", "sim", "sim", "não"] and "ulano" not in str(p181) and "0001" not in str(p181), str(p181))
+    a147 = [x[0] for x in _l139.alvos_da_cia(ex105 + "No ambiente \"MATERIAL DE LIMPEZA\" e nos sanitários, ver a \"Tabela L.1\", a divisão \"J-2\" e as \"Medidas de Segurança\".")]
+    caso("lição 147: ambiente citado vira alvo; divisão, tabela e seção do SOL não", a147 == ["MATERIAL DE LIMPEZA", "sanitários"], str(a147))
+    tx139 = {"a_PLANTA_BAIXA.pdf": ["GERADOR EXTINTOR N° 21 PQS 40BC"], "d_PLANTA_BAIXA.pdf": ["GERADOR EXTINTOR N° 21 PQS 20BC", "NOTA: DISTÂNCIA DE 140 m POR SE TRATAR DE ÁREAS TÉCNICAS", "SALA | A=34,94m² Ocupação D2 População = 51"], "s_PLANTA_BAIXA.pdf": ["NOTA: DISTÂNCIA DE 140 m POR SE TRATAR DE ÁREAS TÉCNICAS"]}
+    guarda = _l69.blocos, _l105.texto_todo, _lr.texto_pdf, _l139.fora_do_desenho
+    _l139.fora_do_desenho = lambda *a: False
+    _l69.blocos = lambda f: tuple((1, 10 * i, 10 * i, 10 * i + 5, 10 * i + 5, t) for i, t in enumerate(tx139.get(f, ())))
+    _l105.texto_todo, _lr.texto_pdf = (lambda f: (" ".join(tx139[f]), "")), (lambda f: "\n".join(tx139[f]))
+    try:
+        r165 = [_l139.linhas_risco_extintor(x, y) for x, y in ((["a_PLANTA_BAIXA.pdf"], ["d_PLANTA_BAIXA.pdf"]), (["d_PLANTA_BAIXA.pdf"], ["a_PLANTA_BAIXA.pdf"]))]
+        tx139.update({"x_PLANTA_BAIXA.pdf": ["PLANTA BAIXA SUBSOLO | 1/100", "ESCADA 02"], "y_PLANTA_BAIXA.pdf": ["PLANTA BAIXA SUBSOLO | 1/100", "ESCADA 02", "ÁREA DE RESGATE"], "z_PLANTA_BAIXA.pdf": ["PLANTA BAIXA TÉRREO", "ESCADA 02"]})
+        r192 = [_l139.linhas_resgate("", [(f, None)], {"caracteristica": {"pavimAbaixoSolo": 1}}, "", str) for f in ("x_PLANTA_BAIXA.pdf", "y_PLANTA_BAIXA.pdf", "z_PLANTA_BAIXA.pdf")]
+        r193 = [_l139.linhas_140([f]) for f in ("d_PLANTA_BAIXA.pdf", "s_PLANTA_BAIXA.pdf", "a_PLANTA_BAIXA.pdf")]
+    finally:
+        _l69.blocos, _l105.texto_todo, _lr.texto_pdf, _l139.fora_do_desenho = guarda
+    caso("lição 165: extintor do gerador com capacidade menor é pergunta; maior, nada", len(r165[0]) == 1 and r165[0][0].startswith("??") and r165[1] == [], str(r165))
+    caso("lição 192: subsolo com escada e sem área de resgate no desenho é pergunta; com ela ou em outro pavimento, nada", len(r192[0]) == 1 and r192[0][0].startswith("??") and r192[1:] == [[], []], str(r192))
+    caso("lição 193: 140 m de área técnica com população é pergunta; sem população ou sem a nota, nada", len(r193[0]) == 1 and r193[0][0].startswith("??") and r193[1:] == [[], []], str(r193))
+    l140 = lambda a, b: _l46.itens_repetidos("Medidas de Segurança\n\nExtintores de Incêndio\n\n1. Outros - %s\n\nCorreções Adicionais\n\n1. Outros - %s\n" % (a, b))  # noqa: E731
+    comp = "Conferir a medida compensatória de %s prevista no laudo de inviabilidade técnica deferido, representando em planta baixa os equipamentos previstos."
+    caso("lição 140: laudo em comum com medidas diferentes não é pedido repetido", l140(comp % "extintores sobre rodas", comp % "detecção automática") == [], str(l140(comp % "extintores sobre rodas", comp % "detecção automática")))
     c91 = _l69.citacoes("seguintes inconformidades:\n- Antecâmara, itens 5.12.3.2.2 e 5.12.3.2.3 e Tabela 1 da RT CBMRS nº 11 - Parte 01/2016.")
     caso("lição 91: itens e tabela citados na CIA ligados à norma, com o texto da base",
          [(x[0], x[2], x[3]) for x in c91] == [("RT11", "item", "5.12.3.2.2"), ("RT11", "item", "5.12.3.2.3"), ("RT11", "tabela", "1")]
