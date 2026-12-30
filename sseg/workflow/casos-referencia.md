@@ -386,3 +386,8 @@ colega decidiu). A pré-análise da reanálise traz as conferências automática
     (248), marcas "INVIABILIDADE n" (262 a 264), REITERO só da representação (265), aferição na escala errada (266, 267), esclarecimento do
     RT (270), medida que saiu do campo 4 (271) e menor largura na rota (272).
   - **Fora:** a lição da NBR 13714, até o PDF entrar na base.
+  - **Leitura de imagem (221, 30/12/2026; `ocr_local.py`).** ART/RRT e procuração escaneadas são lidas pelo Tesseract do servidor, sem
+    internet e sem gravar o texto. A saída é só "confere", "não confere" ou "ilegível": contratante, endereço, área e assinatura na ART;
+    outorgante, outorgado, assinatura e identidades na procuração. "Não confere" exige duas leituras de acordo; o resto vira pergunta. Não
+    decide o item nem substitui o validar.iti.gov.br. No PC sem o Tesseract, continua "abrir o arquivo". Instalar no Ubuntu:
+    `apt install tesseract-ocr tesseract-ocr-por`.

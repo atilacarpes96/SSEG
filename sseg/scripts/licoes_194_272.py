@@ -71,8 +71,8 @@ LICOES = {
     218: ("modo", None, "não gastar recorte com carimbo, trecho repetido ou a palavra \"escala\"", "qualquer reanálise", "A00003646AB001 e A00050151AA001", "-"),
     219: ("modo", None, "só dizer \"arquivo novo\" com ficha anterior ou data de envio que prove", "documento com número maior que o da CIA", "A00050271AA001: procuração dada como nova sem data", "há ficha anterior sem o arquivo: aí é novo"),
     220: ("modo", None, "dizer de que campo do SOL veio cada documento e a data que aparece no nome", "a CIA trata de ART, termo ou documento", "A00005945AA001 (documento do RT chamado de ART) e A00048832AA001", "data no nome é só pista"),
-    221: ("modo", r"procura[çc][ãa]o|\bART\b|\bRRT\b|identidade", "abrir o arquivo em imagem e responder uma pergunta por arquivo (há procuração? assinada? identidade dos dois? área e endereço conferem?)",
-          "a CIA pede ART ou procuração e o PDF é imagem", "A00050271AA001, A00050140AA001, A00003646AB001, A00009243AA003 e A00049782AA001", "o PDF tem texto: o robô já leu; nunca escrever nome nem documento"),
+    221: ("modo", r"procura[çc][ãa]o|\bART\b|\bRRT\b|identidade", "ler o arquivo em imagem no próprio computador (OCR) e responder só confere, não confere ou ilegível; o ilegível vira uma pergunta por arquivo",
+          "a CIA pede ART ou procuração e o PDF é imagem", "A00050271AA001, A00050140AA001, A00003646AB001, A00009243AA003 e A00049782AA001", "o PDF tem texto: o robô já leu; sem o Tesseract (PC do analista), abrir o arquivo; é leitura de máquina e não decide o item; nunca escrever nome nem documento"),
     222: ("modo", r"assinatura", "perguntar se as assinaturas validam em validar.iti.gov.br, dizendo os números dos arquivos", "há documento, ART ou procuração sem assinatura testada",
           "A00005945AA001: a CIA saiu só por assinatura", "sem resposta, não propor CA nem exigência (RT 01, 3.2.2.1)"),
     223: ("modo", None, "ler na ART a descrição do serviço", "a CIA questiona a descrição ou a atividade da ART ou RRT", "A00050805AA001", "na ART só se conferem os dados vinculados (RTISOL, 6.3.6.1.1.1)"),
@@ -631,6 +631,31 @@ def linhas_descricao_art(cia_txt, pasta):
     return ["?? Descrição do serviço da ART/RRT não lida (imagem ou formato desconhecido): abrir o arquivo (lição 223)."] if fs else []
 
 
+def linhas_ocr(cia_txt, api, pasta):
+    """ART/RRT e procuração em imagem, lidas pelo Tesseract da máquina: só confere, não confere ou ilegível (lição 221, 30/12/2026)."""
+    import licoes_reanalise as lr
+    import ocr_local
+    ex, l69 = _l69().exigencias(cia_txt), _l69()
+    alvos = [("ART/RRT", i, None) for n, i, _d in l69.documentos_citados(cia_txt, api) if n == "ART/RRT" and i]
+    if re.search(r"procura[çc]", ex, re.I):
+        alvos += [(rot, i, env) for rot, i, env, tipo in l139.envolvidos(api) if tipo == "procuração"]
+    L = []
+    for rot, i, env in alvos[:5]:
+        arq = l69._doc_local(pasta, i)
+        if not arq or l139._tipo_arquivo(arq) != "PDF" or len(lr.texto_pdf(arq).split()) >= 15 or not ocr_local.tem():
+            continue
+        try:
+            r = ocr_local.procuracao(arq, env) if env is not None else ocr_local.art(arq, api)
+        except Exception as e:  # noqa: BLE001 — só o tipo do erro: a mensagem pode trazer texto do documento
+            L.append("?? %s (arquivo %d): a leitura da imagem falhou (%s): abrir o arquivo (lição 221)." % (rot, i, type(e).__name__))
+            continue
+        falta = [k for k, v in r.items() if v != ocr_local.SIM]
+        L.append("%s %s (arquivo %d), imagem lida por OCR: %s. Leitura de máquina, não decide o item%s (lição 221)." % (
+            "??" if falta else "  ", rot, i, "; ".join("%s: %s" % kv for kv in r.items()),
+            ": abrir o arquivo e responder: %s?" % "; ".join(falta) if falta else ""))
+    return L
+
+
 # ------------------------------------------------------------------ saída
 
 def contextos(cia_txt, L):
@@ -655,6 +680,7 @@ def linhas(cia_txt, antes, depois, api, anterior, destino, rel=lambda a: a, even
               ("assunto do item", lambda: linhas_assunto_do_item(cia_txt)),
               ("cadastro", lambda: linhas_cadastro(anterior, api)),
               ("documentos", lambda: linhas_campo_do_documento(cia_txt, api)),
+              ("leitura de documento em imagem", lambda: linhas_ocr(cia_txt, api, pasta)),
               ("descrição da ART", lambda: linhas_descricao_art(cia_txt, pasta)),
               ("divisões", lambda: linhas_divisoes(depois, api)),
               ("troca de uso", lambda: linhas_troca_de_uso(prs)),

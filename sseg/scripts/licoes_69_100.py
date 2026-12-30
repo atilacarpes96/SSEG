@@ -738,7 +738,8 @@ def linhas_documentos(cia_txt, anterior, api, cia_id=None, pasta=None, pdfs=()):
             continue
         txt = lr.texto_pdf(arq)
         if len(txt.split()) < 15:
-            L.append("?? %s %d é imagem, sem texto: abrir o arquivo para conferir (lição 96)." % (N, i))
+            import ocr_local  # 30/12/2026: ART e procuração em imagem são lidas por OCR onde há o Tesseract (lição 221)
+            L.append("?? %s %d é imagem, sem texto: %s (lição 96)." % (N, i, "ver a leitura por OCR (lição 221)" if nome in ("ART/RRT", "procuração") and ocr_local.tem() else "abrir o arquivo para conferir"))
         elif nome == "ART/RRT":
             r = dados_da_art(txt, loc.get("numero"))
             L.append("%s %s %d: número no endereço da obra: %s%s; registro: %s (lição 96)." % (

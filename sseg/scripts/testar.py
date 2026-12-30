@@ -941,6 +941,65 @@ def main():
     caso("lições 194 a 272: tudo vazio não gera linha nem quebra", _l194.linhas("", [], [], {}, None, "") == [], str(_l194.linhas("", [], [], {}, None, "")))
     caso("lições 194 a 272: toda lição diz quando vale, a origem e quando não vale",
          sorted(_l194.LICOES) == list(range(194, 273)) and all(len(v) == 6 and v[0] in ("modo", "caso") and all(v[2:]) for v in _l194.LICOES.values()))
+    # OCR local de ART e procuração em imagem (lição 221, 30/12/2026): nomes e números inventados
+    import ocr_local as _ocr
+    def _folha(*ls):
+        return tuple(((1, 1, y), 100 + 200 * x, 100 + 60 * y, 280 + 200 * x, 130 + 60 * y, 95.0, w) for y, l in enumerate(ls) for x, w in enumerate(l.split()))
+    _art_ok = _folha("Anotação de Responsabilidade Técnica - ART", "Empresa: NENHUMA", "Contratante", "Nome: FULANO TESTE CPF/CNPJ: 52998224725", "Identificação da Obra/Serviço",
+                     "Proprietário: FULANO TESTE", "Endereço da Obra/Serviço: RUA DAS AMOSTRAS 120 CPF/CNPJ: 1", "Atividade Técnica Quantidade", "Projeto PPCI Prevenção Incêndio 722.00 m²", "ART registrada")
+    _cad = lambda nome, doc, rua, num, area: {"envolvidos": {"proprietarios": [{"nome": nome, "cpfCnpj": doc}]}, "caracteristica": {"areaConstruida": area},  # noqa: E731
+                                              "localizacao": {"enderecoLicenciamento": {"logradouro": rua, "numero": num}}}
+    _guarda = {k: getattr(_ocr, k) for k in ("_palavras", "_paginas", "_chave", "_imagem", "tem")}
+    try:
+        _ocr._paginas, _ocr._chave, _ocr._imagem = lambda a: 1, lambda a: a, lambda *a: b""
+        with tempfile.TemporaryDirectory() as _d:
+            _pdf = os.path.join(_d, "x.pdf")
+            open(_pdf, "wb").write(b"%PDF-1.4")
+            _ocr._palavras = lambda c, a, p, m: _art_ok
+            _r1 = list(_ocr.art(_pdf, _cad("Fulano Teste", "529.982.247-25", "Rua das Amostras", 120, 722.0)).values())
+            _r2 = list(_ocr.art(_pdf, _cad("Outra Pessoa", "111.444.777-35", "Rua Diferente", 7, 900.0)).values())
+            _ocr._palavras = lambda c, a, p, m: _art_ok if m == 1 else _folha("ART", "borrão")
+            _r3 = list(_ocr.art(_pdf, _cad("Outra Pessoa", "111.444.777-35", "Rua Diferente", 7, 900.0)).values())
+            _ocr._palavras = lambda c, a, p, m: _folha("PROCURAÇÃO", "OUTORGANTE: Fulano Teste CPF 529.982.247-25", "OUTORGADO: Sicrano Modelo CPF 111.444.777-35", "PODERES: representar")
+            _r4 = _ocr.procuracao(_pdf, {"nome": "Fulano Teste", "cpf": "52998224725", "procurador": {"nome": "Sicrano Modelo", "cpf": "11144477735"}})
+            _ocr._palavras = lambda c, a, p, m: _folha("rabisco")
+            _r5 = _ocr.procuracao(_pdf, {"nome": "Fulano Teste"})
+    finally:
+        for k, v in _guarda.items():
+            setattr(_ocr, k, v)
+    caso("lição 221: ART em imagem confere com o cadastro certo e não confere com o trocado", _r1[:3] == ["confere"] * 3 and _r2[:3] == ["não confere"] * 3, str((_r1, _r2)))
+    caso("lição 221: \"não confere\" exige duas leituras de acordo; com uma só é ilegível", _r3[:3] == ["ilegível"] * 3, str(_r3))
+    caso("lição 221: procuração sem os documentos de identidade", list(_r4.values())[:3] == ["confere"] * 3 and list(_r4.values())[4:] == ["não confere"] * 2 and _r5 == {"é procuração": "ilegível"}, str((_r4, _r5)))
+    caso("lição 221: CPF e CNPJ mal lidos não valem como prova", _ocr._docs("529.982.247-25 529.982.247-26 11.222.333/0001-81 11.222.333/0001-82") == {"52998224725", "11222333000181"})
+    try:
+        import numpy as _np
+        _campo = _np.full((300, 600), 255, _np.uint8)
+        _campo[250:253, :] = 0
+        _pgm = lambda a: b"P5\n600 300\n255\n" + a.tobytes()  # noqa: E731
+        _vazio = _ocr._traco(_pgm(_campo), 0, 0, 600, 300)
+        for _x in range(100, 400):
+            _campo[int(150 + 40 * __import__("math").sin(_x / 15)) + _np.arange(4), _x] = 200  # caneta clara
+        caso("lição 221: campo só com a linha é vazio; risco claro é assinatura", _vazio is False and _ocr._traco(_pgm(_campo), 0, 0, 600, 300) is True)
+    except ImportError:
+        pass
+    _tem, _loc, _tip, _txt, _artf = _ocr.tem, _l69._doc_local, _l139._tipo_arquivo, _lr.texto_pdf, _ocr.art
+    _arqs = _l46.arquivos_do_processo
+    try:
+        _ocr.tem, _l69._doc_local, _l139._tipo_arquivo, _lr.texto_pdf = lambda: True, lambda p, i: "x.pdf", lambda a: "PDF", lambda a: ""
+        _l46.arquivos_do_processo = lambda api: ([("ART", 900, "", True)], None)
+        _ocr.art = lambda a, api: {"contratante": "confere", "área": "ilegível"}
+        _o1 = _l194.linhas_ocr("1. Outros\n- Corrigir a área da ART.", {}, "p")
+        def _quebra(a, api):
+            raise ValueError("nome secreto")
+        _ocr.art = _quebra
+        _o2 = _l194.linhas_ocr("1. Outros\n- Corrigir a área da ART.", {}, "p")
+        _ocr.tem = lambda: False
+        _o3 = _l194.linhas_ocr("1. Outros\n- Corrigir a área da ART.", {}, "p")
+    finally:
+        _ocr.tem, _l69._doc_local, _l139._tipo_arquivo, _lr.texto_pdf, _ocr.art = _tem, _loc, _tip, _txt, _artf
+        _l46.arquivos_do_processo = _arqs
+    caso("lição 221: o ilegível vira pergunta, a falha não vaza texto e sem Tesseract não há linha",
+         len(_o1) == 1 and _o1[0].startswith("??") and "responder: área?" in _o1[0] and "secreto" not in str(_o2) and "ValueError" in _o2[0] and _o3 == [], str((_o1, _o2, _o3)))
     k194 = _l194.contextos("", ["?? algo (lição 238)."])
     caso("lições 194 a 272: o contexto sai só da lição que apareceu, e a de caso vem como aviso",
          len(k194) == 2 and "desconsiderar" in k194[0] and "lição 238, aviso de caso" in k194[1] and "Não vale quando" in k194[1] and _l194.contextos("", ["nada"]) == [], str(k194))

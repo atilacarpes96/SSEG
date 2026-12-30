@@ -374,7 +374,7 @@ def linhas_documentos(cia_txt, api, anterior, pasta, eventos=()):
         areas = areas_da_art(lr.texto_pdf(arq)) if arq else []
         car = (api or {}).get("caracteristica") or {}
         L.append("?? Área da ART/RRT %s; SOL: construída %s m², protegida %s m² (lição 141)." % (
-            "%d: %s" % (i, ", ".join(areas)) if areas else "não lida%s: conferir no arquivo" % (" (arquivo %d)" % i if i else ""), car.get("areaConstruida"), car.get("areaProtegida")))
+            "%d: %s" % (i, ", ".join(areas)) if areas else "não lida no texto%s: conferir no arquivo, ou na leitura por OCR se houver (lição 221)" % (" (arquivo %d)" % i if i else ""), car.get("areaConstruida"), car.get("areaProtegida")))
     if PEDE_DOC.search(ex):
         velhos = {x[1] for x in envolvidos(anterior)} if anterior else None
         for rot, i, env, tipo in envolvidos(api)[:10]:
