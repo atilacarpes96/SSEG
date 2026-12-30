@@ -36,7 +36,7 @@ import re
 import subprocess
 import unicodedata
 
-ITEM = re.compile(r"\b(?:[A-Z]\.)?\d{1,2}(?:\.\d{1,2}){2,6}\b")
+ITEM = re.compile(r"\b(?:[A-Z]\.)?\d{1,2}(?:\.\d{1,2}){1,5}\.\d{1,3}\b")
 FOTO = re.compile(r"fotovolt", re.I)
 TERMOS_FOTO = ("fotovoltaico", "fotovoltaicos", "fotovoltaica", "inversor", "conversor", "INV", "placa solar", "placas solares", "desligamento rápido")
 LIMITACAO = re.compile(r"\b(?:devido|em raz[ãa]o|por conta)\s+(?:a|à|ao|d[aeo])?\s*(?:uma?\s+)?(?:viga|laje|pilar|estrutura)|"
@@ -526,7 +526,7 @@ def rotulos_populacao(pdf):
                 continue
             o, v = areas[perto[0][1]]
             a, t = [v], o[5] + " | " + t
-        dv = DIVISAO.findall(t)
+        dv = DIVISAO.findall(t) or ["%s-%s" % x for x in re.findall(r"\bOCUP\w*[.:]?\s*([A-M])\s?(\d{1,2})\b", t, re.I)]  # 30/12/2026 (lição 200): "OCUP. F8"
         area = float(a[0].replace(".", "").replace(",", ".") if "," in a[0] else a[0])
         reg = (dv[0] if dv else None, area, int(pes[0].replace(".", "")))
         if reg not in vistos:
@@ -725,9 +725,12 @@ def linhas_documentos(cia_txt, anterior, api, cia_id=None, pasta=None, pdfs=()):
             L.append("?? A CIA cita %s e não achei arquivo desse tipo no processo (lição 97)." % nome)
             continue
         # 29/12/2026 (lição 105): número maior que o da CIA é arquivo novo; menor não prova que é o documento já lido
-        novo = i not in antes if antes is not None else True if cia_id and i > int(cia_id) else None
+        novo = i not in antes if antes is not None else None
+        # 30/12/2026 (lição 219): sem ficha anterior, o número maior que o da CIA é indício, não prova de envio depois dela
+        talvez = antes is None and cia_id and i > int(cia_id)
         L.append("%s %s, arquivo mais recente %d%s: %s (lição 97)." % (
-            "  " if novo else "??", N, i, " de " + d if d else "", "arquivo novo, enviado depois da CIA" if novo else
+            "  " if novo else "??", N, i, " de " + d if d else "", "arquivo novo, não estava na ficha da análise anterior" if novo else
+            "número maior que o da CIA, o que sugere envio depois dela; data de envio %s (lição 219)" % ("desconhecida" if not d else "não provada pela data do documento") if talvez else
             "\"não dá para ver\": a ordem dos números não prova que é o mesmo documento; ler a data de emissão. Nunca REITERO por isso (lição 105)" if novo is None else "mesmo arquivo da análise anterior. " + ("O RT explica a divergência na planta: perguntar, sem propor REITERO (lição 101)" if nome == "ART/RRT" and explicacoes_da_art(pdfs)
                                                     else "Propor REITERO, com confirmação do analista")))
         arq = _doc_local(pasta, i)
@@ -886,7 +889,7 @@ def _norma_do_item(fr, ini, fim, ns):
     return ant[-1][1] if ant else None
 
 
-ITENS = re.compile(r"\bit(?:em|ens)\s+((?:\d{1,2}(?:\.\d{1,2})+|al[íi]neas?|\be\b|\b[a-h]\b|[\s,;()\"“”'])+)", re.I)
+ITENS = re.compile(r"\bit(?:em|ens)\s+((?:\d{1,2}(?:\.\d{1,3})+|al[íi]neas?|\be\b|\b[a-h]\b|[\s,;()\"“”'])+)", re.I)
 
 
 def citacoes(cia_txt):
@@ -900,7 +903,7 @@ def citacoes(cia_txt):
                 continue
             # 29/12/2026 (lição 139): "itens 6.1 e 6.2" também conta
             achados = [(m.start(), m.end(), m.group(0)) for m in ITEM.finditer(fr)] + [
-                (m.start(1) + x.start(), m.start(1) + x.end(), x.group(0)) for m in ITENS.finditer(fr) for x in re.finditer(r"(?<![\d.])\d{1,2}\.\d{1,2}(?![\d.]*\d)", m.group(1))]
+                (m.start(1) + x.start(), m.start(1) + x.end(), x.group(0)) for m in ITENS.finditer(fr) for x in re.finditer(r"(?<![\d.])\d{1,2}\.\d{1,3}(?![\d.]*\d)", m.group(1))]
             ns = _normas_no(fr)
             for a, b, n in sorted(achados):
                 mesma = re.match(r"\W*(?:d[ao]s?|n[ao]s?)\s+mesm", fr[b:], re.I)
@@ -918,10 +921,10 @@ def texto_do_item(md, numero, limite=1800):
     except OSError:
         return None
     m = re.search(r"(?m)^[#*\s]*" + re.escape(numero) + r"(?![\d.]*\d)", txt) or \
-        re.search(r"(?<=[.\w] )" + re.escape(numero) + r"(?= (?:Dever|Para|O |A |Os |As |É |Fica|Quando))", txt)
+        re.search(r"(?<=[.\w)] )" + re.escape(numero) + r"(?= (?:Dever|Para|O |A |Os |As |É |Fica|Quando|Na |No |Nas |Nos |Em ))", txt)
     if not m:
         return None
-    fim = re.compile(r"(?m)^[#*\s]*(?!" + re.escape(numero) + r"\.)(?:[A-Z]\.)?\d{1,2}(?:\.\d{1,2})+\b").search(txt, m.end())
+    fim = re.compile(r"(?m)^[#*\s]*(?!" + re.escape(numero) + r"\.)(?:[A-Z]\.)?\d{1,2}(?:\.\d{1,3})+\b").search(txt, m.end())
     t = re.sub(r"\n{2,}", "\n", re.sub(r"[*#]+", "", txt[m.start():fim.start() if fim else m.start() + limite])).strip()
     return t[:limite] + ("…" if len(t) > limite else "")
 
@@ -977,10 +980,17 @@ def camadas_da_rodada(cia_txt, pdfs):
 # ------------------------------------------------------------------ montagem
 
 def linhas(cia_txt, antes, depois, api, anterior, destino, rel=lambda a: a, meio=(), eventos=(), corte=None, cia_id=None, pasta=None):
-    """Todas as linhas das lições 69 a 193 que dependem da pasta. Cada bloco falha sozinho."""
+    """Todas as linhas das lições 69 a 272 que dependem da pasta. Cada bloco falha sozinho."""
     import licoes_105_138 as l105
     import licoes_139_193 as l139
+    import licoes_194_272 as l194
     L = []
+
+    def _populacao():  # 30/12/2026 (lição 196): com os rótulos separados por tipo, total diferente da soma já é explicado lá
+        import populacao_rotulos
+        so = [f for f in depois if "corte" not in _base(f).lower()]
+        r = linhas_populacao(texto_da_populacao(depois), api)
+        return [x for x in r if "(lição 86)" not in x] if populacao_rotulos.conta(so)["n"] else r
     partes = (("recurso", lambda: linhas_recurso(meio, eventos, corte)),
               ("documentos", lambda: linhas_documentos(cia_txt, anterior, api, cia_id, pasta, depois)),
               ("explicação da ART", lambda: linhas_explicacao_art(cia_txt, depois)),
@@ -989,14 +999,15 @@ def linhas(cia_txt, antes, depois, api, anterior, destino, rel=lambda a: a, meio
               ("planta pedida junto com o cadastro", lambda: linhas_planta_junto(cia_txt, antes, depois)),
               ("área de armazenamento de GLP", lambda: linhas_area_glp(depois, api)),
               ("riscos", lambda: linhas_riscos(anterior, api, depois)),
-              ("total de população", lambda: linhas_populacao(texto_da_populacao(depois), api) if depois else []),
+              ("total de população", lambda: _populacao() if depois else []),
               ("reunião de público", lambda: linhas_reuniao(cia_txt, depois, api, destino, rel)),
               ("distância", lambda: linhas_percurso(antes, depois)),
               ("notas", lambda: linhas_notas(antes, depois)),
               ("frases", lambda: linhas_frases(cia_txt, antes, depois, destino, rel)),
               ("assuntos da CIA", lambda: linhas_assuntos(cia_txt, antes, depois, api, destino, rel)),
               ("lições 105 a 138", lambda: l105.linhas(cia_txt, antes, depois, api, anterior, destino, rel, eventos, pasta)),
-              ("lições 139 a 193", lambda: l139.linhas(cia_txt, antes, depois, api, anterior, destino, rel, eventos, pasta)))
+              ("lições 139 a 193", lambda: l139.linhas(cia_txt, antes, depois, api, anterior, destino, rel, eventos, pasta)),
+              ("lições 194 a 272", lambda: l194.linhas(cia_txt, antes, depois, api, anterior, destino, rel, eventos, pasta)))
     for nome, f in partes:
         try:
             L += f()

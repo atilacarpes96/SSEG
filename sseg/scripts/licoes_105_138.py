@@ -295,7 +295,9 @@ def linhas_laudo(api, eventos):
     no4, fora = lr.compensatorias(api)
     L = ["   Laudos de inviabilidade do processo: %s. Compensatórias citadas no laudo do cadastro: %s (lição 107)." % (
         "; ".join("%s %s" % ((e.get("data") or "?")[:10], (e.get("resultado") or "sem resultado").lower()) for e in ev) or "resultado não encontrado, perguntar ao analista",
-        ", ".join(no4 + fora) or "nenhuma identificada")]
+        ", ".join(no4 + fora) or ("há seção de compensatórias, mas não reconheci a medida: ler o texto (lição 202)" if lr.trecho_compensatorias(api) else "o laudo não tem seção com esse título"))]
+    if lr.trecho_compensatorias(api):
+        L.append("   Trecho das compensatórias no laudo: \"%s\" (lição 202)." % _l69()._curto(lr.trecho_compensatorias(api), 900))
     ultimo = _l69()._sa(ev[-1].get("resultado") or "") if ev else ""
     if fora and re.search(r"\bdeferi|\baprova|homolog", ultimo) and not re.search(r"indefer|n[ãa]o aprov", ultimo):
         L.append("!! Laudo deferido e compensatória fora do campo 4: %s. Perguntar ao analista antes de concluir: a medida foi aceita no lugar da que é inviável; sem ela no PPCI, "
@@ -388,7 +390,7 @@ def linhas_implantacao(cia_txt, pdfs, api, iguais):
                  "Implantação, 6.3.6.1.2, c) (lição 113)." % ("; ".join(tit[:12]) or "nenhum no texto, ver a imagem", "; ".join(["%.2f m²" % v for v, _r in edificacoes(imp)[:8]] + sorted(silos(imp))[:12]) or "sem área escrita"))
     txt = " ".join(texto_todo(f)[0] + " " + texto_todo(f)[1] for f in imp)
     sem = [n for n, p in (("logradouro ou via pública", r"logradouro|\brua\b|\bR\.\s|avenida|\bAV\b\.?|rodovia|estrada|\bRSC?\W?\d{3}|\bBR\W?\d{3}|via p[úu]blica|travessa"),
-                          ("acesso de viaturas", r"viatura|\bacesso\b|entrada de ve[íi]culo")) if not re.search(p, txt, re.I)]
+                          ("acesso de viaturas", r"viatura|\bacesso\b|(?<!\w)AV\s*-|entrada de ve[íi]culo")) if not re.search(p, txt, re.I)]
     med = any("viatura" in ((m.get("tipo") or {}).get("nome") or "").lower() for m in ((api or {}).get("especSeguranca") or {}).get("medidas") or [])
     if sem and len(txt.split()) >= 60 and (med or any(f in iguais for f in imp)):  # prancha igual é a que ninguém reabre
         L.append("?? Aviso: a implantação%s não escreve %s. Olhar a imagem; notificar é decisão do analista (RT 10/2024, 5.1.1 a 5.1.3) (lição 114)." % (
@@ -481,12 +483,16 @@ def linhas_populacao(cia_txt, prs, api, destino, rel):
                 x, y = (cx[0] + cx[2]) / 2, (cx[1] + cx[3]) / 2
                 arq = _rec(d, pg, [max(0, x - lado), max(0, y - lado), x + lado, y + lado], destino, "f8_inteiro_%02d" % k, 150)
                 L.append("?? %s (F-8): %d pessoas para %.2f m², abaixo de 1 pessoa/m². Contar os assentos no compartimento inteiro%s (RT 11, Anexo A, Nota N) (lição 118)." % (n or "compartimento", p, ar, _ver([arq], rel)))
-    por = [(_l69()._base(d), lr.populacao_planta(lr.texto_pdf(d))) for d in plantas]
-    sol, soma = ((api or {}).get("caracteristica") or {}).get("populacaoTotal"), sum(x[1][0] for x in por)
-    if sol and soma and int(sol) != soma and int(sol) not in [r[1] for _n, r in por]:  # total escrito igual ao do SOL: os rótulos lidos é que são parciais
+    import populacao_rotulos  # 30/12/2026 (lição 196): total, limite do laudo e quadro de saída não entram na soma dos compartimentos
+    sol = ((api or {}).get("caracteristica") or {}).get("populacaoTotal")
+    pr = populacao_rotulos.conta(plantas, sol)
+    soma = pr["soma"]
+    if plantas and not pr["n"] and any(re.search(r"\bpop\b|popula[çc]|pessoa", _texto(d), re.I) for d in plantas):
+        L.append("?? A planta fala em população, mas não li nenhum rótulo de compartimento: a contagem falhou, não é soma zero. Somar no recorte (lição 197).")
+    if sol and soma and not pr["bate"]:
         lim = l46.limites_do_laudo(api)[0]
-        L.append("?? População total: SOL %d, soma dos compartimentos da planta %d (%s). Levar ao analista a diferença de %d, mesmo que a CIA anterior não tenha apontado%s%s (RT de "
-                 "Implantação, 6.3.6.1.2.4, Nota 02) (lição 137)." % (int(sol), soma, "; ".join("%s: %d em %d rótulo(s)" % (n, r[0], r[2]) for n, r in por if r[0]), abs(int(sol) - soma),
+        L.append("?? População total: SOL %d, soma dos compartimentos da planta %d (%s; lição 196). Levar ao analista a diferença de %d, mesmo que a CIA anterior não tenha apontado%s%s (RT de "
+                 "Implantação, 6.3.6.1.2.4, Nota 02) (lição 137)." % (int(sol), soma, pr["frase"], abs(int(sol) - soma),
                                                                      "; o laudo limita a população, ver se explica" if lim else "",
                                                                      ". Soma muito diferente: conferir antes se faltou ler rótulo ou se entrou lotação de saída" if not 0.5 <= soma / int(sol) <= 1.5 else ""))
     if re.search(r"\bcopa\b|refeit|cozinha", _l69().exigencias(cia_txt), re.I):

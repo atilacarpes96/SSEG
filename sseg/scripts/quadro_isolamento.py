@@ -285,6 +285,16 @@ def linhas(api, implantacoes, textos_plantas, situacao):
     if not implantacoes:
         return [cab[0], "?? Não há prancha de implantação na pasta: conferir a relação das medidas no SOL (RT de Implantação, 6.3.3.1)."]
     if not ls:
+        import camadas as cm
+        cam = []  # 30/12/2026 (lição 227): a lista pode existir numa camada, com o texto virado em traço
+        for f in implantacoes:
+            try:
+                por = cm.ler_pdf(f).get("por_camada") or {}
+            except Exception:  # noqa: BLE001
+                continue
+            cam += ["%s (%d traços vermelhos)" % (n, c["vermelho"]) for n, c in por.items() if n and c.get("vermelho") and re.search(r"MEDIDA|ISOLA|\bPPCI\b|LINHA DE CHAMADA|EXIGENC", _sa(n))]
+        if cam:
+            return [cab[0], "?? A relação das medidas não saiu em texto, mas há camada com desenho em vermelho: %s. Olhar a prancha antes de dizer que falta (lição 227)." % "; ".join(cam[:6])]
         return [cab[0], "?? Não achei a relação das medidas em texto vermelho na implantação%s. Pode estar em desenho ou em outra cor: olhar a prancha. Se o PPCI "
                 "for único e ela faltar, exigência pelo 6.3.3.1 (modelo do banco, \"Elementos Gráficos\")." % ("; não abriu: " + "; ".join(desenho) if desenho else "")]
     L, sem = quadro(ls, dados, api, situacao)

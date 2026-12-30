@@ -409,6 +409,10 @@ def revisar(a):
     else:
         caixas = [("CIA inteira", texto_cia)]
         s.pergunta("Sem --textos: limite de caracteres por caixa NAO conferido.")
+    import licoes_139_193
+    vazios = licoes_139_193.outros_em_branco(texto_cia) if a.cia else []  # 30/12/2026 (lições 166 e 201)
+    if vazios:
+        s.atencao("Item \"Outros\" sem texto em: %s. Preencher ou desmarcar antes de fechar." % "; ".join(vazios))
     com_caixas = bool(a.textos) or getattr(a, "caixas", None) is not None
     confere_forma(caixas, s, com_limite=com_caixas)
     if com_caixas:

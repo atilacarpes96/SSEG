@@ -175,7 +175,7 @@ def arquivos_do_processo(api):
     return sorted(out, key=lambda x: (x[0], x[1])), all(isinstance((api or {}).get(k), (dict, list)) for k in ESSENCIAIS)
 
 
-def linhas_texto(cia_txt, txt_depois, api, tem_anterior=False):
+def linhas_texto(cia_txt, txt_depois, api, tem_anterior=False, soma_planta=None):
     """Linhas que saem só da CIA, do JSON do SOL e do texto da planta."""
     L, api, cia = [], api or {}, cia_txt or ""
     its = itens(cia)
@@ -219,7 +219,7 @@ def linhas_texto(cia_txt, txt_depois, api, tem_anterior=False):
     if lim:
         from licoes_reanalise import pessoas_planta, populacao_planta
         sol, mem = (api.get("caracteristica") or {}).get("populacaoTotal"), populacao_memorial(api)
-        pl = sum(pessoas_planta(txt_depois)) or populacao_planta(txt_depois)[0] or None
+        pl = soma_planta or sum(pessoas_planta(txt_depois)) or populacao_planta(txt_depois)[0] or None
         fora = [n for n, v in (("campo 3", sol), ("memorial", mem), ("planta", pl)) if v is not None and v != lim and not (n == "planta" and v % lim == 0)]
         L.append("%s O laudo limita a população a %d. Campo 3: %s; memorial: %s; soma da planta: %s. %s (RT 05 Parte 07, 5.6.2 e Anexo C; RT de "
                  "Implantação, 6.3.6.1.2.4, Nota 02) (lição 63)." % (

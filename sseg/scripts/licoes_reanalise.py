@@ -57,14 +57,14 @@ AMBIENTES = ("copa", "cozinha", "refeitório", "tesouraria", "cofre", "SAO", "de
              "escritório", "recepção", "auditório", "vestiário", "lavanderia", "câmara fria", "casa de máquinas",
              "central de GLP", "subestação", "gerador", "CPD", "arquivo", "dormitório", "alojamento", "garagem",
              "salão de festas", "brinquedoteca", "academia", "sala de reunião", "sala de aula", "laboratório",
-             "oficina", "despensa", "mezanino", "subsolo", "guarita")
+             "oficina", "despensa", "palco", "mezanino", "subsolo", "guarita")
 CAPACIDADE = re.compile(r"\b(?:(\d{1,2})\s*-?\s*A\s*:\s*)?(\d{1,3})\s*-?\s*B\s*(?::\s*C)?\b")
 AREA_QUADRO = re.compile(r"[ÁA]REA\s+(?:CONSTRU[ÍI]DA\s+)?TOTAL[^:=\n]{0,45}[:=]\s*(\d{1,3}(?:\.\d{3})*,\d{1,2}|\d+,\d{1,2})\s*m",
                          re.I)
 TERMOS_ITEM = ("extintor", "hidrante", "mangotinho", "botoeira", "acionador", "alarme", "detector", "sprinkler",
                "chuveiro", "isolamento", "parede corta-fogo", "mezanino", "escada", "rampa", "corrimão", "guarda-corpo",
                "porta", "saída", "iluminação", "sinalização", "central de GLP", "GLP", "tanque", "IBC", "vaso de pressão",
-               "recalque", "reservatório", "RTI", "viatura", "escala", "legenda", "quadro de áreas", "população")
+               "recalque", "reservatório", "RTI", "viatura", "escala", "legenda", "quadro de áreas", "população")  # "escala" não vira recorte: caía no carimbo (lição 218)
 PESSOAS = re.compile(r"(?<![\d.,/])(\d{1,2}\.\d{3}|\d{1,5})\s*PESSOAS?\b(?!\s*(?:/|POR\b))", re.I)
 AREA_M2 = re.compile(r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+,\d{1,2}|\d+[.,]\d{1,2})\s*m(?:²|2\b)", re.I)
 CIRC = re.compile(r"\bcirc(?:\.|ula[çc][ãa]o\b|ula[çc][õo]es\b)", re.I)
@@ -82,8 +82,8 @@ PROMESSAS = (("detecção", r"detec[çc][ãa]o|detector", "detec", False), ("ala
              ("controle de fumaça", r"controle de fuma[çc]a|exaust[ãa]o de fuma", "fuma", False),
              ("iluminação de emergência", r"ilumina[çc][ãa]o de (?:emerg|aclar)", "ilumina", False),
              ("brigada", r"brigad", "brigada", False), ("plano de emergência", r"plano de emerg", "plano", False),
-             ("extintores", r"extintor", "extintor", True), ("hidrantes", r"hidrante|mangotinho", "hidrante", True))
-COMPENSA = re.compile(r"medidas? compensat[óo]rias? propost|como medidas? compensat[óo]ria", re.I)
+             ("rede seca", r"rede seca", "rede seca", True), ("extintores", r"extintor", "extintor", True), ("hidrantes", r"hidrante|mangotinho", "hidrante", True))
+COMPENSA = re.compile(r"medidas? compensat[óo]rias? (?:propost|adotad|sugerid|a serem|que ser[ãa]o)|como (?:forma de )?medidas? compensat[óo]ria|medidas? compensat[óo]rias?\s*:|(?-i:MEDIDAS?(?:\(S\))? COMPENSAT[ÓO]RIAS?(?:\(S\))?)", re.I)
 NORMA_ANTIGA = re.compile(r"37\.?380")
 RESSALVA = re.compile(r"desconsiderar\s+(est[ae]|a presente)\s+(notifica|exig|item|inconformidade)|"
                       r"caso o sistema n[ãa]o permit|se o sistema n[ãa]o permit", re.I)
@@ -359,7 +359,7 @@ def termos_dos_itens(cia_txt):
     import licoes_69_100 as l69
     cia_txt = l69.exigencias(cia_txt)  # 23/12/2026 (lição 84): sem o cabeçalho, onde o nome da ocupação trazia "GLP"
     txt = sa(cia_txt or "")
-    out = [x for x in TERMOS_ITEM if re.search(r"\b%s" % re.escape(sa(x)), txt)] + ambientes_citados(cia_txt)
+    out = [x for x in TERMOS_ITEM if x != "escala" and re.search(r"\b%s" % re.escape(sa(x)), txt)] + ambientes_citados(cia_txt)
     if l69.FOTO.search(cia_txt):
         out = list(l69.TERMOS_FOTO) + out
     if re.search(r"reserva tecnica|reservatorio|\brti\b|total hidrante", txt):  # 29/12/2026 (lição 190): o mesmo elemento com quatro nomes
@@ -412,6 +412,7 @@ def conta_populacao(area, declarado, divisoes):
     """Texto do achado quando a população declarada fica abaixo de área × densidade (lição 37; RT 11, Anexo A, Tabela 1
     e Notas B, H e P); None se atende. Entre as densidades possíveis vale a mais próxima do declarado: a escolha da
     densidade certa é do analista. Só pega o corte para menos: abaixo da metade do cálculo pode ser outra densidade."""
+    divisoes = [re.sub(r"^([A-M])\s*(\d{1,2})$", r"\1-\2", (d or "").strip().upper()) for d in divisoes]  # 30/12/2026 (lição 200): F8 = F-8
     ds = {DENSIDADE.get(d) or DENSIDADE.get(d.split("-")[0]) for d in divisoes if d and not re.match(r"G-[1236]", d)}
     if not ds or None in ds:  # A, E, H-2, H-3, M-1: a conta não é só área do compartimento × densidade; não acusar
         return None
@@ -528,9 +529,8 @@ def linhas_37_41(cia_txt, txt_antes, txt_depois, api, recortes=()):
         n, sol = pessoas_planta(txt_depois), car.get("populacaoTotal")
         pop = [r for k, r in recortes if k == "populacao"]
         if n:
-            marca, frase = l46.compara_populacao(sum(n), sol, l46.limites_do_laudo(api)[0])
-            L.append("%s Rótulos \"n PESSOAS\" na planta nova: %s, somando %d; campo 3 do SOL: %s. Pode incluir placa de lotação "
-                     "ou rótulo repetido.%s" % (marca, ", ".join(map(str, n[:15])), sum(n), sol, frase))
+            L.append("   Rótulos \"n PESSOAS\" na planta nova: %s; campo 3 do SOL: %s. Inclui totais, placa de lotação e quadro de saída: a soma "
+                     "dos compartimentos está na linha da lição 196." % (", ".join(map(str, n[:15])), sol))
         if pop:
             L.append("   Recortes dos rótulos de população (lição 37): %s. Se o recorte mostrar placa de lotação, a área do "
                      "compartimento não está nele: ler o rótulo da sala na prancha antes de refazer a conta." % "; ".join(pop))
@@ -553,14 +553,22 @@ def linhas_37_41(cia_txt, txt_antes, txt_depois, api, recortes=()):
     return L + linhas_42_45(cia, txt_depois, api)
 
 
+def trecho_compensatorias(api):
+    """Texto do laudo a partir do título das compensatórias até a conclusão; None se não houver o título (lição 202)."""
+    laudo = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", (((api or {}).get("especSeguranca") or {}).get("laudo") or {}).get("txtClob") or "")).split())
+    m = COMPENSA.search(laudo)
+    fim = re.search(r"(?-i:CONCLUS[ÃA]O)|\bconclus[ãa]o\s*:", laudo[m.end():], re.I) if m else None
+    return laudo[m.start():m.end() + fim.start() if fim else None].strip() if m else None
+
+
 def compensatorias(api):
     """(no campo 4, fora do campo 4): medidas que o laudo cita na parte das compensatórias e onde conferir cada uma (lições 42 e 108)."""
     esp = (api or {}).get("especSeguranca") or {}
     nomes = [((m.get("tipo") or {}).get("nome") or "").lower() for m in esp.get("medidas") or []]
-    laudo = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", (esp.get("laudo") or {}).get("txtClob") or "")).split())
-    m, no4, fora = COMPENSA.search(laudo), [], []
-    for nome, padrao, chave, planta in PROMESSAS if m else ():
-        if re.search(padrao, laudo[m.start():], re.I):
+    tr, no4, fora = trecho_compensatorias(api), [], []
+    for nome, padrao, chave, planta in PROMESSAS if tr else ():
+        # 30/12/2026 (lição 203): "rede seca de hidrantes" é compensatória própria, não é a medida hidrantes
+        if re.search(padrao, tr if chave == "rede seca" else re.sub(r"rede seca(?:\s+(?:de|para|do sistema de)\s+(?:hidrantes?|mangotinhos?))?", " ", tr, flags=re.I), re.I):
             (no4 if any(chave in t for t in nomes) else fora).append(nome + (" (campo 4 e planta)" if planta else " (só campo 4 e memorial)"))
     return no4, fora
 
@@ -627,7 +635,8 @@ def secao(pasta, api, marcos_lista=None, cia_txt="", tem_anterior=False, anterio
     import licoes_69_100 as l69
     import licoes_105_138 as l105
     import licoes_139_193 as l139
-    L = ["== Conferências da reanálise (lições aprovadas de 20 a 29/12/2026: licoes_reanalise.py, licoes_46_67.py, licoes_69_100.py, licoes_105_138.py e licoes_139_193.py) =="]
+    import licoes_194_272 as l194
+    L = ["== Conferências da reanálise (lições aprovadas de 20 a 30/12/2026: licoes_reanalise.py e licoes_46_67.py a licoes_194_272.py) =="]
     meio = entre_analises(marcos_lista)
     if meio:
         L.append("!! Entre a última CIA e esta análise: %s. Item que sumiu pode ter saído por isso, e não por correção "
@@ -641,11 +650,16 @@ def secao(pasta, api, marcos_lista=None, cia_txt="", tem_anterior=False, anterio
                      "medidas dela (lição 8)." % ", ".join(des))
         soma, total, n = populacao_planta(l69.texto_da_populacao(atuais))
         pop_sol = ((api or {}).get("caracteristica") or {}).get("populacaoTotal")
+        import populacao_rotulos  # 30/12/2026 (lição 196): soma só os compartimentos
+        pr = populacao_rotulos.conta([f for f in atuais if "corte" not in os.path.basename(f).lower()], pop_sol)
+        if pr["n"]:
+            soma, total, n = pr["soma"], pr["total"], pr["n"]
         if n:
             linha = "Rótulos de população na planta: %d, somando %d%s; campo 3 do SOL: %s." % (
                 n, soma, (" (a planta declara total %d)" % total) if total is not None else "", pop_sol)
             import licoes_46_67 as l46
-            marca, frase = l46.compara_populacao(soma, pop_sol, l46.limites_do_laudo(api)[0]) if total is None or total != pop_sol else ("  ", "")
+            marca, frase = ("  ", " Fecha com o campo 3: %s (lição 196)." % pr["bate"]) if pr["bate"] else l46.compara_populacao(soma, pop_sol, l46.limites_do_laudo(api)[0]) if total is None or total != pop_sol else ("  ", "")
+            frase += " Leitura: %s." % pr["frase"] if pr["n"] and not pr["bate"] else ""
             L.append(marca + " " + linha + frase)
             if meio and any("inviabilidade" in x.lower() for x in meio):
                 L.append("?? Há laudo no meio: se ele limitou a população, a planta deve mostrar a população de cada "
@@ -728,7 +742,7 @@ def secao(pasta, api, marcos_lista=None, cia_txt="", tem_anterior=False, anterio
         except Exception as e:  # noqa: BLE001
             L.append("?? As conferências das lições 37 a 45 falharam (%s): seguir o roteiro." % e)
     try:
-        L += l46.linhas_texto(cia_txt, txt if atuais else "", api, tem_anterior) + l46.linhas_arquivos(api)
+        L += l46.linhas_texto(cia_txt, txt if atuais else "", api, tem_anterior, (pr["soma"] or None) if atuais else None) + l46.linhas_arquivos(api)
     except Exception as e:  # noqa: BLE001
         L.append("?? As conferências de texto das lições 46 a 67 falharam (%s): seguir o roteiro." % e)
     if atuais:
@@ -765,5 +779,5 @@ def secao(pasta, api, marcos_lista=None, cia_txt="", tem_anterior=False, anterio
     for r in ressalvas(cia_txt):
         L.append("?? Item da CIA anterior com ressalva de dispensa: \"%s...\". Dado sem mudança = dispensado pela própria "
                  "CIA, não REITERO; o resto é aviso (lição 18)." % r)
-    L += ["", "Roteiro da reanálise:"] + ["  - " + r for r in ROTEIRO + l46.ROTEIRO + l69.ROTEIRO + l105.ROTEIRO + l139.ROTEIRO]
+    L += ["", "Roteiro da reanálise:"] + ["  - " + r for r in ROTEIRO + l46.ROTEIRO + l69.ROTEIRO + l105.ROTEIRO + l139.ROTEIRO + l194.ROTEIRO]
     return "\n".join(L) + "\n\n"

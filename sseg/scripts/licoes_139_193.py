@@ -200,6 +200,12 @@ def _perto(b, outros, limite):
     return r[0][1] if r and r[0][0] <= limite else None
 
 
+def _acha(padrao, b):
+    """O trecho do bloco que casa, com ou sem a quebra de linha no meio; "?" se não casar (lição 194: não derruba a conferência)."""
+    m = padrao.search(b[5]) or padrao.search(b[5].replace(" | ", " "))
+    return m.group(0) if m else "?"
+
+
 def _t(b, n=60):
     return _l69()._curto(" ".join(b[5].replace("|", " ").split()), n)
 
@@ -361,7 +367,7 @@ def linhas_documentos(cia_txt, api, anterior, pasta, eventos=()):
             "; ".join("%s %s" % ((e.get("data") or "?")[:10], e.get("resultado") or "sem resultado") for e in ste) or "Situação do STE não encontrada"))
     brancos = outros_em_branco(cia_txt)
     if brancos:
-        L.append("?? Item \"Outros\" sem texto no PDF da CIA: %s. Conferir no SOL se está em branco lá também (lição 166)." % "; ".join(brancos))
+        L.append("?? Item \"Outros\" sem texto no PDF da CIA: %s. Conferir no SOL se está em branco lá também e perguntar ao analista o que era pedido; vazio confirmado não é pendência e não impede a conclusão (lições 166 e 201)." % "; ".join(brancos))
     if re.search(r"\b(?:ART|RRT)\b[^\n]{0,250}(?:[áa]rea|m²)|(?:[áa]rea|m²)[^\n]{0,250}\b(?:ART|RRT)\b", " ".join(ex.split())):
         i = next((i for n, i, _d in l69.documentos_citados(cia_txt, api) if n == "ART/RRT"), None)
         arq = l69._doc_local(pasta, i) if i else None
@@ -405,12 +411,12 @@ def areas_da_art(txt):
 def outros_em_branco(cia_txt):
     """Títulos dos itens \"1. Outros\" sem nenhum texto até o próximo título ou item (lição 166)."""
     out, ls = [], [x.strip() for x in (cia_txt or "").splitlines()]
-    ls = [x for x in ls if x and not re.match(r"CBMRS\s+\d{2}/\d{2}/\d{4}", x)]
+    ls = [" ".join(x.split()) for x in ls if x and not re.match(r"CBMRS\s+\d{2}/\d{2}/\d{4}", x)]  # 30/12 (lição 201): "O   PPCI deverá" fecha a CIA
     for i, x in enumerate(ls):
         if re.fullmatch(r"\d+\.\s*Outros\W*", x):
             prox = ls[i + 1] if i + 1 < len(ls) else ""
             tit = next((y for y in reversed(ls[:i]) if len(y.split()) <= 7 and not re.match(r"[-\d]", y) and not y.endswith((".", ";", ","))), "?")
-            if not prox.startswith("-") and (len(prox.split()) <= 7 or re.match(r"\d+\.\s|O PPCI dever", prox)) and not prox.endswith((".", ";", ",")):
+            if not prox.startswith("-") and (not prox or re.match(r"O PPCI dever", prox) or len(prox.split()) <= 7 or re.match(r"\d+\.\s|O PPCI dever", prox)) and not prox.endswith((".", ";", ",")):
                 out.append(_l69()._curto(tit, 50))
     return out
 
@@ -499,7 +505,7 @@ def linhas_extintores(cia_txt, depois):
         reg = [(b, b if l105.METROS.search(b[5]) else _perto(b, cotas, 220), _perto(b, amb, 400)) for b in es[:24]]
         sem = [_t(b, 30) for b, c, _a in reg if not c]
         L.append("%s Extintores em %s, pela proximidade do texto (extintor | cota | ambiente): %s.%s (lição 159)." % ("??" if sem else "  ", _l69()._base(f), "; ".join(
-            "%s | %s | %s" % (_t(b, 30), l105.METROS.search(c[5]).group(0) if c else "SEM COTA", _t(a, 25) if a else "?") for b, c, a in reg[:14]),
+            "%s | %s | %s" % (_t(b, 30), _acha(l105.METROS, c) if c else "SEM COTA", _t(a, 25) if a else "?") for b, c, a in reg[:14]),
             " Sem cota escrita perto: %d. Pode estar só desenhada: é pergunta, não REITERO" % len(sem) if sem else ""))
     return L
 
@@ -592,14 +598,21 @@ def medida_da_cota(pdf, w):
     return melhor[1] if melhor else None
 
 
-def diferenca(a, d, pg, caixa, fora=None):
+def _borda(p, q, x, y, w, h):
+    """O ponto mudou só porque a mesma linha caiu um ponto ao lado? Procura o tom de um no vizinho do outro."""
+    def tem(o, v):
+        return any(abs(o.samples[j * o.stride + i] - v) <= 60 for j in range(max(0, y - 1), min(h, y + 2)) for i in range(max(0, x - 1), min(w, x + 2)))
+    return tem(q, p.samples[y * p.stride + x]) and tem(p, q.samples[y * q.stride + x])
+
+
+def diferenca(a, d, pg, caixa, fora=None, off=None):
     """Parte (0 a 1) dos pontos da caixa que mudaram entre as duas pranchas, sem contar o retângulo `fora`. None sem PyMuPDF."""
     import camadas as cm
     fitz, m = cm.tem_pymupdf(), mudou(a, d, pg)
     if not fitz or not m:
         return None
     pix = []
-    for f, (ox, oy) in ((a, m[2]), (d, (0, 0))):
+    for f, (ox, oy) in ((a, off or m[2]), (d, (0, 0))):
         pag = fitz.open(f)[pg - 1]
         c = fitz.Rect(max(0, caixa[0] - ox), max(0, caixa[1] - oy), min(pag.rect.width, caixa[2] - ox), min(pag.rect.height, caixa[3] - oy))
         pix.append(pag.get_pixmap(clip=c, colorspace=fitz.csGRAY, alpha=False))
@@ -611,7 +624,7 @@ def diferenca(a, d, pg, caixa, fora=None):
         if lp == lq:
             continue
         for x in range(w):
-            if abs(lp[x] - lq[x]) > 90 and not (fora and fora[0] <= x + q.x <= fora[2] and fora[1] <= y + q.y <= fora[3]):
+            if abs(lp[x] - lq[x]) > 60 and not _borda(p, q, x, y, w, h) and not (fora and fora[0] <= x + q.x <= fora[2] and fora[1] <= y + q.y <= fora[3]):
                 n += 1
     return n / max(1, w * h)
 
@@ -625,7 +638,7 @@ def linhas_risco_extintor(antes, depois):
                 r = b if RISCO.search(b[5]) else _perto(b, rs, 60)
                 c = re.search(r"(?:\d+\s*-?\s*A\s*:\s*)?(\d+)\s*-?\s*B", b[5])
                 if r and c:
-                    out.setdefault(RISCO.search(r[5]).group(0).lower().rstrip("s"), []).append((int(c.group(1)), _t(b, 40)))
+                    out.setdefault(_acha(RISCO, r).lower().rstrip("s"), []).append((int(c.group(1)), _t(b, 40)))
         return {k: sorted(v) for k, v in out.items()}
     a, d, L = lista(antes), lista(depois), []
     for k in a:
@@ -638,7 +651,7 @@ def linhas_risco_extintor(antes, depois):
 
 def linhas_larguras(cia_txt, prs, destino, rel):
     ex = " ".join(_l69().exigencias(cia_txt).split())
-    if not re.search(r"largura", ex, re.I) or not re.search(r"escada|acesso|corredor|sa[íi]da|rampa|circula", ex, re.I):
+    if not re.search(r"largura", ex, re.I) or not re.search(r"escada|acesso|corredor|sa[íi]da|rampa|circula|\bportas?\b", ex, re.I):
         return []
     import camadas as cm
     L, arqs = [], []
@@ -652,7 +665,7 @@ def linhas_larguras(cia_txt, prs, destino, rel):
         vd, va = cot(d), cot(a) if a else set()
         if vd:
             L.append("   Cotas na camada da saída, %s: %s (lição 184)." % (_l69()._base(d), "novas: %s; já existiam: %s" % (
-                ", ".join(sorted(vd - va)[:15]) or "nenhuma", ", ".join(sorted(vd & va)[:15]) or "nenhuma") if a else "%s; sem prancha anterior para dizer quais são novas" % ", ".join(sorted(vd)[:15])))
+                ", ".join(sorted(vd - va)[:15]) or "nenhuma nesta camada, ver a prancha inteira", ", ".join(sorted(vd & va)[:15]) or "nenhuma") if a else "%s; sem prancha anterior para dizer quais são novas" % ", ".join(sorted(vd)[:15])))
     if any(arqs):
         L.append("   Recorte de cada escada%s (lição 184)." % l105._ver(arqs, rel))
     return L
@@ -743,13 +756,15 @@ def linhas_portas(cia_txt, antes, depois, destino, rel):
     for f in l105._so(depois, "planta"):
         pls, por = _desenho(f, re.compile(r"\bS-?\d{1,2}\b"), 6), _desenho(f, lr.MEDIDA, 14)
         for b in _desenho(f, pad, 30):
-            pp, po = _perto(b, pls, 160), b if lr.MEDIDA.search(b[5]) else _perto(b, por, 160)
+            pp, po = _perto(b, pls, 160), b if lr.MEDIDA.search(b[5]) else _perto(b, por, 45)
             arq = l105._rec(f, b[0], l105._em_volta(b, 190), destino, "anexo_d_%02d" % (len(arqs) + 1), 140) if len(arqs) < 6 else None
             arqs.append(arq)
-            reg.append("\"%s\" | porta %s | placa %s | %s | %s" % (_t(b, 45), lr.MEDIDA.search(po[5]).group(0) if po else "?", re.search(r"S-?\d{1,2}", pp[5]).group(0) if pp else "?",
+            reg.append("\"%s\" | porta %s | placa %s | %s | %s" % (_t(b, 45), _acha(lr.MEDIDA, po) if po else "nota não localizada junto à porta", _acha(re.compile(r"S-?\d{1,2}"), pp) if pp else "?",
                                                                 "já existia" if l69._chave(b[5]) in velhas else "nova", rel(arq) if arq else "SEM RECORTE: \"não dá para ver\""))
         ds = [b for b in _desenho(f, PORTA_DESLIZA, 30) if re.search(r"port|gradil", b[5], re.I)]
-        com = [b for b in ds if pad.search(b[5]) or _perto(b, _desenho(f, pad, 30), 60)]
+        # 30/12/2026 (lição 230): a nota é da porta em que está escrita ou da mais próxima, nunca de todas as que couberem no raio
+        donas = [b if b in ds else _perto(b, ds, 60) for b in _desenho(f, pad, 30)]
+        com = [b for b in ds if b in donas]
         falta = [b for b in ds if b not in com]
         if com and falta:
             L.append("?? Portas de correr, enrolar ou gradil em %s: com \"Anexo D\": %s; sem: %s. A norma exige o termo do Anexo D (RT 11, 5.5.4.9), não a palavra na planta: perguntar ao analista "
@@ -846,8 +861,8 @@ EM_PLANTA = ("extintores", "alarme", "hidrantes", "saida", "sinalizacao")  # RT 
 
 
 def cotas(txt):
-    """Cotas escritas: 1,20 m, 1,20 ou 120 a 999 sozinho (centímetros)."""
-    return list(dict.fromkeys(re.findall(r"(?<![\d.,x])\d{1,3},\d{1,2}(?![\d.,])(?!\s*m[²2])|(?<=· )[1-9]\d{2}(?= ·)", " · " + (txt or "") + " · ")))
+    """Cotas escritas: 1,20 m, 1,20, 120 a 999 ou 60 a 99 sozinho (centímetros; porta de 80 cm, lição 207)."""
+    return list(dict.fromkeys(re.findall(r"(?<![\d.,x])\d{1,3},\d{1,2}(?![\d.,])(?!\s*m[²2])|(?<=· )(?:[1-9]\d{2}|[6-9]\d)(?= ·)", " · " + (txt or "") + " · ")))
 
 
 def medidas_da_prancha(f):
@@ -918,30 +933,68 @@ def linhas_camadas(cia_txt, prs, api, destino, rel):
     return L
 
 
-def linhas_mesmo_texto(prs, destino, rel):
-    """Arquivo trocado com o mesmo texto: recorta onde o desenho mudou (lição 171)."""
+def andou(a, d, pg, cx):
+    """Deslocamento (dx, dy) de um trecho que só mudou de lugar na prancha: a maioria das palavras dele aparece na anterior com o mesmo
+    afastamento. None se não for o caso (lição 195)."""
+    import palpite_local as pl
+    wa, wd = pl.palavras(a)[0].get(pg) or [], pl.palavras(d)[0].get(pg) or []
+    dentro = [w for w in wd if cx[0] <= (w[1] + w[3]) / 2 <= cx[2] and cx[1] <= (w[2] + w[4]) / 2 <= cx[3]]
+    if len(dentro) < 4:
+        return None
+    votos, onde = {}, {}
+    for w in wa:
+        onde.setdefault(w[0], []).append(w)
+    for w in dentro:
+        for k in {(round((w[1] - v[1]) / 3), round((w[2] - v[2]) / 3)) for v in onde.get(w[0], [])[:40]}:
+            votos[k] = votos.get(k, 0) + 1
+    if not votos:
+        return None
+    k, n = max(votos.items(), key=lambda x: x[1])
+    if n < 0.7 * len(dentro):
+        return None
+    des = sorted((w[1] - v[1], w[2] - v[2]) for w in dentro for v in onde.get(w[0], []) if (round((w[1] - v[1]) / 3), round((w[2] - v[2]) / 3)) == k)
+    return des[len(des) // 2]
+
+
+def linhas_mesmo_texto(prs, destino, rel, cia_txt=""):
+    """Arquivo trocado com o mesmo texto, ou quase: recorta onde o desenho mudou (lições 171 e 195)."""
     import palpite_local as pl
     L, iguais = [], []
+    alvos = [re.compile(re.escape(x), re.I) for _k, v in alvos_da_cia(cia_txt) for x in v] if cia_txt else []
     for d, a in prs:
         m = mudou(a, d) if a else None
-        if not m or len([w for w in m[0] + m[1] if not fora_do_desenho(d, 1, w[1], w[2])]) > 6 or l105._hash(a) == l105._hash(d):
+        if not m or l105._hash(a) == l105._hash(d):
+            continue
+        ent, sai = ([w for w in ws if not fora_do_desenho(d, 1, w[1], w[2])] for ws in m[:2])
+        if len(ent) + len(sai) > 6:
             continue
         W, H = pl.palavras(d)[1][1]
-        fx, passo, c = l105.folha(d), 300, []
+        fx, passo, c, andaram = l105.folha(d), 300, [], 0
         for i in range(int(min(W, fx[2]) // passo) + 1):
             for j in range(int(min(H, fx[3]) // passo) + 1):
                 cx = [i * passo, j * passo, (i + 1) * passo, (j + 1) * passo]
                 if cx[0] + 60 < W and cx[1] + 60 < H and not fora_do_desenho(d, 1, cx[0] + passo / 2, cx[1] + passo / 2):
                     v = diferenca(a, d, 1, cx)
-                    if v and v > 0.002:
+                    if v and v > 0.0004:
+                        o = andou(a, d, 1, cx)
+                        w = diferenca(a, d, 1, cx, off=o) if o and abs(o[0] - m[2][0]) + abs(o[1] - m[2][1]) > 2 else None
+                        if w is not None and w < 0.35 * v:  # legenda ou quadro que só desceu na folha não é mudança (A00045247AB001)
+                            andaram += 1
+                            continue
                         c.append((v, cx))
-        c.sort(key=lambda x: -x[0])
-        arqs = [x for k, (_v, cx) in enumerate(c[:3]) for x in _antes_depois(a, d, 1, [cx[0] - 60, cx[1] - 60, cx[2] + 60, cx[3] + 60], destino, "desenho_%02d_%d" % (len(L) + 1, k + 1))]
-        if c:
-            L.append("?? %s foi trocada com o mesmo texto, e o desenho mudou em %d trecho(s)%s (lição 171)." % (_l69()._base(d), len(c), l105._ver(arqs, rel)))
+        def perto(cx):  # primeiro onde o texto mudou ou onde está o que a CIA cita
+            f = lambda x, y: cx[0] - 60 <= x <= cx[2] + 60 and cx[1] - 60 <= y <= cx[3] + 60  # noqa: E731
+            return any(f(w[1], w[2]) for w in ent) or any(f(w[1] + m[2][0], w[2] + m[2][1]) for w in sai) or any(
+                b[0] == 1 and f((b[1] + b[3]) / 2, (b[2] + b[4]) / 2) and any(p.search(b[5]) for p in alvos) for b in _l69().blocos(d))
+        c.sort(key=lambda x: (not perto(x[1]), -x[0]))
+        arqs = [x for k, (_v, cx) in enumerate(c[:4]) for x in _antes_depois(a, d, 1, [cx[0] - 60, cx[1] - 60, cx[2] + 60, cx[3] + 60], destino, "desenho_%02d_%d" % (len(L) + 1, k + 1))]
+        txt = "com o mesmo texto" if not ent and not sai else "com pouca mudança de texto (entrou: %s; saiu: %s)" % (", ".join(w[5] for w in ent) or "nada", ", ".join(w[5] for w in sai) or "nada")
+        if c or ent or sai:
+            L.append("?? %s foi trocada %s%s%s%s (lições 171 e 195)." % (_l69()._base(d), txt, (", e o desenho mudou em %d trecho(s)%s" % (len(c), ", quase na folha toda: pode ser só nova impressão ou deslocamento" if len(c) > 15 else "")) if c else "", l105._ver(arqs, rel),
+                                                                     "; %d trecho(s) só mudaram de lugar na folha" % andaram if andaram else ""))
         else:
             iguais.append(_l69()._base(d))
-    return L + (["   Trocadas com o mesmo texto e sem diferença no desenho: %s (lição 171)." % ", ".join(iguais)] if iguais else [])
+    return L + (["?? Trocadas, e a comparação não achou diferença no texto nem no desenho: %s. \"Não achei\" não prova que nada mudou: olhar antes e depois (lições 171 e 195)." % ", ".join(iguais)] if iguais else [])
 
 
 # ------------------------------------------------------------------ dados da edificação e laudo (160, 173, 175, 177 a 180 e 193)
@@ -1104,7 +1157,7 @@ def linhas(cia_txt, antes, depois, api, anterior, destino, rel=lambda a: a, even
               ("cor", lambda: linhas_cor(cia_txt, prs, destino, rel)),
               ("combustível", lambda: linhas_combustivel(prs, destino, rel)),
               ("camadas", lambda: linhas_camadas(cia_txt, prs, api, destino, rel)),
-              ("mesmo texto", lambda: linhas_mesmo_texto(prs, destino, rel)),
+              ("mesmo texto", lambda: linhas_mesmo_texto(prs, destino, rel, cia_txt)),
               ("selo", lambda: linhas_selo(depois, api)),
               ("população na legenda", lambda: linhas_legenda_populacao(depois, api)),
               ("tabela de população", lambda: linhas_tabela_populacao(cia_txt, depois)),

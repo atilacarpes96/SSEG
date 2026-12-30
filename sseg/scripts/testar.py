@@ -753,7 +753,7 @@ def main():
                                     "da planta os símbolos e a\n legenda de acabamentos.", "Circ. 12,77m²", "Sala 01\n6 PESSOAS",
                                     {"caracteristica": {"populacaoTotal": 7}}))
     caso("lições da reanálise: circulação somada, GLP sem kg nunca REITERO e retirada parcial saem como pergunta (lições 38 a 41)",
-         all(x in _l for x in ("(1 → 0)", "nunca REITERO", "(lição 41)", "somando 6; campo 3 do SOL: 7")) and "!!" not in _l
+         all(x in _l for x in ("(1 → 0)", "nunca REITERO", "(lição 41)", "na planta nova: 6; campo 3 do SOL: 7")) and "!!" not in _l
          and _lr.linhas_37_41("- Corrigir a escada.", "", "", {}) == [])
     _md = lambda t, n="": {"tipo": {"nome": t}, "norma": {"nome": n}}
     _ap = {"caracteristica": {"regularizada": False}, "especSeguranca": {
@@ -814,8 +814,8 @@ def main():
         l97 = _l69.linhas_documentos("seguintes inconformidades: corrigir a ART. Falta comprovação da existência.", None, {"x": 1}, 500)
     finally:
         _l46.arquivos_do_processo = _arq
-    caso("lições 97 e 105: arquivo com número maior que o da CIA é novo; menor não prova que é o mesmo e não leva a REITERO",
-         len(l97) == 2 and "arquivo novo" in l97[0] and l97[1].startswith("??") and "não dá para ver" in l97[1] and "ropor REITERO" not in l97[1], str(l97))
+    caso("lições 97, 105 e 219: número maior que o da CIA só sugere envio depois dela; menor não prova que é o mesmo e não leva a REITERO",
+         len(l97) == 2 and "sugere envio" in l97[0] and "arquivo novo" not in l97[0] and l97[1].startswith("??") and "não dá para ver" in l97[1] and "ropor REITERO" not in l97[1], str(l97))
     _blo = _l69.blocos
     nota101 = "* Sem armazenamento de açúcar e | túneis de serviço. | * Devido a inconsistência no sistema do CREA, o número | não aparece na ART. O número correto é 11575."
     _l69.blocos = lambda f: ((1, 0, 0, 1, 1, nota101),) if f == "nota.pdf" else ((1, 0, 0, 1, 1, "SILO | SECADOR"),)
@@ -935,6 +935,47 @@ def main():
     caso("lição 165: extintor do gerador com capacidade menor é pergunta; maior, nada", len(r165[0]) == 1 and r165[0][0].startswith("??") and r165[1] == [], str(r165))
     caso("lição 192: subsolo com escada e sem área de resgate no desenho é pergunta; com ela ou em outro pavimento, nada", len(r192[0]) == 1 and r192[0][0].startswith("??") and r192[1:] == [[], []], str(r192))
     caso("lição 193: 140 m de área técnica com população é pergunta; sem população ou sem a nota, nada", len(r193[0]) == 1 and r193[0][0].startswith("??") and r193[1:] == [[], []], str(r193))
+    # Lições 194 a 272 (rodadas às cegas de 29 e 30/12, 149 propostas juntadas em 79, aprovadas pelo Átila em 30/12/2026)
+    import licoes_194_272 as _l194
+    import populacao_rotulos as _pr
+    caso("lições 194 a 272: tudo vazio não gera linha nem quebra", _l194.linhas("", [], [], {}, None, "") == [], str(_l194.linhas("", [], [], {}, None, "")))
+    caso("lições 194 a 272: toda lição diz quando vale, a origem e quando não vale",
+         sorted(_l194.LICOES) == list(range(194, 273)) and all(len(v) == 6 and v[0] in ("modo", "caso") and all(v[2:]) for v in _l194.LICOES.values()))
+    k194 = _l194.contextos("", ["?? algo (lição 238)."])
+    caso("lições 194 a 272: o contexto sai só da lição que apareceu, e a de caso vem como aviso",
+         len(k194) == 2 and "desconsiderar" in k194[0] and "lição 238, aviso de caso" in k194[1] and "Não vale quando" in k194[1] and _l194.contextos("", ["nada"]) == [], str(k194))
+    r196 = _pr.classificar([(1, 0, 0, 50, 10, "SALA 1 | A=70,00 m² | POPULAÇÃO: 10 PESSOAS"), (1, 0, 200, 50, 210, "SALA 2 | A=50,00 m² | POPULAÇÃO: 7 PESSOAS"),
+                            (1, 0, 400, 50, 410, "POPULAÇÃO TOTAL: 17 PESSOAS"), (1, 0, 600, 50, 610, "POPULAÇÃO LIMITADA A 200 PESSOAS")])
+    caso("lição 196: total e limite não entram na soma dos compartimentos",
+         sum(r["valor"] for r in r196 if r["tipo"] == "compartimento") == 17 and sorted(r["tipo"] for r in r196 if r["tipo"] != "compartimento") == ["limite", "total"], str(r196))
+    caso("lição 200: F8 sem hífen é F-8 na conta da população", _lr.conta_populacao(100, 90, ["F8"]) == _lr.conta_populacao(100, 90, ["F-8"]) is not None)
+    o201 = _l139.outros_em_branco("Geral\n\n1. Outros\n\nElementos Gráficos\n\nplantabaixa\n\n1. Outros\n\n        O   PPCI deverá ser encaminhado para nova análise no prazo de 30\n(trinta) dias")
+    caso("lição 201: \"Outros\" vazio também quando é o último item da CIA", o201 == ["Geral", "plantabaixa"], str(o201))
+    c203 = {"especSeguranca": {"laudo": {"txtClob": "<p>Sem hidrantes no prédio.</p><p>MEDIDAS COMPENSATÓRIAS: será instalada rede seca e brigada.</p>"}, "medidas": []}}
+    caso("lições 202 e 203: título das compensatórias em maiúsculas é lido e a rede seca vira pergunta própria",
+         "rede seca" in (_lr.trecho_compensatorias(c203) or "") and any("(lição 203)" in x and x.startswith("??") for x in _l194.linhas_laudo([], c203, (), "")), str(_lr.trecho_compensatorias(c203)))
+    caso("lição 204: item com três dígitos depois do ponto", any(x[1] == "4.243" and "02" in x[0] for x in cit("Definição do item 4.243 da RT CBMRS nº 02.")), str(cit("Definição do item 4.243 da RT CBMRS nº 02.")))
+    caso("lição 205: rampa citada sem item traz os itens da RT 11, e o texto existe na base",
+         "5.6.2.5" in _l194.citacoes_extras(ex105 + "- Representar a rampa.", [], []) and _l194.citacoes_extras(ex105 + "- Corrigir a ART.", [], []) == ""
+         and all(_l69.texto_do_item("RT11", i) for i in ("5.3.1", "5.3.2", "5.3.6", "5.6.2.5")))
+    caso("lição 209: CIA sem inconformidade escrita é avisada, a normal não", any("(lição 209)" in x for x in _l194.linhas_cia("Dados do processo. " * 40))
+         and not any("(lição 209)" in x for x in _l194.linhas_cia(ex105 + "Geral\n1. Outros\n- Corrigir a ART.\n" + "texto " * 80)))
+    caso("lição 233: \"J-1aJ-4\" do SOL vale por J-1, J-2, J-3 e J-4",
+         _l194._divs_sol({"caracteristica": {"ocupacoes": [{"cnae": {"divisao": "J-1aJ-4"}}, {"cnae": {"divisao": "D-1"}}]}}) == {"J-1", "J-2", "J-3", "J-4", "D-1"})
+    guarda = _l194.escalas, _l105.texto_todo
+    _l194.escalas = lambda f: {"d_PLANTA_1.pdf": [100], "d_PLANTA_2.pdf": [125]}[f]
+    try:
+        r266 = _l194.linhas_escala(ex105 + "- Foi aferida a área de 156,25 m², e a planta indica 100,00 m².", [("d_PLANTA_1.pdf", None), ("d_PLANTA_2.pdf", None)])
+        r266b = _l194.linhas_escala(ex105 + "- Foi aferida a área de 130,00 m², e a planta indica 100,00 m².", [("d_PLANTA_1.pdf", None), ("d_PLANTA_2.pdf", None)])
+    finally:
+        _l194.escalas, _l105.texto_todo = guarda
+    caso("lições 254 e 266: áreas na razão do quadrado das escalas é pergunta; fora dela, só as escalas",
+         any("(lição 266)" in x and x.startswith("??") for x in r266) and any("(lição 254)" in x for x in r266) and not any("(lição 266)" in x for x in r266b), str(r266))
+    a259 = {"caracteristica": {"areaConstruida": 1000, "ocupacoes": [{"cnae": {"divisao": "C-1"}}]}, "especSeguranca": {"medidas": [_md("Alarme de Incêndio"), _md("Extintores de Incêndio")]}}
+    d259 = {"caracteristica": {"areaConstruida": 700, "ocupacoes": a259["caracteristica"]["ocupacoes"]}, "especSeguranca": {"medidas": [_md("Extintores de Incêndio")]}}
+    r259 = _l194.linhas_cadastro(a259, d259)
+    caso("lições 259 e 271: área que caiu e medida que saiu do campo 4 são perguntas; sem mudança, nada",
+         len(r259) == 2 and all(x.startswith("??") for x in r259) and "também mudaram" in r259[1] and "Alarme" in r259[1] and _l194.linhas_cadastro(a259, a259) == [], str(r259))
     l140 = lambda a, b: _l46.itens_repetidos("Medidas de Segurança\n\nExtintores de Incêndio\n\n1. Outros - %s\n\nCorreções Adicionais\n\n1. Outros - %s\n" % (a, b))  # noqa: E731
     comp = "Conferir a medida compensatória de %s prevista no laudo de inviabilidade técnica deferido, representando em planta baixa os equipamentos previstos."
     caso("lição 140: laudo em comum com medidas diferentes não é pedido repetido", l140(comp % "extintores sobre rodas", comp % "detecção automática") == [], str(l140(comp % "extintores sobre rodas", comp % "detecção automática")))

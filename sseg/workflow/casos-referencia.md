@@ -368,3 +368,21 @@ colega decidiu). A pré-análise da reanálise traz as conferências automática
     instalação (178; RT 12, 5.4.2.3.1); quadro de áreas depois de trocar a determinante (179); rótulo mandado retirar que ficou no corte (180);
     subsolo com escada e sem área de resgate, dispensada na escada comum (192; RT 11, 5.7.1.3 e 5.7.7.1); 140 m por área técnica em pavimento
     com população (193; RT 11, Tabela 3, Nota F).
+- **Lições 194 a 272 (aprovadas em 30/12/2026; `licoes_194_272.py` e `populacao_rotulos.py`).** 149 propostas, com as repetidas juntas. Mesmo
+  formato: quando vale, caso de origem e quando **não** vale. Situação diferente da do processo: desconsiderar.
+  - **Erro do robô corrigido na causa:** "mesmo texto" só depois de comparar as palavras (195); população soma só os compartimentos, com total,
+    limite do laudo e quadro de saída à parte (196, 197); F8 lido como F-8 (200); item "Outros" vazio também no fim da CIA e na revisão final
+    (201); compensatórias com o título em maiúsculas e rede seca como compensatória própria (202, 203); item com três dígitos (204); cotas de
+    dois dígitos e de onde até onde vai cada uma (207, 208).
+  - **Modo de conferir:** norma citada sem item ou com item de outro assunto (205, 206); documento, pelo campo do SOL e pelo próprio arquivo
+    (219 a 224, 229); recorte no lugar citado, sem carimbo nem repetição (215 a 218); viatura na via pública ou no lote (225; RT 10, 5.1.2 e
+    5.1.3); medidas em vermelho também nas camadas (227); carga de incêndio (228); Anexo D ligado só à porta ao lado (230); percurso por
+    pavimento, compartimento e cor (232, 235, 241, 244, 250); hidrante, alarme e extintor numerados (234, 242, 256, 260); não representado:
+    representou? atende? (246); transformador (251; IT 37); escada de silo (252, 257; RT 22, B.6.5.1); escala do carimbo (254); afastamento
+    pela altura da parede (255); área de resgate por pavimento (258; RT 11, 5.7.1.3.1); exclusão de área (259).
+  - **Aviso de caso** (mostra o fato e pergunta; nunca é exigência sozinho): viatura sem cota (226), termo do Anexo D em prancha (231), divisão
+    da planta fora do SOL (233), norma invocada pelo RT (236), cota do GLP (238), correção que não bastou (239), distância entre acionadores
+    (240), código da placa ou número de ordem (243), limite do laudo por compartimento (245), detalhamento da rampa (247), REITERO ou FACT
+    (248), marcas "INVIABILIDADE n" (262 a 264), REITERO só da representação (265), aferição na escala errada (266, 267), esclarecimento do
+    RT (270), medida que saiu do campo 4 (271) e menor largura na rota (272).
+  - **Fora:** a lição da NBR 13714, até o PDF entrar na base.
